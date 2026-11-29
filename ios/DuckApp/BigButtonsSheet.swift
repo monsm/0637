@@ -30,15 +30,23 @@ struct BigButtonsSheet: View {
             Text(Copy.bigButtonsNote)
                 .font(.duckLabel)
                 .foregroundStyle(.secondary)
+            // The duck's real numbers, in the same big voice: a grandparent
+            // can see how it is doing without finding the instrument.
+            Text(Copy.careLine(
+                hunger: controller.careHunger,
+                mood: controller.careMood,
+                bond: controller.careBond,
+                asleep: controller.careAsleep
+            ))
+            .font(.duckLabel.weight(.medium))
+            .foregroundStyle(.white.opacity(0.85))
+            .monospacedDigit()
+            .accessibilityIdentifier("big-care")
 
             VStack(spacing: DuckSpace.md) {
                 bigButton(0, icon: "hand.raised.fill") { controller.pet() }
                 bigButton(1, icon: Icons.feed) { controller.feed() }
-                bigButton(2, icon: Icons.quack) {
-                    if let core = controller.core {
-                        controller.voice.play(core: core, tag: "chirp")
-                    }
-                }
+                bigButton(2, icon: Icons.quack) { controller.ringBell() }
                 bigButton(3, icon: "figure.wave") { controller.sit() }
             }
         }

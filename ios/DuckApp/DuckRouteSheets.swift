@@ -144,7 +144,8 @@ struct DuckRouteSheets: View {
         case .postcards:
             PostcardShelfView(
                 shelf: controller.postcards,
-                onOpenDirector: onOpenDirector
+                onOpenDirector: onOpenDirector,
+                onWalk: { points in controller.replayPath(points) }
             )
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)

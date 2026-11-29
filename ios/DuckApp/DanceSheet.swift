@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The choreography strip: big tiles, one Record and one Play button. A child
 /// authors by doing, not by editing JSON.
@@ -22,6 +23,10 @@ struct DanceSheet: View {
     let tryStep: (String, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var danceName = ""
+    @State private var shelfNote = ""
+    @State private var shareText = ""
+    @State private var shareOpen = false
 
     private var stepColumns: [GridItem] {
         [GridItem(.adaptive(minimum: typeSize.duckIsAccessibility ? 220 : 88), spacing: DuckSpace.sm)]
@@ -124,8 +129,87 @@ struct DanceSheet: View {
                     .font(.duckCaption)
                     .foregroundStyle(.secondary)
             }
+            shelf
         }
         .padding(DuckSpace.xl)
+    }
+
+    /// The shelf: name it, keep it, load it, share it, paste one in.
+    private var shelf: some View {
+        VStack(alignment: .leading, spacing: DuckSpace.sm) {
+            Text(Copy.danceShelf)
+                .font(.duckCaption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("dance-shelf-title")
+            HStack(spacing: DuckSpace.sm) {
+                TextField(Copy.danceNameHint, text: $danceName)
+                    .font(.duckLabel)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("dance-name")
+                Button(Copy.danceKeep) {
+                    if studio.keepCurrent(name: danceName) != nil {
+                        danceName = ""
+                        shelfNote = Copy.danceImported
+                    }
+                }
+                .font(.duckLabel.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("dance-keep")
+            }
+            if !shelfNote.isEmpty {
+                Text(shelfNote)
+                    .font(.duckMicro)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("dance-shelf-note")
+            }
+            if studio.shelf.isEmpty {
+                Text(Copy.danceShelfEmpty)
+                    .font(.duckCaption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("dance-shelf-empty")
+            } else {
+                ForEach(studio.shelf) { dance in
+                    HStack(spacing: DuckSpace.xs) {
+                        Text("\(dance.name) · \(dance.steps.count)")
+                            .font(.duckCaption)
+                            .foregroundStyle(.white.opacity(0.85))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("dance-shelf-\(dance.id)")
+                        Button(Copy.danceLoad) {
+                            _ = studio.loadFromShelf(id: dance.id)
+                        }
+                        .font(.duckCaption)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("dance-load-\(dance.id)")
+                        Button(Copy.danceShare) {
+                            shareText = studio.exportDance(id: dance.id) ?? ""
+                            shareOpen = !shareText.isEmpty
+                        }
+                        .font(.duckCaption)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("dance-share-\(dance.id)")
+                        Button(Copy.danceDelete) {
+                            studio.deleteFromShelf(id: dance.id)
+                        }
+                        .font(.duckCaption)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("dance-delete-\(dance.id)")
+                    }
+                    .frame(minHeight: 44)
+                }
+            }
+            Button(Copy.danceImport) {
+                let text = UIPasteboard.general.string ?? ""
+                shelfNote = studio.importDance(text) ? Copy.danceImported : Copy.danceImportFailed
+            }
+            .font(.duckCaption)
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("dance-import")
+        }
+        .sheet(isPresented: $shareOpen) {
+            ShareSheet(items: [shareText])
+        }
     }
 
     private var recordButton: some View {

@@ -30,6 +30,12 @@ struct EchoGame: View {
                     .font(.duckCaption)
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityIdentifier("echo-status")
+                if let best = GameBook.best("echo") {
+                    Text(Copy.echoBest(best))
+                        .font(.duckMicro)
+                        .foregroundStyle(.white.opacity(0.55))
+                        .accessibilityIdentifier("echo-best")
+                }
             }
             DuckAdaptiveRow(spacing: DuckSpace.sm) {
                 ForEach(Self.pads, id: \.self) { tag in
@@ -100,6 +106,9 @@ struct EchoGame: View {
                 DuckHaptics.success()
                 UIAccessibility.post(notification: .announcement, argument: Copy.echoWon)
                 controller.trigger("excited")
+                // A real win is the only thing that raises the best; a
+                // replay that gets stuck lower never lowers it.
+                GameBook.recordBest("echo", sequence.count)
             } else {
                 sequence.append(Self.pads.randomElement() ?? "chirp")
                 sing()

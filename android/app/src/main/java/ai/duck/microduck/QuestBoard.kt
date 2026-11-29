@@ -4,13 +4,22 @@ import android.content.Context
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** Three daily goals, read from GET /quests (the core's own counters). */
+/** One daily goal, read from GET /quests (the core's own counters). */
 data class QuestUi(
     val id: String,
     val title: String,
     val progress: Float,
     val done: Boolean,
-)
+    val target: Int = 1,
+) {
+    /** The real count behind the core's fraction, never a phone-side guess. */
+    val current: Int
+        get() = if (target > 0) {
+            minOf(target, kotlin.math.round(progress * target).toInt())
+        } else {
+            if (done) 1 else 0
+        }
+}
 
 data class QuestBoardUi(
     val day: String = "",
@@ -35,6 +44,7 @@ private fun parseQuests(text: String, chinese: Boolean): QuestBoardUi? = try {
             id = item.optString("id", ""),
             title = title,
             progress = item.optDouble("progress", 0.0).toFloat().coerceIn(0f, 1f),
+            target = item.optInt("target", 1).coerceAtLeast(1),
             done = item.optBoolean("done", false),
         )
     }

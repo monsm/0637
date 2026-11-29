@@ -150,9 +150,9 @@ pub enum Intent {
     },
     /// The name this duck announces.
     PeerName(String),
-    /// Open the LAN socket and announce as `name`. On-demand because iOS
-    /// asks for local-network permission the first time one is opened.
-    StartLan(String),
+    /// Open the LAN socket and announce as `name`, optionally with the id the
+    /// phone kept across launches. An invalid id falls back to a fresh one.
+    StartLan(String, Option<String>),
     /// Enable or disable the official UDP pad. Gated by a pair code in ffi.rs.
     PadSwitch(bool),
     /// The parent's daily play allowance, in minutes; zero clears it.
@@ -1451,6 +1451,10 @@ fn handle(
         ("POST", "/peers/start") => {
             queue.push(Intent::StartLan(
                 value["name"].as_str().unwrap_or("MicroDuck").to_owned(),
+                value["id"]
+                    .as_str()
+                    .filter(|id| !id.is_empty())
+                    .map(str::to_owned),
             ));
             Ok(json!({ "ok": true, "queued": true }).to_string())
         }

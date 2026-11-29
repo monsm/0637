@@ -1,5 +1,6 @@
 package ai.duck.microduck
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -28,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,10 +54,15 @@ fun DanceSheet(
     onClose: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     var recording by remember { mutableStateOf(studio.recording) }
     var playing by remember { mutableStateOf(studio.playing) }
     var activeStep by remember { mutableStateOf(studio.activeStep) }
     var revision by remember { mutableStateOf(0) }
+    var danceName by remember { mutableStateOf("") }
+    var shelfRevision by remember { mutableStateOf(0) }
+    var shelfNote by remember { mutableStateOf("") }
 
     fun refresh() {
         recording = studio.recording
@@ -239,6 +248,95 @@ fun DanceSheet(
                 ButtonChip(Copy.deleteRule, "dance-clear") {
                     studio.clear()
                     refresh()
+                }
+            }
+            // The shelf: name it, keep it, load it, share it, paste one in.
+            Text(
+                Copy.danceShelf,
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = DuckTheme.Type.Caption,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("dance-shelf-title"),
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
+            ) {
+                OutlinedTextField(
+                    value = danceName,
+                    onValueChange = { danceName = it.take(24) },
+                    placeholder = { Text(Copy.danceNameHint) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("dance-name"),
+                )
+                ButtonChip(Copy.danceKeep, "dance-keep") {
+                    if (studio.keepCurrent(danceName) != null) {
+                        danceName = ""
+                        shelfRevision += 1
+                        shelfNote = Copy.danceImported
+                    }
+                }
+            }
+            if (shelfNote.isNotEmpty()) {
+                Text(
+                    shelfNote,
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("dance-shelf-note"),
+                )
+            }
+            @Suppress("UNUSED_EXPRESSION")
+            shelfRevision
+            if (studio.shelf.isEmpty()) {
+                Text(
+                    Copy.danceShelfEmpty,
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = DuckTheme.Type.Caption,
+                    modifier = Modifier.testTag("dance-shelf-empty"),
+                )
+            } else {
+                studio.shelf.forEach { dance ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
+                    ) {
+                        Text(
+                            "${dance.name} · ${dance.steps.size}",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = DuckTheme.Type.Caption,
+                            modifier = Modifier.weight(1f).testTag("dance-shelf-${dance.id}"),
+                        )
+                        ButtonChip(Copy.danceLoad, "dance-load-${dance.id}") {
+                            studio.loadFromShelf(dance.id)
+                            refresh()
+                            shelfRevision += 1
+                        }
+                        ButtonChip(Copy.danceShare, "dance-share-${dance.id}") {
+                            studio.exportDance(dance.id)?.let { text ->
+                                val send = Intent(Intent.ACTION_SEND)
+                                    .setType("text/plain")
+                                    .putExtra(Intent.EXTRA_TEXT, text)
+                                context.startActivity(
+                                    Intent.createChooser(send, Copy.danceShare),
+                                )
+                            }
+                        }
+                        ButtonChip(Copy.danceDelete, "dance-delete-${dance.id}") {
+                            studio.deleteFromShelf(dance.id)
+                            shelfRevision += 1
+                        }
+                    }
+                }
+            }
+            ButtonChip(Copy.danceImport, "dance-import") {
+                val text = clipboard.getText()?.text.orEmpty()
+                shelfNote = if (studio.importDance(text)) {
+                    shelfRevision += 1
+                    Copy.danceImported
+                } else {
+                    Copy.danceImportFailed
                 }
             }
         }

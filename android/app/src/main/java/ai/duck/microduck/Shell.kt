@@ -2,6 +2,7 @@ package ai.duck.microduck
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -166,6 +167,51 @@ fun Shell(
     // A head-glance (touch on the side of the head) holds the turn until
     // this moment passes; the state poll below releases it.
     var headGlanceUntil by remember { mutableStateOf(0L) }
+    // One hand, one ledger: every pet path (stage belly, big buttons, pad,
+    // screen reader) goes through here, so no path silently skips the count.
+    val petTheDuck: () -> Unit = {
+        DuckProgress.record(ProgressEvent.Pet)
+        postDuckCommand("/pet")
+        DuckHaptics.pet(hapticView)
+        val now = System.currentTimeMillis()
+        if (now - petBurstAt > 3_000) petBurst = 0
+        petBurstAt = now
+        petBurst += 1
+        if (petBurst >= 4) {
+            petBurst = 0
+            core?.skill("laugh")
+            DuckHaptics.success(hapticView)
+        }
+    }
+    // The same three body bands as iOS, for every stage layout: head = a
+    // curious look or a glance, belly = a real pet, feet = a kick.
+    val handleBodyTap: (Float, Float) -> Boolean = bodyTap@{ x, y ->
+        val duck = core ?: return@bodyTap false
+        when (bodyZoneAt(x, y)) {
+            BodyZone.Outside -> false
+            BodyZone.HeadCrown -> {
+                duck.skill("curious")
+                DuckHaptics.selection(hapticView)
+                true
+            }
+            BodyZone.HeadLeft, BodyZone.HeadRight -> {
+                val yaw = if (bodyZoneAt(x, y) == BodyZone.HeadRight) 0.7 else -0.7
+                duck.setHead(0.0, 0.0, yaw, 0.0)
+                headGlanceUntil = System.currentTimeMillis() + 1200
+                DuckHaptics.selection(hapticView)
+                true
+            }
+            BodyZone.Feet -> {
+                duck.skill("kick_left")
+                DuckHaptics.medium(hapticView)
+                true
+            }
+            BodyZone.Belly -> {
+                petTheDuck()
+                true
+            }
+        }
+    }
     // D7: debug-only recomposition counter (recorded by the smoke). The
     // debuggable flag stands in for BuildConfig, which AGP 8 no longer
     // generates for this module.
@@ -386,6 +432,10 @@ fun Shell(
     // top-bar chip and the sheet's chip both write here, so the two never
     // disagree about whether the light is on.
     var flashlightState by remember { mutableStateOf(0) }
+    // The core's own face reading, polled with the same /state. The stage
+    // dot and the sheet's palette read this, never the tap-time local state,
+    // so a rule or a dance that changes the lamp shows the real colour.
+    var faceUi by remember { mutableStateOf(FaceUi()) }
     // The one menu that replaced the row of chips.
     var menuOpen by remember { mutableStateOf(false) }
     // The last skill the ring sent to the core. A skill's own label is brief;
@@ -403,7 +453,18 @@ fun Shell(
     // critical path.
     val toggleFlashlight: () -> Unit = {
         val duck = core
-        if (duck != null) flashlightState = duck.flashlight(true, false, "white")
+        if (duck != null) {
+            flashlightState = duck.flashlight(true, false, "white")
+            faceUi = faceUi.copy(color = if (flashlightState == 0) null else "white")
+        }
+    }
+    // The seven official colours, set through the same intent a rule uses.
+    val setFlashlightColor: (String) -> Unit = { color ->
+        val duck = core
+        if (duck != null) {
+            flashlightState = duck.flashlight(false, true, color)
+            faceUi = faceUi.copy(color = color)
+        }
     }
 
     // First-launch hint: one SharedPreferences flag, shown once and never
@@ -433,6 +494,35 @@ fun Shell(
     // second. The state is kept as numbers; the words are computed at
     // composition, so a language switch is immediate.
     var careUi by remember { mutableStateOf<CareUi?>(null) }
+    // The duck has given its getting-sleepy cue; the stage offers a tuck-in
+    // until it is really asleep or wakes up.
+    var sleepy by remember { mutableStateOf(false) }
+    // The brass bell answers the duck that is really there (asleep, hungry,
+    // sad, happy) with a core sound word. One lambda, every bell entrance.
+    val ringTheBell: () -> Unit = {
+        val tag = bellAnswer(
+            asleep = careUi?.asleep == true,
+            hunger = careUi?.hunger ?: 0.0,
+            mood = careUi?.mood ?: 0.0,
+            emotion = propCues.emotion,
+        )
+        val duck = core
+        if (duck != null) duck.queueSound(tag) else quack?.invoke()
+        soundLine = Copy.heardSound(tag)
+    }
+    // The core's own life book: the meal gate and the record layer both read
+    // it, so one parse per tick serves the whole shell.
+    var lifeUi by remember { mutableStateOf<LifeUi?>(null) }
+    // A tap only arms this gate; the meal is credited when /state.life.fed
+    // rises. A refusal or a timeout credits nothing.
+    var feedGate by remember { mutableStateOf(FeedGate()) }
+    val requestFeed: () -> Unit = {
+        if (!feedGate.isArmed) {
+            feedGate = feedGate.arm(lifeUi?.fed, System.currentTimeMillis())
+            DuckHaptics.medium(hapticView)
+            onFeed?.invoke()
+        }
+    }
     LaunchedEffect(core) {
         val duck = core ?: return@LaunchedEffect
         var lastSoundTick = -1
@@ -448,7 +538,7 @@ fun Shell(
         // Growth ledger baselines: the first read only sets them.
         var walkBaseline: Double? = null
         var walkSession = 0.0
-        var lastRolls: Int? = null
+        var lastSkillsTotal: Int? = null
         var lastSelfTick = 0L
         // Lifelike autonomy (2026-11-26): one act per spell, re-armed only by
         // the state falling back.
@@ -462,6 +552,7 @@ fun Shell(
             // One /state for the whole shell: no extra fetch can race the
             // snapshot it persists.
             val stateText = withContext(Dispatchers.IO) { fetchRawState() }
+            stateText?.let { faceUi = parseFace(it) }
             val careNow = stateText?.let(::parseCare)
             if (careNow != null) {
                 // A bond milestone, named once: care.bond is the core's own
@@ -469,6 +560,7 @@ fun Shell(
                 // it was said so a reconnect cannot repeat it.
                 val previousBond = careUi?.bond
                 careUi = careNow
+                if (careNow.asleep) sleepy = false
                 if (previousBond != null) {
                     val prefs = context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
                     for (threshold in listOf(0.5, 0.8)) {
@@ -476,7 +568,11 @@ fun Shell(
                         if (previousBond < threshold && careNow.bond >= threshold &&
                             !prefs.getBoolean(key, false)
                         ) {
-                            prefs.edit().putBoolean(key, true).apply()
+                            val editor = prefs.edit().putBoolean(key, true)
+                            if (prefs.getString(key + "_date", null) == null) {
+                                editor.putString(key + "_date", java.time.LocalDate.now().toString())
+                            }
+                            editor.apply()
                             soundLine = Copy.bondMilestone((threshold * 100).toInt())
                             duck.skill("excited")
                             DuckHaptics.success(hapticView)
@@ -516,11 +612,14 @@ fun Shell(
                     sleepCueCooed = false
                     sleepCueChirped = false
                     longIdleShown = false
+                    sleepy = false
                 } else if (calm) {
                     val cue = sleepCue(sleepIdle, sleepCueCooed, sleepCueChirped)
                     if (cue != null) {
                         if (cue == "chirp") sleepCueChirped = true else sleepCueCooed = true
                         duck.queueSound(cue)
+                        sleepy = true
+                        soundLine = if (cue == "chirp") Copy.sleepChirpLine else Copy.sleepCooLine
                     }
                 }
             }
@@ -546,6 +645,9 @@ fun Shell(
                             duck.skill(beat)
                             delay(if (beat == "curious") 3200 else 1600)
                         }
+                        // The show closes with the loaded skill it has run
+                        // least — a real fourth beat. A refusal is skipped.
+                        practiceSkill(lifeUi?.skills ?: emptyMap())?.let { duck.skill(it) }
                     }
                 } else {
                     selfBeats += 1
@@ -593,6 +695,7 @@ fun Shell(
             if (rule != null && rule.tick != lastRuleTick) {
                 lastRuleTick = rule.tick
                 soundLine = rule.text
+                RuleJournal.record(context, rule.text)
             }
             val peersNow = stateText?.let(::parsePeers)
             if (peersNow != null) peers = peersNow
@@ -626,6 +729,20 @@ fun Shell(
             // history before this feature existed is honestly empty.
             val lifeNow = stateText?.let(::parseLifeFromState)
             if (lifeNow != null) {
+                lifeUi = lifeNow
+                // The meal gate: only a real rise in life.fed credits the
+                // day and the recording. The first read of an early tap only
+                // establishes its baseline.
+                val (nextGate, verdict) = feedGate.poll(
+                    lifeNow.fed,
+                    System.currentTimeMillis(),
+                )
+                feedGate = nextGate
+                if (verdict == FeedVerdict.Credited) {
+                    dance.record("feed", label = Copy.feed)
+                    DuckProgress.record(ProgressEvent.Feed)
+                    DuckHaptics.success(hapticView)
+                }
                 val base = walkBaseline
                 if (base == null) {
                     walkBaseline = lifeNow.metres
@@ -642,17 +759,28 @@ fun Shell(
                         walkBaseline = lifeNow.metres
                     }
                 }
-                val last = lastRolls
+                // Every real skill counts as a trick — kick, roll, ground
+                // pick — not only roulade. The first read only sets the
+                // baseline; history before this feature existed is not
+                // back-filled.
+                val last = lastSkillsTotal
                 if (last == null) {
-                    lastRolls = lifeNow.rolls
+                    lastSkillsTotal = lifeNow.skillsTotal
                 } else {
-                    if (lifeNow.rolls > last) {
-                        repeat(minOf(lifeNow.rolls - last, 10)) {
+                    if (lifeNow.skillsTotal > last) {
+                        repeat(minOf(lifeNow.skillsTotal - last, 10)) {
                             DuckProgress.record(ProgressEvent.Trick)
                         }
                     }
-                    lastRolls = lifeNow.rolls
+                    lastSkillsTotal = lifeNow.skillsTotal
                 }
+                DuckProgress.updateLife(
+                    skillsTotal = lifeNow.skillsTotal,
+                    pets = lifeNow.pets,
+                    soundPets = lifeNow.soundPets,
+                    metres = lifeNow.metres,
+                    fed = lifeNow.fed,
+                )
             }
             // The night: a chosen sleep, ended by the morning verb or by a
             // real hand. Its end is the active->inactive edge, and the pill
@@ -686,6 +814,9 @@ fun Shell(
             // not the final count — is what says "finished".
             if (!pathNow.active && pathActive && !pathCancelRequested) {
                 soundLine = Copy.pathDone
+                // The walk just finished with these really-accepted waypoints
+                // still in hand: keep the route so "walk it again" is real.
+                RouteBook.add(context, pathActivePoints)
                 // The child's own remembered choice: keep the moment without
                 // asking. Off by default — a photo nobody requested is noise.
                 if (context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
@@ -879,6 +1010,7 @@ fun Shell(
                                         // through this callback).
                                         dance.record("skill", accepted, skillLabel(accepted))
                                     },
+                                    onBodyTap = handleBodyTap,
                                     onToggleSelfPlay = toggleSelfPlay,
                                 )
                                 // D4: the stage is one accessible element with
@@ -899,7 +1031,7 @@ fun Shell(
                                             true
                                         },
                                         CustomAccessibilityAction(Copy.petIt) {
-                                            postDuckCommand("/pet")
+                                            petTheDuck()
                                             true
                                         },
                                         // The floor props are scene, so a
@@ -938,6 +1070,14 @@ fun Shell(
                         HeartRipple(
                             bpm = careUi?.heartBpm ?: 0.0,
                             modifier = Modifier.matchParentSize(),
+                        )
+                        // The duck's own lamp, visible where the child acts:
+                        // bound to /state.leds.color, never to a local guess.
+                        StageLed(
+                            name = faceUi.color,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = DuckTheme.Space.lg, end = DuckTheme.Space.lg),
                         )
                         // The floor props: scene, not chrome. They take no
                         // touches (the stage gesture reads taps against the
@@ -990,6 +1130,13 @@ fun Shell(
                                 .semantics { liveRegion = LiveRegionMode.Polite }
                                 .testTag(if (soundLine != null) "sound-pill" else "care-pill"),
                         )
+                    }
+                    if (sleepy && careUi?.asleep != true) {
+                        PathChip(Copy.tuckIn, testTag = "tuck-in") {
+                            postDuckCommand("/night", """{"on":true}""")
+                            sleepy = false
+                            soundLine = Copy.tuckInDone
+                        }
                     }
                     // Path mode's one row: draw, walk it, clear — or the
                     // progress and the stop chip while the duck walks.
@@ -1046,10 +1193,9 @@ fun Shell(
                             horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
                         ) {
                             ButtonChip(Copy.bigButtonAction(0), "p2-pet") {
-                            DuckProgress.record(ProgressEvent.Pet)
-                            postDuckCommand("/pet")
-                        }
-                            ButtonChip(Copy.bigButtonAction(2), "p2-quack") { quack?.invoke() }
+                                petTheDuck()
+                            }
+                            ButtonChip(Copy.bigButtonAction(2), "p2-quack") { ringTheBell() }
                             ButtonChip(Copy.bigButtonAction(3), "p2-sit") { core.sit() }
                         }
                         }
@@ -1057,13 +1203,9 @@ fun Shell(
                     DuckShelf(
                         hunger = careUi?.hunger ?: 0.0,
                         carrying = carrying,
-                        onFeed = {
-                            dance.record("feed", label = Copy.feed)
-                            DuckHaptics.medium(hapticView)
-                            onFeed?.invoke()
-                        },
+                        onFeed = requestFeed,
                         onSkills = { setRing(true) },
-                        onQuack = { quack?.invoke() },
+                        onQuack = ringTheBell,
                         onGrab = {
                             val next = !carrying
                             carrying = next
@@ -1195,44 +1337,8 @@ fun Shell(
                             if (x < 0.25f || x > 0.75f || y < 0.33f || y > 0.68f) {
                                 return@detectTapGestures
                             }
-                            val within = (y - 0.33f) / 0.35f
-                            when {
-                                within < 0.35f -> {
-                                    // The head has two answers: the crown
-                                    // earns a curious look-up, the side turns
-                                    // it toward the finger — the same joint
-                                    // the head stick drives, released a beat
-                                    // later so it stays a glance.
-                                    val dx = x - 0.5f
-                                    if (kotlin.math.abs(dx) < 0.1f) {
-                                        duck.skill("curious")
-                                    } else {
-                                        duck.setHead(0.0, 0.0, if (dx > 0) 0.7 else -0.7, 0.0)
-                                        // Release through the state poll's own
-                                        // clock: the glance holds until the beat
-                                        // after it is due.
-                                        headGlanceUntil = System.currentTimeMillis() + 1200
-                                    }
-                                    DuckHaptics.selection(hapticView)
-                                }
-                                within > 0.7f -> {
-                                    duck.skill("kick_left")
-                                    DuckHaptics.medium(hapticView)
-                                }
-                                else -> {
-                                    postDuckCommand("/pet")
-                                    DuckHaptics.pet(hapticView)
-                                    val now = System.currentTimeMillis()
-                                    if (now - petBurstAt > 3_000) petBurst = 0
-                                    petBurstAt = now
-                                    petBurst += 1
-                                    if (petBurst >= 4) {
-                                        petBurst = 0
-                                        duck.skill("laugh")
-                                        DuckHaptics.success(hapticView)
-                                    }
-                                }
-                            }
+                            // One body map for portrait and landscape.
+                            handleBodyTap(x, y)
                         }
                     }
                     // The same 0.35 s hold as portrait: hold still on the scene
@@ -1325,13 +1431,13 @@ fun Shell(
                 WheeeChip(
                     Copy.quack,
                     testTag = "duck-quack",
-                    onTap = { quack?.invoke() },
+                    onTap = { ringTheBell() },
                     onHold = { onWheee?.invoke(it) },
                 )
             }
             // A treat on the floor: the official ground-pick peck, counted
             // in the life record. POST /feed; the loop refuses when busy.
-            RoundChip(Copy.feed, size = 48.dp, testTag = "duck-feed") { onFeed?.invoke() }
+            RoundChip(Copy.feed, size = 48.dp, testTag = "duck-feed") { requestFeed() }
         }
         // Pick the duck up or put it down: the biggest target on screen, in
         // the corner a thumb reaches first.
@@ -1422,7 +1528,9 @@ fun Shell(
             input = input,
             micState = micState,
             flashlightState = flashlightState,
+            ledColor = faceUi.color,
             onFlashlight = toggleFlashlight,
+            onLedColor = setFlashlightColor,
             speechFeed = speechFeed,
             petSoundStaged = petSoundStaged,
             onToggleSpeech = {
@@ -1543,6 +1651,7 @@ fun Shell(
     if (route == DuckRoute.DuckPanel) {
         DuckPanelSheet(
             flashlightState = flashlightState,
+            ledColor = faceUi.color,
             onFlashlight = toggleFlashlight,
             onLanguage = { flipLanguage() },
             onOpen = { open(it) },
@@ -1585,12 +1694,11 @@ fun Shell(
             },
             onSound = { tag ->
                 dance.record("sound", tag, tag)
-                quack?.invoke()
+                // The step's own tag, through the core's voice door — not a
+                // fixed chirp that would make every sound step the same.
+                core.queueSound(tag)
             },
-            onFeed = {
-                dance.record("feed", label = Copy.feed)
-                onFeed?.invoke()
-            },
+            onFeed = requestFeed,
             onLight = { color ->
                 dance.record("light", color, color)
                 // The duck's own LED: the same client intent a rule uses.
@@ -1605,19 +1713,17 @@ fun Shell(
 
     if (route == DuckRoute.Big && core != null) {
         BigButtonsSheet(
-            onPet = {
-                DuckProgress.record(ProgressEvent.Pet)
-                postDuckCommand("/pet")
-            },
-            onFeed = { onFeed?.invoke() },
-            onQuack = { quack?.invoke() },
+            onPet = petTheDuck,
+            onFeed = requestFeed,
+            onQuack = ringTheBell,
             onSit = { core.sit() },
             onClose = { closeSheet() },
+            care = careUi,
         )
     }
 
     if (route == DuckRoute.Rules && core != null) {
-        RulesSheet(onClose = { closeSheet() })
+        RulesSheet(studio = dance, onClose = { closeSheet() })
     }
 
     if (route == DuckRoute.Peers) {
@@ -1635,6 +1741,10 @@ fun Shell(
             },
             onPadTarget = padTargetName,
             onPair = { code, id ->
+                // The pair code is a shared secret both phones keep; saving
+                // it here lets the core be re-armed after a relaunch.
+                context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
+                    .edit().putString("pair_code", code).apply()
                 Thread {
                     postDuckCommand(
                         "/peers/pair",
@@ -1901,7 +2011,13 @@ private fun PeersSheet(
                 CloseChip("peers-close", onClose)
             }
             var netPadOn by remember { mutableStateOf(false) }
-    var pairCode by remember { mutableStateOf("") }
+    val pairContext = LocalContext.current
+    var pairCode by remember {
+        mutableStateOf(
+            pairContext.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
+                .getString("pair_code", "") ?: "",
+        )
+    }
     OutlinedTextField(
         value = pairCode,
         onValueChange = { text -> pairCode = text.filter { it.isDigit() }.take(6) },
@@ -2050,10 +2166,12 @@ private fun PeersSheet(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RulesSheet(onClose: () -> Unit) {
+private fun RulesSheet(studio: DanceStudio, onClose: () -> Unit) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var rules by remember { mutableStateOf(emptyList<RuleUi>()) }
+    var journal by remember { mutableStateOf(emptyList<String>()) }
+    var creationsNote by remember { mutableStateOf("") }
     // Whether the core's own program has been read. Until it has, the list
     // here is not the duck's program but the default empty one, and merging
     // an import into it would replace everything the child built.
@@ -2062,6 +2180,7 @@ private fun RulesSheet(onClose: () -> Unit) {
     var action by remember { mutableStateOf("skill") }
     var value by remember { mutableStateOf("roulade") }
     LaunchedEffect(Unit) {
+        journal = RuleJournal.load(context)
         withContext(Dispatchers.IO) { fetchRules() }?.let {
             rules = it
             rulesLoaded = true
@@ -2170,6 +2289,16 @@ private fun RulesSheet(onClose: () -> Unit) {
                                 "sound" -> rule.value
                                 "light" -> Copy.lightColour(rule.value)
                                 else -> skillLabel(rule.value)
+                            } +
+                            rule.then.takeIf { it.isNotEmpty() }
+                                ?.joinToString(" + ") {
+                                    if (it.action == "sound") it.value else skillLabel(it.value)
+                                }
+                                ?.let { " + $it" }.orEmpty() +
+                            if (rule.trigger == "timer") {
+                                rule.periodS?.let { " · ${Copy.ruleEvery(it)}" } ?: ""
+                            } else {
+                                ""
                             },
                         color = Color.White,
                         fontSize = DuckTheme.Type.Label,
@@ -2183,6 +2312,66 @@ private fun RulesSheet(onClose: () -> Unit) {
                     })
                 }
             }
+            if (journal.isNotEmpty()) {
+                Text(
+                    Copy.ruleJournal,
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = DuckTheme.Type.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                journal.forEach { line ->
+                    Text(
+                        line,
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = DuckTheme.Type.Caption,
+                        modifier = Modifier.testTag("rule-journal-line"),
+                    )
+                }
+            }
+            Text(
+                Copy.creations,
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = DuckTheme.Type.Caption,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (creationsNote.isNotEmpty()) {
+                Text(
+                    creationsNote,
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("creations-note"),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
+            ) {
+                ButtonChip(Copy.creationsExport, "creations-export") {
+                    val text = exportCreations(studio, rules)
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                    context.startActivity(Intent.createChooser(send, Copy.creations))
+                }
+                ButtonChip(Copy.creationsImport, "creations-import") {
+                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                        as android.content.ClipboardManager
+                    val text = cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+                    val imported = importCreations(studio, text)
+                    creationsNote = if (imported != null) {
+                        applyRules(mergeRules(rules, imported))
+                        Copy.creationsDone
+                    } else {
+                        Copy.creationsFailed
+                    }
+                }
+            }
+            Text(
+                Copy.ruleGuide,
+                color = Color.White.copy(alpha = 0.45f),
+                fontSize = DuckTheme.Type.Micro,
+                modifier = Modifier.testTag("rule-guide"),
+            )
             Text(Copy.ruleWhen, color = Color.White.copy(alpha = 0.75f), fontSize = DuckTheme.Type.Label)
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -2211,6 +2400,20 @@ private fun RulesSheet(onClose: () -> Unit) {
                     }
                 }
             }
+            // "Test" is never a fake trigger: it says which real input proves
+            // the rule, and the journal above shows it firing for real.
+            Text(
+                when (trigger) {
+                    "pet" -> Copy.ruleTestPet
+                    "clap" -> Copy.ruleTestClap
+                    "whistle" -> Copy.ruleTestWhistle
+                    "timer" -> Copy.ruleTestTimer
+                    else -> ""
+                },
+                color = Color.White.copy(alpha = 0.5f),
+                fontSize = DuckTheme.Type.Micro,
+                modifier = Modifier.testTag("rule-trigger-hint"),
+            )
             Text(Copy.ruleThen, color = Color.White.copy(alpha = 0.75f), fontSize = DuckTheme.Type.Label)
             // The five floor props as one-tap actions: the child writes
             // "clap -> kick the ball" without learning a wire name. Each
@@ -2568,6 +2771,7 @@ private fun Modifier.portraitStageGesture(
     ringOpen: () -> Boolean,
     onLongPress: () -> Unit,
     onSkillAccepted: (String) -> Unit,
+    onBodyTap: (Float, Float) -> Boolean,
     onToggleSelfPlay: () -> Unit,
 ): Modifier = pointerInput(core, carrying, stick, pathActive) {
     val deadzone = 8.dp.toPx()
@@ -2693,8 +2897,9 @@ private fun Modifier.portraitStageGesture(
                         return@awaitEachGesture
                     }
                     if (insideDuck) {
-                        DuckProgress.record(ProgressEvent.Pet)
-                        postDuckCommand("/pet")
+                        // Head / belly / feet answer differently, exactly as
+                        // on the wide layout and on iOS.
+                        onBodyTap(x / width, y / height)
                     } else if (stick == "drive") {
                         val dx = x - width * 0.5f
                         val dy = y - height * 0.5f
@@ -3167,7 +3372,7 @@ internal fun QuestCard(board: QuestBoardUi) {
             )
             if (board.streak > 0) {
                 Text(
-                    Copy.questStreak(board.streak),
+                    Copy.questStreakDays(board.streak),
                     color = DuckTheme.StateWarn,
                     fontSize = DuckTheme.Type.Caption,
                 )
@@ -3177,7 +3382,10 @@ internal fun QuestCard(board: QuestBoardUi) {
             Text("…", color = Color.White.copy(alpha = 0.6f), fontSize = DuckTheme.Type.Caption)
         } else {
             board.quests.forEachIndexed { index, quest ->
-                Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs)) {
+                Column(
+                    Modifier.testTag("progress-quest-${quest.id}"),
+                    verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
+                ) {
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -3198,7 +3406,7 @@ internal fun QuestCard(board: QuestBoardUi) {
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            if (quest.done) Copy.questDone else "${(quest.progress * 100).roundToInt()}%",
+                            if (quest.done) Copy.questDone else "${quest.current}/${quest.target}",
                             color = Color.White.copy(alpha = 0.6f),
                             fontSize = DuckTheme.Type.Micro,
                             fontFamily = FontFamily.Monospace,
@@ -3263,6 +3471,13 @@ private fun CareCard(care: CareUi) {
             color = Color.White.copy(alpha = 0.6f),
             fontSize = DuckTheme.Type.Caption,
             modifier = Modifier.testTag("care-detail"),
+        )
+        val stage = bondStage(care.bond)
+        Text(
+            Copy.bondStageLine(bondStageName(stage), bondStageEffect(stage)),
+            color = Color.White.copy(alpha = 0.55f),
+            fontSize = DuckTheme.Type.Micro,
+            modifier = Modifier.testTag("bond-stage"),
         )
     }
 }
@@ -3367,6 +3582,29 @@ private fun LifeStat(value: String, label: String, modifier: Modifier = Modifier
     }
 }
 
+private val LED_COLORS = listOf("white", "red", "green", "blue", "yellow", "cyan", "magenta")
+
+/** One official lamp colour: a 48 dp target with the real tone inside. */
+@Composable
+private fun LedSwatch(name: String, onPick: (String) -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .clickable(onClickLabel = Copy.lightColour(name)) { onPick(name) }
+            .semantics { contentDescription = Copy.lightColour(name) }
+            .testTag("flashlight-colour-$name"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(28.dp)
+                .background(DuckTheme.led(name), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InstrumentSheet(
@@ -3374,7 +3612,9 @@ private fun InstrumentSheet(
     input: DuckInput,
     micState: MicState,
     flashlightState: Int,
+    ledColor: String?,
     onFlashlight: () -> Unit,
+    onLedColor: (String) -> Unit,
     speechFeed: SpeechFeed,
     petSoundStaged: Boolean,
     onToggleSpeech: () -> Unit,
@@ -3432,6 +3672,7 @@ private fun InstrumentSheet(
     // percentage and the flashlight, published on /state.leds. A duck with
     // no face is a duck that looks broken, so the sheet draws one.
     var face by remember { mutableStateOf(FaceUi()) }
+    var health by remember { mutableStateOf(HealthUi()) }
     // The trick book: how many of its own moods and moves the duck has run.
     var trickBook by remember { mutableStateOf("—") }
     // The companion layer, read from /state.care on the same 1 Hz loop.
@@ -3472,6 +3713,7 @@ private fun InstrumentSheet(
             micSummary = fetchMicSummary()
             behaviorSummary = fetchBehaviorSummary()
             face = fetchFace()
+            health = fetchHealth()
             trickBook = fetchTrickBook()
             fetchCare()?.let {
                 care = it
@@ -3760,6 +4002,77 @@ private fun InstrumentSheet(
                         color = Color.White.copy(alpha = 0.6f),
                         fontSize = DuckTheme.Type.Caption,
                     )
+                }
+            }
+            // The health gate's own reasons, verbatim (mapped where a human
+            // word exists). A parent can act on "no fresh command".
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(Copy.healthTitle, color = Color.White.copy(alpha = 0.75f), fontSize = DuckTheme.Type.Caption)
+                Text(
+                    if (health.verdict.isEmpty()) "—" else Copy.healthVerdict(health.verdict),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Caption,
+                    modifier = Modifier.testTag("sheet-health-verdict"),
+                )
+            }
+            if (health.reasons.isNotEmpty()) {
+                Text(
+                    health.reasons.joinToString(" · ", transform = Copy::healthReason),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("sheet-health-reasons"),
+                )
+            }
+            if (health.limitedBy.isNotEmpty()) {
+                Text(
+                    Copy.limitedByTitle + ": " +
+                        health.limitedBy.joinToString(" · ", transform = Copy::healthReason),
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("sheet-limited-by"),
+                )
+            }
+            if (health.notice.isNotEmpty()) {
+                Text(
+                    Copy.noticeTitle + ": " + health.notice,
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("sheet-notice"),
+                )
+            }
+            // The duck's own lamp: the core's /state.leds.color is the
+            // display, and the palette writes the same /flashlight intent a
+            // rule or a dance uses. A rule that lights blue now says blue.
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(Copy.flashlight, color = Color.White.copy(alpha = 0.75f), fontSize = DuckTheme.Type.Caption)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
+                ) {
+                    Text(
+                        ledColor?.let { Copy.faceColor(it) } ?: Copy.stateOff,
+                        color = Color.White.copy(alpha = 0.6f),
+                        fontSize = DuckTheme.Type.Caption,
+                        modifier = Modifier.testTag("sheet-flashlight-color"),
+                    )
+                    SurfaceChip(
+                        if (flashlightState > 0) Copy.stateOn else Copy.stateOff,
+                        flashlightState > 0,
+                        testTag = "sheet-flashlight-toggle",
+                    ) { onFlashlight() }
+                }
+            }
+            DuckChipWrap {
+                for (name in LED_COLORS) {
+                    LedSwatch(name, onLedColor)
                 }
             }
             // Direction A (design-demos/A-complete.html `.tm-case`): the time

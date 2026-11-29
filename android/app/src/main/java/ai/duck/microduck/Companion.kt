@@ -1,6 +1,7 @@
 package ai.duck.microduck
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,6 +25,8 @@ data class CareUi(
     val parentMinutes: Int? = null,
     /** Powered seconds left today under the allowance. */
     val parentLeftS: Double = 0.0,
+    /** Powered seconds already used today under the allowance. */
+    val parentUsedS: Double = 0.0,
 ) {
     /** Fullness fills the bar left-to-right: full means fed. */
     val fullness: Float get() = (1.0 - hunger).toFloat().coerceIn(0f, 1f)
@@ -78,6 +81,66 @@ fun fetchRules(): List<RuleUi>? = try {
 }
 
 /** The `rules.rules` array of a GET /rules answer, timer periods included. */
+/** One document carries every creation: named dances plus the block program. */
+internal fun exportCreations(studio: DanceStudio, rules: List<RuleUi>): String {
+    val dances = JSONArray()
+    studio.shelf.forEach { dance ->
+        dances.put(
+            JSONObject()
+                .put("id", dance.id)
+                .put("name", dance.name)
+                .put("steps", JSONArray().apply {
+                    dance.steps.forEach { step ->
+                        put(JSONObject().put("kind", step.kind).put("value", step.value).put("label", step.label))
+                    }
+                }),
+        )
+    }
+    val ruleArray = JSONArray()
+    rules.forEach { rule -> ruleArray.put(ruleJson(rule)) }
+    return JSONObject()
+        .put("format", "microduck-creations/1")
+        .put("dances", dances)
+        .put("rules", ruleArray)
+        .toString()
+}
+
+/** Import one combined creation shelf; returns the rule program to merge, or
+ *  null when the text is not a creation document. Dances are added as a side
+ *  effect, exactly like a single dance import. */
+internal fun importCreations(studio: DanceStudio, text: String): List<RuleUi>? {
+    return try {
+    val json = JSONObject(text)
+    if (json.optString("format", "") != "microduck-creations/1") return null
+    json.optJSONArray("dances")?.let { array ->
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val steps = item.optJSONArray("steps")?.let { sa ->
+                (0 until sa.length()).mapNotNull { j ->
+                    val step = sa.optJSONObject(j) ?: return@mapNotNull null
+                    DanceStep(
+                        step.optString("kind", ""),
+                        step.optString("value", ""),
+                        step.optString("label", ""),
+                    )
+                }
+            } ?: emptyList()
+            studio.importSavedDance(
+                SavedDance(
+                    item.optString("id", ""),
+                    item.optString("name", Copy.danceUntitled),
+                    steps,
+                ),
+            )
+        }
+    }
+    val ruleArray = json.optJSONArray("rules") ?: return emptyList()
+    parseRules(JSONObject().put("rules", ruleArray).toString())
+} catch (_: Throwable) {
+    null
+}
+}
+
 internal fun parseRules(text: String): List<RuleUi>? {
     val summary = JSONObject(text).optJSONObject("rules") ?: return null
     val array = summary.optJSONArray("rules") ?: return emptyList()
@@ -351,24 +414,55 @@ internal fun mergeRules(current: List<RuleUi>, imported: List<RuleUi>): List<Rul
     return merged
 }
 
-/** The three lifetime numbers the vet book is about. */
+/** The three lifetime numbers the vet book is about, plus the meal gate's
+ *  counter and the skill/emotion books the record layer reads. */
 data class LifeUi(
     val metres: Double = 0.0,
     val rolls: Int = 0,
     val pickups: Int = 0,
+    /** The core's own meal counter: 0 before the first read, then only real
+     *  pecks. A feed is credited when this rises. */
+    val fed: Int = 0,
+    /** Hands that really touched the duck, from /state.life.pets. */
+    val pets: Int = 0,
+    /** Strokes the microphone classifier heard, from /state.life.sound_pets.
+     *  A different sense from a hand: the two counters are never merged. */
+    val soundPets: Int = 0,
+    /** Every skill's lifetime count, the real source for "first trick". */
+    val skills: Map<String, Int> = emptyMap(),
+    /** Every emotion's lifetime count. */
+    val emotions: Map<String, Int> = emptyMap(),
     /** The parent's per-day rows, newest last, from /state.life.days. */
     val days: List<String> = emptyList(),
-)
+) {
+    val skillsTotal: Int get() = skills.values.sum()
+    val emotionsSeen: Int get() = emotions.count { it.value > 0 }
+}
 
 fun fetchLifeRecord(): LifeUi? = fetchRawState()?.let(::parseLifeFromState)
 
 /** The life block of an already-fetched /state (the shell's 1 Hz loop). */
 fun parseLifeFromState(text: String): LifeUi? = try {
     val life = JSONObject(text).optJSONObject("life") ?: return null
+    fun counts(block: org.json.JSONObject?): Map<String, Int> {
+        if (block == null) return emptyMap()
+        val out = linkedMapOf<String, Int>()
+        val names = block.keys()
+        while (names.hasNext()) {
+            val name = names.next()
+            out[name] = block.optInt(name, 0)
+        }
+        return out
+    }
     LifeUi(
         metres = life.optDouble("metres", 0.0),
         rolls = life.optJSONObject("skills")?.optInt("roulade", 0) ?: 0,
         pickups = life.optInt("pickups", 0),
+        fed = life.optInt("fed", 0),
+        pets = life.optInt("pets", 0),
+        soundPets = life.optInt("sound_pets", 0),
+        skills = counts(life.optJSONObject("skills")),
+        emotions = counts(life.optJSONObject("emotions")),
         days = life.optJSONArray("days")?.let { array ->
             (0 until array.length()).mapNotNull { index ->
                 array.optJSONObject(index)?.let { row ->
@@ -484,6 +578,7 @@ fun parseCare(text: String): CareUi? = try {
         parentMinutes = if (care.has("parent") && care.getJSONObject("parent").has("minutes"))
             care.getJSONObject("parent").getInt("minutes") else null,
         parentLeftS = if (care.has("parent")) care.getJSONObject("parent").optDouble("left_s", 0.0) else 0.0,
+        parentUsedS = if (care.has("parent")) care.getJSONObject("parent").optDouble("used_s", 0.0) else 0.0,
     )
 } catch (_: Throwable) {
     null
@@ -591,7 +686,26 @@ fun startPeers(context: Context, name: String) {
     }
     Thread {
         try {
-            postJson("/peers/start", JSONObject().put("name", name).toString())
+            // The phone keeps one LAN id across launches: the same duck is
+            // recognizable tomorrow. The core accepts only 8-16 lowercase
+            // hex; anything else falls back to a fresh random id.
+            val prefs = context.getSharedPreferences("duck", Context.MODE_PRIVATE)
+            var id = prefs.getString("lan_id", null)
+            if (id == null || !Regex("^[0-9a-f]{8,16}$").matches(id)) {
+                val bytes = ByteArray(6)
+                java.security.SecureRandom().nextBytes(bytes)
+                id = bytes.joinToString("") { "%02x".format(it) }
+                prefs.edit().putString("lan_id", id).apply()
+            }
+            postJson(
+                "/peers/start",
+                JSONObject().put("name", name).put("id", id).toString(),
+            )
+            // The six digits both people typed survive a relaunch: the core
+            // starts with no code, so the shell hands its saved one back.
+            prefs.getString("pair_code", null)?.takeIf { it.length == 6 }?.let { code ->
+                postJson("/peers/pair", JSONObject().put("code", code).toString())
+            }
         } catch (_: Throwable) {
         }
     }.start()

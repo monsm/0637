@@ -545,10 +545,15 @@ struct RedLightGreenLight: View {
     }
 }
 
-/// 快进一天: the duck's own care clock at 60x for a minute of real life.
+/// Fast-forward: the duck's own care clock at 60× for twenty seconds, then it
+/// stops itself. The label says exactly that (a real minute is an hour of care,
+/// not a day), and the card shows the real before → after of hunger and mood.
 struct FastForwardDay: View {
     @ObservedObject var controller: DuckController
     @State private var fast = false
+    @State private var baseline: (hunger: Double, mood: Double)?
+    @State private var result = ""
+    @State private var autoStop: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DuckSpace.sm) {
@@ -560,11 +565,58 @@ struct FastForwardDay: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityIdentifier("fast-status")
             }
+            if !result.isEmpty {
+                Text(result)
+                    .font(.duckMicro)
+                    .foregroundStyle(.white.opacity(0.65))
+                    .accessibilityIdentifier("fast-result")
+            }
             GameChip(title: fast ? Copy.fastOff : Copy.fastOn, identifier: "fast-toggle") {
-                fast.toggle()
-                controller.setCareTimeScale(fast ? 60 : 1)
+                setFast(!fast)
             }
         }
+        .onDisappear { stop() }
+    }
+
+    private func setFast(_ on: Bool) {
+        autoStop?.cancel()
+        autoStop = nil
+        if on {
+            baseline = (controller.careHunger, controller.careMood)
+            result = ""
+            fast = true
+            controller.setCareTimeScale(60)
+            autoStop = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                guard !Task.isCancelled else { return }
+                finish()
+            }
+        } else {
+            finish()
+        }
+    }
+
+    @MainActor
+    private func finish() {
+        guard fast else { return }
+        fast = false
+        controller.setCareTimeScale(1)
+        if let baseline {
+            result = Copy.fastResult(
+                baseline.hunger, controller.careHunger,
+                baseline.mood, controller.careMood
+            )
+        }
+        autoStop = nil
+    }
+
+    /// Leaving the page never leaves the care clock at 60×.
+    private func stop() {
+        autoStop?.cancel()
+        autoStop = nil
+        guard fast else { return }
+        fast = false
+        controller.setCareTimeScale(1)
     }
 }
 

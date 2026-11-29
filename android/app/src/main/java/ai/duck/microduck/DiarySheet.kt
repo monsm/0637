@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /**
  * The duck's diary: today's REAL record, and — when the person configured
@@ -46,6 +47,7 @@ fun DiarySheet(onClose: () -> Unit) {
     var modelText by remember { mutableStateOf("") }
     var modelError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(true) }
+    var archive by remember { mutableStateOf(emptyList<String>()) }
     // The system voice reading the day aloud — the honest stand-in, not the
     // duck's own formant synth. While it speaks the callback drives the same
     // client intent a robot-side chorus writes (POST /mouth), so the beak
@@ -66,56 +68,65 @@ fun DiarySheet(onClose: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) {
+        val today = java.time.LocalDate.now().toString()
+        val cached = withContext(Dispatchers.IO) { DiaryStore.load(context) }
+        val cachedToday = cached[today]
         val facts = withContext(Dispatchers.IO) {
-            val events = fetchLifeEvents()
-            val metres = fetchLifeRecord()?.metres ?: 0.0
-            // The same numbers the iOS diary gives the model. One duck, one
-            // set of facts: two clients that assemble different facts write
-            // two different diaries about the same day.
+            // Today means today: the core's /days today row carries the real
+            // increments since midnight. Lifetime metres and the 40-event ring
+            // are not a day, and the diary must not call them one.
+            val day = fetchDaysBoard()?.today
             val care = fetchCare()
             val lines = buildList {
-                val pets = events.count { it == "pet" }
-                val feeds = events.count { it == "feed" }
-                val rituals = events.count { it == "idle_ritual" }
-                val falls = events.count { isFall(it) }
-                val moods = events.count { it.startsWith("emotion:") }
-                val gifts = events.count { it.startsWith("gift:") }
-                if (pets > 0) add(Copy.awayPets(pets))
-                if (feeds > 0) add(Copy.awayFeeds(feeds))
-                if (rituals > 0) add(Copy.awayRituals(rituals))
-                if (falls > 0) add(Copy.awayFalls(falls))
-                if (moods > 0) add(Copy.awayMoods(moods))
-                if (gifts > 0) add(Copy.diaryGifts(gifts))
-                if (metres >= 0.5) add(Copy.postcardMetres(metres))
+                if (day != null) {
+                    if (day.pets > 0) add(Copy.awayPets(day.pets))
+                    if (day.fed > 0) add(Copy.awayFeeds(day.fed))
+                    if (day.rolls > 0) add(Copy.diaryRolls(day.rolls))
+                    if (day.falls > 0) add(Copy.awayFalls(day.falls))
+                    if (day.claps > 0) add(Copy.diaryClaps(day.claps))
+                    if (day.whistles > 0) add(Copy.diaryWhistles(day.whistles))
+                    if (day.groundPicks > 0) add(Copy.diaryPicks(day.groundPicks))
+                    if (day.sitDowns > 0) add(Copy.diarySits(day.sitDowns))
+                    if (day.metres >= 0.5) add(Copy.postcardMetres(day.metres))
+                }
             }
             val summary = buildString {
-                append("events: ")
-                append(events.takeLast(40).joinToString(","))
-                append("\npets=")
-                append(events.count { it == "pet" })
-                append(" feeds=")
-                append(events.count { it == "feed" })
-                append(" rituals=")
-                append(events.count { it == "idle_ritual" })
-                append(" falls=")
-                append(events.count { isFall(it) })
-                append(" moods=")
-                append(events.count { it.startsWith("emotion:") })
-                append(" gifts=")
-                append(events.count { it.startsWith("gift:") })
-                append("\nmetres=")
-                append("%.1f".format(metres))
-                append(" hunger=")
-                append("%.2f".format(care?.hunger ?: 0.0))
-                append(" mood=")
-                append("%.2f".format(care?.mood ?: 0.0))
+                append("Today's real facts (the core's /days today row; never lifetime numbers):\n")
+                append("pets="); append(day?.pets ?: 0)
+                append(" fed="); append(day?.fed ?: 0)
+                append(" rolls="); append(day?.rolls ?: 0)
+                append(" falls="); append(day?.falls ?: 0)
+                append(" claps="); append(day?.claps ?: 0)
+                append(" whistles="); append(day?.whistles ?: 0)
+                append(" ground_picks="); append(day?.groundPicks ?: 0)
+                append(" sit_downs="); append(day?.sitDowns ?: 0)
+                append("\nmetres_today="); append("%.1f".format(day?.metres ?: 0.0))
+                append(" hunger="); append("%.2f".format(care?.hunger ?: 0.0))
+                append(" mood="); append("%.2f".format(care?.mood ?: 0.0))
                 append("\nWrite in ")
                 append(if (Copy.language == Copy.Language.Chinese) "Chinese." else "English.")
             }
             lines to summary
         }
         lines = facts.first
+        archive = cached.entries
+            .filter { it.key != today }
+            .sortedByDescending { it.key }
+            .take(7)
+            .map { (day, entry) ->
+                Copy.diaryArchiveLine(day, entry.model.ifEmpty {
+                    entry.lines.firstOrNull().orEmpty()
+                })
+            }
+        // Keep this day under its date; a model paragraph, once written for
+        // the day, is not silently rewritten on every open.
+        DiaryStore.save(context, today, facts.first, cachedToday?.model.orEmpty())
         val config = AIStore.load(context)
+        if (!cachedToday?.model.isNullOrEmpty()) {
+            modelText = cachedToday?.model.orEmpty()
+            busy = false
+            return@LaunchedEffect
+        }
         if (!config.enabled || config.endpoint.isBlank()) {
             busy = false
             return@LaunchedEffect
@@ -123,9 +134,14 @@ fun DiarySheet(onClose: () -> Unit) {
         val (text, error) = withContext(Dispatchers.IO) {
             AIBrain.writeDiary(config, facts.second)
         }
-        modelText = text.orEmpty()
-        modelError = error
+        // The day's paragraph may only quote the facts it was given.
+        val safe = text?.let { ModelGuard.check(it, facts.second) }
+        modelText = safe.orEmpty()
+        modelError = if (text != null && safe == null) Copy.diaryGuard else error
         busy = false
+        if (modelText.isNotEmpty()) {
+            DiaryStore.save(context, today, facts.first, modelText)
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -221,11 +237,81 @@ fun DiarySheet(onClose: () -> Unit) {
                     fontSize = DuckTheme.Type.Caption,
                 )
             }
+            if (archive.isNotEmpty()) {
+                Text(
+                    Copy.diaryArchive,
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = DuckTheme.Type.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                archive.forEachIndexed { index, line ->
+                    Text(
+                        line,
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = DuckTheme.Type.Caption,
+                        modifier = Modifier.testTag("diary-archive-$index"),
+                    )
+                }
+            }
             Text(
                 Copy.speakNote,
                 color = Color.White.copy(alpha = 0.55f),
                 fontSize = DuckTheme.Type.Caption,
             )
         }
+    }
+}
+
+/** One day's diary, kept under its date. */
+internal data class DiaryEntry(
+    val day: String,
+    val lines: List<String>,
+    val model: String,
+)
+
+/**
+ * The diary archive: one entry per calendar day, capped at 30 days. The
+ * facts are the core's /days today row; the model paragraph is written once
+ * for its day and cached, so reopening the page does not rewrite yesterday.
+ */
+internal object DiaryStore {
+    private const val PREFS = "duck"
+    private const val KEY = "duck_diary_v1"
+
+    fun load(context: Context): Map<String, DiaryEntry> = try {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return emptyMap()
+        val json = JSONObject(raw)
+        buildMap {
+            for (day in json.keys()) {
+                val item = json.optJSONObject(day) ?: continue
+                val array = item.optJSONArray("lines")
+                val lines = if (array == null) emptyList() else {
+                    (0 until array.length()).mapNotNull { index ->
+                        array.optString(index, "").ifBlank { null }
+                    }
+                }
+                put(day, DiaryEntry(day, lines, item.optString("model", "")))
+            }
+        }
+    } catch (_: Throwable) {
+        emptyMap()
+    }
+
+    fun save(context: Context, day: String, lines: List<String>, model: String) {
+        val current = load(context).toMutableMap()
+        current[day] = DiaryEntry(day, lines, model)
+        val kept = current.entries.sortedByDescending { it.key }.take(30)
+        val json = JSONObject()
+        for (entry in kept) {
+            json.put(
+                entry.key,
+                JSONObject()
+                    .put("lines", org.json.JSONArray(entry.value.lines))
+                    .put("model", entry.value.model),
+            )
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, json.toString()).apply()
     }
 }

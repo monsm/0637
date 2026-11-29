@@ -57,6 +57,21 @@ struct VetbookCardModel: Equatable {
     }
 }
 
+/// The earned traits: a real lifetime counter earns its word. An empty life
+/// is still becoming itself — never a blank.
+enum VetbookTraits {
+    static func earned(_ model: VetbookCardModel) -> [String] {
+        var traits: [String] = []
+        if (model.metres ?? 0) >= 20 { traits.append(Copy.traitExplorer) }
+        if (model.rolls ?? 0) >= 10 { traits.append(Copy.traitPerformer) }
+        if (model.pickups ?? 0) >= 10 { traits.append(Copy.traitGatherer) }
+        if (model.pets ?? 0) >= 20 { traits.append(Copy.traitCuddler) }
+        if (model.bond ?? 0) >= 80 { traits.append(Copy.traitBonded) }
+        if model.isEmpty { traits.append(Copy.traitNone) }
+        return Array(Set(traits)).sorted()
+    }
+}
+
 /// The one place the wire document becomes the card's model. Pure: the
 /// same JSON gives the same card, and nothing here touches a view or a
 /// controller, so the tests can pin the mapping without a core running.
@@ -136,6 +151,14 @@ struct VetbookCardContent: View {
             } else {
                 highlightGrid
                 careRow
+                let traits = VetbookTraits.earned(model)
+                if !traits.isEmpty {
+                    Text(traits.joined(separator: " · "))
+                        .font(.duckCaption.weight(.medium))
+                        .foregroundStyle(Color.duckTextSecondary)
+                        .padding(.vertical, DuckSpace.xs)
+                        .accessibilityIdentifier("vetbook-traits")
+                }
                 if let hours = model.poweredHours {
                     HStack {
                         Text(Copy.vetbookCardPowered)

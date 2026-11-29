@@ -256,6 +256,11 @@ struct InstrumentSheet: View {
                     id: "care-bond"
                 )
             }
+            let bond = bondStage(controller.careBond)
+            Text(Copy.bondStageLine(bondStageName(bond), bondStageEffect(bond)))
+                .font(.duckMicro)
+                .foregroundStyle(Color.duckTextPrimary.opacity(0.55))
+                .accessibilityIdentifier("bond-stage")
             if controller.careAsleep {
                 Text(Copy.careLine(
                     hunger: controller.careHunger,
@@ -655,6 +660,8 @@ struct InstrumentSheet: View {
             }
             row(Copy.battery, controller.faceBattery)
             flashlightRow
+            flashlightPalette
+            healthView
             tiltRow
         }
         .padding(DuckSpace.md)
@@ -715,6 +722,65 @@ struct InstrumentSheet: View {
             .accessibilityLabel(Copy.flashlight)
             .accessibilityIdentifier("sheet-flashlight-toggle")
         }
+    }
+
+    /// The seven official lamp colours, through the same /flashlight intent a
+    /// rule and a dance use. The row above reads /state.leds.color, so a
+    /// clap->blue rule lights the swatch without any tap here.
+    private var flashlightPalette: some View {
+        HStack(spacing: DuckSpace.xxs) {
+            ForEach(Self.ledColours, id: \.self) { color in
+                Button {
+                    controller.setFlashlight(color: color)
+                } label: {
+                    Circle()
+                        .fill(Color.duckLed(color))
+                        .frame(width: 30, height: 30)
+                        .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Copy.lightColour(color))
+                .accessibilityIdentifier("flashlight-colour-\(color)")
+            }
+        }
+    }
+
+    private static let ledColours = ["white", "red", "green", "blue", "yellow", "cyan", "magenta"]
+
+    /// The health gate and the movement limiter, verbatim: why a command did
+    /// nothing is a real fact a parent can act on, not a silent no-op.
+    private var healthView: some View {
+        VStack(alignment: .leading, spacing: DuckSpace.xxs) {
+            HStack {
+                Text(Copy.healthTitle)
+                    .font(.duckCaption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(controller.healthVerdict.isEmpty
+                     ? "—"
+                     : Copy.healthVerdict(controller.healthVerdict))
+                    .font(.duckData)
+                    .foregroundStyle(.white)
+            }
+            if !controller.healthReasons.isEmpty {
+                Text(controller.healthReasons.map(Copy.healthReason).joined(separator: " · "))
+                    .font(.duckMicro)
+                    .foregroundStyle(Color.duckTextPrimary.opacity(0.6))
+            }
+            if !controller.limitedBy.isEmpty {
+                Text("\(Copy.limitedByTitle): " + controller.limitedBy.map(Copy.healthReason).joined(separator: " · "))
+                    .font(.duckMicro)
+                    .foregroundStyle(Color.duckTextPrimary.opacity(0.6))
+            }
+            if !controller.coreNotice.isEmpty {
+                Text("\(Copy.noticeTitle): \(controller.coreNotice)")
+                    .font(.duckMicro)
+                    .foregroundStyle(Color.duckTextPrimary.opacity(0.6))
+            }
+        }
+        .accessibilityIdentifier("sheet-health")
     }
 
     // MARK: - Sensors

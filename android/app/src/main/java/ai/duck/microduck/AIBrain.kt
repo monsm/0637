@@ -257,6 +257,7 @@ object AIBrain {
         heard: String,
         message: String,
         chinese: Boolean,
+        history: List<ChatLine> = emptyList(),
     ): Pair<String?, String?> {
         val endpointText = config.endpoint.trim()
         if (endpointText.isEmpty()) return null to "Set a model endpoint first"
@@ -279,9 +280,19 @@ object AIBrain {
             .put("temperature", 0.7)
             .put(
                 "messages",
-                JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", system))
-                    .put(JSONObject().put("role", "user").put("content", user)),
+                JSONArray().apply {
+                    put(JSONObject().put("role", "system").put("content", system))
+                    // The previous turns are the model's memory; only the
+                    // current user turn carries the duck's live state.
+                    for (line in history.takeLast(ChatHistoryStore.MAX_LINES)) {
+                        put(
+                            JSONObject()
+                                .put("role", if (line.fromDuck) "assistant" else "user")
+                                .put("content", line.text),
+                        )
+                    }
+                    put(JSONObject().put("role", "user").put("content", user))
+                },
             )
         return try {
             val reply = http.post(endpoint, config.key, body.toString())

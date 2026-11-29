@@ -17,14 +17,24 @@ struct ChatComposer: Equatable {
 /// One plain-text exchange with the user's own model. The store lives beside
 /// the sheet instead of on DuckController: a conversation is page state, and
 /// the controller's published surface stays what the stage observes.
+///
+/// The last ten turns are kept on this phone and sent back with the next
+/// question, so a follow-up has the previous exchange. Only a turn that got a
+/// real answer is stored; with the model off nothing is requested or saved.
 final class ChatStore: ObservableObject {
-    @Published private(set) var reply = ""
+    @Published private(set) var lines: [ChatLine]
     @Published private(set) var error: String?
     @Published private(set) var busy = false
     private let brain: ChatBrain
+    private let defaults: UserDefaults
 
-    init(speak: @escaping (String) -> Void) {
+    init(
+        speak: @escaping (String) -> Void,
+        defaults: UserDefaults = .standard
+    ) {
         brain = ChatBrain(speak: speak)
+        self.defaults = defaults
+        lines = ChatHistoryStore.load(defaults: defaults)
     }
 
     /// Fetch the duck's real state, let the model answer in plain words,
@@ -36,12 +46,14 @@ final class ChatStore: ObservableObject {
         guard !trimmed.isEmpty else { return }
         guard ChatRules.canAsk(enabled: config.enabled, endpoint: config.endpoint) else {
             error = Copy.chatNoModel
-            reply = ""
             return
         }
         busy = true
         error = nil
-        reply = ""
+        // The transcript before this question is the model's memory; the new
+        // sentence reaches it with the fresh state in the current user turn.
+        let history = ChatHistoryStore.trimmed(lines)
+        lines.append(ChatLine(fromDuck: false, text: trimmed))
         guard let url = URL(string: "http://127.0.0.1:8765/state") else {
             busy = false
             return
@@ -53,12 +65,15 @@ final class ChatStore: ObservableObject {
             let state = data.flatMap {
                 try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
             } ?? [:]
+            let stateFacts = (try? JSONSerialization.data(withJSONObject: state))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? ""
             DispatchQueue.main.async {
                 self.brain.ask(
                     config: config,
                     question: trimmed,
                     state: state,
-                    language: language
+                    language: language,
+                    history: history
                 ) { [weak self] reply, error in
                     guard let self else { return }
                     self.busy = false
@@ -66,10 +81,30 @@ final class ChatStore: ObservableObject {
                         self.error = error
                         return
                     }
-                    if let reply { self.reply = reply }
+                    if let reply {
+                        // The answer may only quote the facts it was given;
+                        // an invented number is never spoken or stored.
+                        guard let safe = ModelGuard.check(
+                            reply,
+                            facts: stateFacts + "\n" + trimmed
+                        ) else {
+                            self.error = Copy.chatGuard
+                            return
+                        }
+                        self.lines.append(ChatLine(fromDuck: true, text: safe))
+                        self.lines = ChatHistoryStore.trimmed(self.lines)
+                        ChatHistoryStore.save(self.lines, defaults: self.defaults)
+                    }
                 }
             }
         }.resume()
+    }
+
+    /// Empty both the transcript and its local copy.
+    func clear() {
+        lines = []
+        error = nil
+        ChatHistoryStore.clear(defaults: defaults)
     }
 }
 
@@ -202,14 +237,37 @@ struct AISheet: View {
         }
     }
 
-    /// The chat half of the sheet: one question, one plain-text answer, read
-    /// aloud on this phone. Send stays disabled until an endpoint is entered,
-    /// and the hint says why instead of failing silently.
+    @ViewBuilder
+    private func chatBubble(_ text: String, fromDuck: Bool) -> some View {
+        Text(text)
+            .font(.duckLabel)
+            .foregroundStyle(.white)
+            .padding(DuckSpace.sm)
+            .background(
+                fromDuck ? Color.white.opacity(0.10) : Color.duckAction.opacity(0.30),
+                in: RoundedRectangle(cornerRadius: DuckRadius.thumb)
+            )
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The chat half of the sheet: the last ten turns, read aloud on this
+    /// phone. Send stays disabled until an endpoint is entered, and the hint
+    /// says why instead of failing silently.
     private var chatSection: some View {
         VStack(alignment: .leading, spacing: DuckSpace.sm) {
-            Text(Copy.chatTitle)
-                .font(.duckBody.weight(.semibold))
-                .accessibilityIdentifier("chat-title")
+            HStack(spacing: DuckSpace.sm) {
+                Text(Copy.chatTitle)
+                    .font(.duckBody.weight(.semibold))
+                    .accessibilityIdentifier("chat-title")
+                Spacer()
+                if !chat.lines.isEmpty {
+                    Button(Copy.chatClear) { chat.clear() }
+                        .font(.duckCaption)
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("chat-clear")
+                }
+            }
 
             if typeSize.duckIsAccessibility {
                 VStack(alignment: .leading, spacing: DuckSpace.sm) {
@@ -245,17 +303,21 @@ struct AISheet: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("chat-thinking")
             }
-            if !chat.reply.isEmpty {
-                Text(chat.reply)
-                    .font(.duckLabel)
-                    .foregroundStyle(.white)
-                    .padding(DuckSpace.sm)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        Color.white.opacity(0.10),
-                        in: RoundedRectangle(cornerRadius: DuckRadius.thumb)
-                    )
-                    .accessibilityIdentifier("chat-reply")
+            if !chat.lines.isEmpty {
+                VStack(alignment: .leading, spacing: DuckSpace.xs) {
+                    ForEach(Array(chat.lines.enumerated()), id: \.offset) { index, line in
+                        HStack {
+                            if line.fromDuck {
+                                chatBubble(line.text, fromDuck: true)
+                                Spacer(minLength: DuckSpace.lg)
+                            } else {
+                                Spacer(minLength: DuckSpace.lg)
+                                chatBubble(line.text, fromDuck: false)
+                            }
+                        }
+                        .accessibilityIdentifier("chat-line-\(index)")
+                    }
+                }
             }
             if let error = chat.error, !error.isEmpty {
                 Text(error)

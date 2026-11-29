@@ -141,6 +141,7 @@ private enum class EchoPhase { Idle, Singing, Listening, Won, Lost }
 private fun EchoGame(core: DuckCore?) {
     val scope = rememberCoroutineScope()
     val hapticView = LocalView.current
+    val context = LocalContext.current
     var phase by remember { mutableStateOf(EchoPhase.Idle) }
     var sequence by remember { mutableStateOf(emptyList<String>()) }
     var answer by remember { mutableStateOf(0) }
@@ -175,6 +176,7 @@ private fun EchoGame(core: DuckCore?) {
             phase = EchoPhase.Won
             DuckHaptics.success(hapticView)
             core?.skill("excited")
+            GameBook.recordBest(context, "echo", sequence.size)
         } else {
             sequence = sequence + pads.random()
             sing(sequence)
@@ -187,6 +189,7 @@ private fun EchoGame(core: DuckCore?) {
         EchoPhase.Won -> Copy.echoWon
         EchoPhase.Lost -> Copy.echoAgain
     }
+    val best = GameBook.best(context, "echo")
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -206,6 +209,14 @@ private fun EchoGame(core: DuckCore?) {
                     .testTag("echo-status")
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (best != null) {
+                Text(
+                    Copy.echoBest(best),
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = DuckTheme.Type.Micro,
+                    modifier = Modifier.testTag("echo-best"),
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
             pads.forEach { tag ->
@@ -253,6 +264,7 @@ private enum class RpsMove(val word: () -> String, val skill: String) {
 @Composable
 private fun RpsGame(core: DuckCore?, fingerprint: () -> String) {
     val hapticView = LocalView.current
+    val context = LocalContext.current
     var round by remember { mutableStateOf(0) }
     var outcome by remember { mutableStateOf("") }
     var duckWord by remember { mutableStateOf("") }
@@ -285,6 +297,7 @@ private fun RpsGame(core: DuckCore?, fingerprint: () -> String) {
                 DuckHaptics.success(hapticView)
                 core?.skill("laugh")
                 youScore += 1
+                GameBook.recordBest(context, "rps", youScore)
                 Copy.rpsResult("win")
             }
             else -> {
@@ -327,6 +340,14 @@ private fun RpsGame(core: DuckCore?, fingerprint: () -> String) {
                     throwMove(move)
                 }
             }
+        }
+        GameBook.best(context, "rps")?.let { best ->
+            Text(
+                Copy.rpsBest(best),
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = DuckTheme.Type.Micro,
+                modifier = Modifier.testTag("rps-best"),
+            )
         }
         if (duckWord.isNotEmpty()) {
             Text(
@@ -535,6 +556,7 @@ private fun loadBranchB(folder: String): String? {
 @Composable
 internal fun DuckPanelSheet(
     flashlightState: Int,
+    ledColor: String?,
     onFlashlight: () -> Unit,
     onLanguage: () -> Unit,
     onOpen: (DuckRoute) -> Unit,
@@ -560,6 +582,7 @@ internal fun DuckPanelSheet(
         }
     }
     var compassOn by remember { mutableStateOf(prefs.getBoolean("duck_compass_on", false)) }
+    var tiltOn by remember { mutableStateOf(prefs.getBoolean("duck_tilt_on", false)) }
     // The alias page replaces the panel inside the same sheet rather than
     // stacking a second modal: one sheet at a time, and no new route case
     // (the route table is a frozen contract).
@@ -590,8 +613,8 @@ internal fun DuckPanelSheet(
             ) { heartOn = !heartOn }
             ControlRow(
                 Copy.flashlight,
-                note = if (flashlightState > 0) Copy.flashlightOn else Copy.flashlightOff,
-                state = if (flashlightState > 0) Copy.stateOn else Copy.stateOff,
+                note = ledColor?.let { Copy.faceColor(it) } ?: Copy.flashlightOff,
+                state = if (ledColor != null || flashlightState > 0) Copy.stateOn else Copy.stateOff,
                 tag = "duck-panel-flashlight",
             ) { onFlashlight() }
             ControlRow(
@@ -607,6 +630,17 @@ internal fun DuckPanelSheet(
             ) {
                 compassOn = !compassOn
                 prefs.edit().putBoolean("duck_compass_on", compassOn).apply()
+            }
+            // Tilt-to-look: the same rotation vector the compass uses steers
+            // the head, exactly as the iOS gravity mapping does.
+            ControlRow(
+                Copy.tiltLook,
+                note = if (tiltOn) Copy.tiltLookOn else null,
+                state = if (tiltOn) Copy.stateOn else Copy.stateOff,
+                tag = "duck-panel-tilt",
+            ) {
+                tiltOn = !tiltOn
+                prefs.edit().putBoolean("duck_tilt_on", tiltOn).apply()
             }
             // The collection page: every mood and trick with the duck's own
             // lifetime count and first day. It opens the Dex route, which now
@@ -688,7 +722,11 @@ internal fun ToolsSheet(
             ControlRow(
                 Copy.parentTime,
                 note = care.parentMinutes?.let { minutes ->
-                    Copy.parentLeft(minutes, (care.parentLeftS / 60.0).toInt())
+                    val used = (care.parentUsedS / 60.0).toInt()
+                    val left = (care.parentLeftS / 60.0).toInt()
+                    val base = Copy.parentUsed(minutes, used, left)
+                    if (care.asleep && left <= 0) base + " · " + Copy.parentSleepReason
+                    else base
                 } ?: Copy.parentOff,
                 tag = "tools-parent",
             ) {

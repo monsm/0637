@@ -30,4 +30,40 @@ class ShowCuesTest {
     fun theBeatsAreTheDucksOwnStandingVerbs() {
         assertEquals(listOf("roulade", "curious", "kick_left"), SHOW_BEATS)
     }
+
+    @Test
+    fun thePracticePicksTheLeastUsedOtherSkill() {
+        val counts = mapOf(
+            "roulade" to 4,
+            "curious" to 2,
+            "kick_left" to 5,
+            "sit" to 3,
+            "ground_pick" to 1,
+        )
+        assertEquals("ground_pick", practiceSkill(counts))
+    }
+
+    @Test
+    fun thePracticeSkipsShowBeatsAndTiesByName() {
+        assertEquals(null, practiceSkill(mapOf("roulade" to 1)))
+        assertEquals(
+            "coo",
+            practiceSkill(mapOf("peck" to 2, "coo" to 2)),
+        )
+    }
+
+    @Test
+    fun anEmptyBookHasNoPractice() {
+        assertEquals(null, practiceSkill(emptyMap()))
+    }
+
+    @Test
+    fun theBellAnswersTheDucksRealState() {
+        assertEquals("coo", bellAnswer(asleep = true, hunger = 0.99, mood = 0.9, emotion = "excited"))
+        assertEquals("inquire", bellAnswer(asleep = false, hunger = 0.8, mood = 0.9, emotion = ""))
+        assertEquals("coo", bellAnswer(asleep = false, hunger = 0.2, mood = -0.5, emotion = ""))
+        assertEquals("chirp", bellAnswer(asleep = false, hunger = 0.2, mood = 0.7, emotion = ""))
+        assertEquals("peck", bellAnswer(asleep = false, hunger = 0.2, mood = 0.0, emotion = "curious"))
+        assertEquals("chirp", bellAnswer(asleep = false, hunger = 0.2, mood = 0.0, emotion = ""))
+    }
 }

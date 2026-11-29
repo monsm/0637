@@ -24,17 +24,76 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.URL
 import java.util.Locale
 
 /** One line of the chat: the person's sentence, or the duck's answer. */
-internal data class ChatLine(val fromDuck: Boolean, val text: String)
+data class ChatLine(val fromDuck: Boolean, val text: String)
+
+/**
+ * The chat transcript, kept only on this phone and only after a real answer.
+ * The last ten turns are sent back with the next question; Clear empties both
+ * the screen and the local copy. Nothing here reaches the core.
+ */
+internal object ChatHistoryStore {
+    const val MAX_LINES = 20
+    private const val PREFS = "duck"
+    private const val KEY = "duck_chat_history_v1"
+
+    fun load(context: Context): List<ChatLine> {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return emptyList()
+        return decode(raw)
+    }
+
+    fun save(context: Context, lines: List<ChatLine>) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val trimmed = lines.takeLast(MAX_LINES)
+        if (trimmed.isEmpty()) {
+            prefs.edit().remove(KEY).apply()
+        } else {
+            prefs.edit().putString(KEY, encode(trimmed)).apply()
+        }
+    }
+
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().remove(KEY).apply()
+    }
+
+    internal fun encode(lines: List<ChatLine>): String {
+        val array = JSONArray()
+        for (line in lines.takeLast(MAX_LINES)) {
+            array.put(
+                JSONObject()
+                    .put("fromDuck", line.fromDuck)
+                    .put("text", line.text),
+            )
+        }
+        return array.toString()
+    }
+
+    internal fun decode(raw: String): List<ChatLine> = try {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val text = item.optString("text", "")
+            if (text.isBlank()) null
+            else ChatLine(item.optBoolean("fromDuck", false), text)
+        }.takeLast(MAX_LINES)
+    } catch (_: Throwable) {
+        emptyList()
+    }
+}
 
 /** Everything the voice-chat section shows; the machine below only edits this. */
 internal data class ChatState(
@@ -176,31 +235,52 @@ internal object ChatVoice {
  */
 @Composable
 internal fun VoiceChatSection(config: AIConfig) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var state by remember { mutableStateOf(ChatState()) }
+    var state by remember {
+        mutableStateOf(ChatState(lines = ChatHistoryStore.load(context)))
+    }
     val configured = ChatMachine.configured(config)
     val send: () -> Unit = {
         when (val verdict = ChatMachine.ready(config, state.draft, state.sending)) {
             is ChatVerdict.Ready -> {
+                // The transcript before this question is the model's memory;
+                // the new sentence arrives with the fresh state.
+                val history = state.lines.takeLast(ChatHistoryStore.MAX_LINES)
                 state = ChatMachine.sent(state, verdict.prompt)
                 // Copy.language is Compose state; read it here, on the main
                 // thread, and hand both the prompt language and the TTS
                 // locale down explicitly.
                 val chinese = Copy.language == Copy.Language.Chinese
                 scope.launch {
-                    val (reply, error) = withContext(Dispatchers.IO) {
-                        AIBrain.chat(
+                    val (stateJson, heard, answer) = withContext(Dispatchers.IO) {
+                        val snapshot = fetchRawState() ?: ""
+                        val lastHeard = fetchLastHeard() ?: ""
+                        val reply = AIBrain.chat(
                             config = config,
-                            stateJson = fetchRawState() ?: "",
-                            heard = fetchLastHeard() ?: "",
+                            stateJson = snapshot,
+                            heard = lastHeard,
                             message = verdict.prompt,
                             chinese = chinese,
+                            history = history,
                         )
+                        Triple(snapshot, lastHeard, reply)
                     }
-                    state = ChatMachine.delivered(state, reply, error)
-                    if (reply != null) {
+                    val (reply, error) = answer
+                    // The answer may only quote the facts it was given; an
+                    // invented number is never spoken or stored.
+                    val safe = reply?.let {
+                        ModelGuard.check(it, stateJson + "\n" + heard)
+                    }
+                    state = ChatMachine.delivered(
+                        state,
+                        safe,
+                        if (reply != null && safe == null) Copy.chatGuard else error,
+                    )
+                    if (safe != null) {
+                        ChatHistoryStore.save(context, state.lines)
                         ChatVoice.speak(
-                            reply,
+                            safe,
                             if (chinese) Locale.SIMPLIFIED_CHINESE else Locale.US,
                         )
                     }
@@ -228,13 +308,19 @@ internal fun VoiceChatSection(config: AIConfig) {
                     if (heard.isNotEmpty()) state = state.copy(draft = heard)
                 }
             }
+            if (state.lines.isNotEmpty()) {
+                ButtonChip(Copy.chatClear, "chat-clear") {
+                    state = ChatState()
+                    ChatHistoryStore.clear(context)
+                }
+            }
         }
         Text(
             Copy.chatLocalVoice,
             color = Color.White.copy(alpha = 0.5f),
             style = MaterialTheme.typography.labelSmall,
         )
-        state.lines.takeLast(6).forEachIndexed { index, line ->
+        state.lines.forEachIndexed { index, line ->
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = if (line.fromDuck) Arrangement.Start else Arrangement.End,

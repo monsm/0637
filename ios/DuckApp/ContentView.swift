@@ -242,6 +242,12 @@ struct ContentView: View {
                 let key = "duck_bond_milestone_\(Int(threshold * 100))"
                 guard !UserDefaults.standard.bool(forKey: key) else { continue }
                 UserDefaults.standard.set(true, forKey: key)
+                let dateKey = key + "_date"
+                if UserDefaults.standard.string(forKey: dateKey) == nil {
+                    let formatter = DateFormatter()
+                    formatter.dateFormat = "yyyy-MM-dd"
+                    UserDefaults.standard.set(formatter.string(from: Date()), forKey: dateKey)
+                }
                 let notice = Copy.bondMilestone(Int(threshold * 100))
                 withDuckMotion(DuckMotion.base) { moodText = notice }
                 controller.trigger("excited")
@@ -740,9 +746,21 @@ struct ContentView: View {
                         asleep: controller.careAsleep
                     ))
                 }
+                if controller.sleepy && !controller.careAsleep {
+                    Button(Copy.tuckIn) {
+                        controller.postNight(on: true)
+                        controller.sleepy = false
+                    }
+                    .font(.duckCaption.weight(.medium))
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: 44)
+                    .padding(.bottom, DuckSpace.xs)
+                    .accessibilityIdentifier("tuck-in")
+                }
             }
             DuckShelf(
                 hunger: controller.careHunger,
+                ledColor: controller.flashlightColor,
                 carrying: controller.carrying,
                 sheetClosed: routeState.sheet == nil,
                 lastOpener: lastSheetOpener,
@@ -883,9 +901,8 @@ struct ContentView: View {
         if wheeeHolding || Date().timeIntervalSince(wheeeEndedAt) < 0.5 {
             wheeeHolding = false
             wheeeEndedAt = .distantPast
-        } else if let core = controller.core {
-            controller.voice.play(core: core, tag: "chirp")
-            controller.dance.record("sound", value: "chirp", label: Copy.danceStepSound)
+        } else {
+            controller.ringBell()
         }
     }
 

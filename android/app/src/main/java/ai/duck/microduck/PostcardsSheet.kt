@@ -19,7 +19,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +47,7 @@ fun PostcardsSheet(onClose: () -> Unit, onOpenDirector: () -> Unit) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val cards = remember { PostcardShelf.load(context) }
+    var routes by remember { mutableStateOf(RouteBook.load(context)) }
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState,
@@ -68,7 +72,43 @@ fun PostcardsSheet(onClose: () -> Unit, onOpenDirector: () -> Unit) {
                 )
                 CloseChip("postcards-close", onClose)
             }
-            if (cards.isEmpty()) {
+            if (routes.isNotEmpty()) {
+                Text(
+                    Copy.routeShelf,
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = DuckTheme.Type.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                routes.forEach { route ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
+                    ) {
+                        Text(
+                            "${route.day} · ${route.points.size}",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = DuckTheme.Type.Caption,
+                            modifier = Modifier.weight(1f).testTag("route-${route.id}"),
+                        )
+                        ButtonChip(Copy.routeWalkAgain, "route-walk-${route.id}") {
+                            val array = org.json.JSONArray()
+                            route.points.forEach { pair ->
+                                array.put(org.json.JSONArray(listOf(pair[0], pair[1])))
+                            }
+                            postDuckCommand(
+                                "/path",
+                                org.json.JSONObject().put("points", array).toString(),
+                            )
+                        }
+                        CloseChip("route-delete-${route.id}", onClose = {
+                            RouteBook.remove(context, route.id)
+                            routes = RouteBook.load(context)
+                        })
+                    }
+                }
+            }
+            if (cards.isEmpty() && routes.isEmpty()) {
                 DuckEmptyState(
                     title = Copy.postcardNone,
                     actionTitle = Copy.emptyPostcardAction,

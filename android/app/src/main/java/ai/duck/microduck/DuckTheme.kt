@@ -33,6 +33,20 @@ object DuckTheme {
     /// state.bad #E8836B.
     val StateBad = Color(0xFFE8836B)
 
+    /// The duck's own lamp: the seven official colours (core `leds::COLORS`).
+    /// Tokens live here so the stage dot, the palette and the sheet all name
+    /// the same value; an unknown/off name is transparent.
+    fun led(name: String?): Color = when (name) {
+        "red" -> Color(0xFFEA4335)
+        "green" -> Color(0xFF34C759)
+        "blue" -> Color(0xFF2F7BFF)
+        "yellow" -> Color(0xFFF5C542)
+        "cyan" -> Color(0xFF32D4D4)
+        "magenta" -> Color(0xFFD45BD4)
+        "white" -> Color(0xFFF6F1E8)
+        else -> Color.Transparent
+    }
+
     // Direction A: the bedtime shelf's materials (design-demos/A-complete.html).
     val WoodHi = Color(0xFF4E3E2B)
     val Wood = Color(0xFF3A2E21)

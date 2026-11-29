@@ -7,6 +7,9 @@ import SwiftUI
 struct DuckShelfObject<Visual: View>: View {
     let id: String
     let label: String
+    /// A real reading the object carries (the bowl's remaining food). Nil for
+    /// objects whose label is the whole answer.
+    var value: String? = nil
     var focus: DuckStageFocus?
     var focusActive = false
     let stageFocus: AccessibilityFocusState<DuckStageFocus?>.Binding
@@ -29,9 +32,24 @@ struct DuckShelfObject<Visual: View>: View {
         }
         .buttonStyle(DuckPressStyle())
         .accessibilityLabel(label)
+        .modifier(OptionalAccessibilityValue(value: value))
         .accessibilityIdentifier(id)
         .modifier(StageFocusModifier(focus: focus, active: focusActive, binding: stageFocus))
         .modifier(OptionalHoldGesture(gesture: wheee))
+    }
+}
+
+/// Only the bowl carries a numeric reading; every other gesture keeps the
+/// plain label VoiceOver already reads.
+private struct OptionalAccessibilityValue: ViewModifier {
+    let value: String?
+
+    func body(content: Content) -> some View {
+        if let value {
+            content.accessibilityValue(value)
+        } else {
+            content
+        }
     }
 }
 
@@ -49,9 +67,15 @@ private struct OptionalHoldGesture: ViewModifier {
     }
 }
 
-/// The ceramic bowl: the food level IS the duck's hunger (stranger = emptier).
+/// The ceramic bowl: the food level IS what is left in the bowl, so a fed
+/// duck (hunger 0) shows a full bowl and a starving one shows the crumbs.
+/// `hunger` is the core's wire meaning: 0 fed .. 1 starving.
 struct DuckBowl: View {
     var hunger: Double
+
+    private var remaining: Double {
+        1 - min(max(hunger, 0), 1)
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -66,7 +90,7 @@ struct DuckBowl: View {
                 .overlay(alignment: .top) {
                     Capsule()
                         .fill(Color.duckFood)
-                        .frame(width: 46, height: max(3, 3 + 9 * min(max(hunger, 0), 1)))
+                        .frame(width: 46, height: max(3, 3 + 9 * remaining))
                         .padding(.top, DuckSpace.xxs)
                 }
                 .overlay(
@@ -180,6 +204,9 @@ struct DuckShelf: View {
     static let pullHeight: CGFloat = 48
 
     var hunger: Double
+    /// The core's own lamp colour while lit, nil when off. The shelf shows it
+    /// as a stage dot; a rule or a dance changes it without any tap here.
+    var ledColor: String? = nil
     var carrying: Bool
     var sheetClosed: Bool
     var lastOpener: DuckStageFocus
@@ -201,6 +228,9 @@ struct DuckShelf: View {
                 Spacer(minLength: 0)
                 DuckShelfObject(id: "duck-feed", label: Copy.feed, focus: .feed,
                                 focusActive: active(.feed), stageFocus: stageFocus,
+                                value: Copy.bowlRemaining(
+                                    Int(((1 - min(max(hunger, 0), 1)) * 100).rounded())
+                                ),
                                 action: onFeed) { DuckBowl(hunger: hunger) }
                 Spacer(minLength: 0)
                 DuckShelfObject(id: "duck-skills", label: Copy.skills, focus: .skills,
@@ -263,6 +293,20 @@ struct DuckShelf: View {
                 .frame(height: 1)
                 .padding(.horizontal, DuckSpace.lg)
                 .padding(.top, DuckSpace.sm)
+        }
+        .overlay(alignment: .topTrailing) {
+            if let ledColor {
+                Circle()
+                    .fill(Color.duckLed(ledColor))
+                    .frame(width: 10, height: 10)
+                    .overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 1))
+                    .shadow(color: Color.duckLed(ledColor).opacity(0.8), radius: 6)
+                    .padding(DuckSpace.sm)
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(Copy.lightColour(ledColor))
+                    .accessibilityIdentifier("stage-led")
+            }
         }
     }
 }

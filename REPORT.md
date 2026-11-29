@@ -936,6 +936,18 @@ QA 口径 7「每批验收必须可脚本化」的收尾：之前两批玩法（
 
 **验收**：Android 单测 8 例（五个道具区、开关独立命中区、全部守卫逐项、选择的确定性、缺字段读 0 不冒充）；冒烟打开开关后在**没有任何道具点击**的情况下等 vetbook 计数真增长（最多 45 秒），随后关掉恢复静止；iOS `testTheDuckPlaysOnItsOwnWhenAsked` 打开开关、等顶栏出现真实技能判词、再关掉（选择持久化，测试必须给后面的用例留一只静止的鸭子）。契约与棘轮同步（shell 3897 / ContentView 1867 / published 109 / a11y 动作 12）。
 
+### 四之五十六、自己开一场独角戏（2026-11-26）
+
+- **玩法**：「自己玩」开着时，鸭子被独自留下够久（240 care 秒，乘 `care_time_scale`，与打盹同一时钟）会自己演一场三拍小戏——先翻滚、再照镜子好奇、最后踢球，按这个顺序各做一次真实动作。被核心拒绝的一拍直接跳过，不假装；每段长闲置只演一次，摸一下/喂一下重新计数。
+- **真实地基**：`roulade`/`curious`/`kick_left` 都是核心自己的技能门（`/skill` 同一条路）；演出**不走**编舞录制路径，所以鸭子自己的戏不会写进孩子正在录的舞；计数器（`life.skills.roulade`、`life.emotions.curious`、`life.skills.kick_left`）就是证据。
+- **纯函数**：两端 `SHOW_BEATS`/`showBeats`、`SHOW_IDLE_SECONDS`/`showIdleSeconds`、`showDue`；单测各 4 例（239.9 不触发、240 触发一次、开关关闭不触发、三拍就是这三个动词）。
+- **验收（run 45837759880，Android+Contracts；iOS 87f77cb4 run 45837817465）**：冒烟打开「自己玩」，把时钟拨到 250 care 秒（10× 下 1250 tick），按轮询顺序记录三个计数第一次增长的时刻并断言 `roulade ≤ curious ≤ kick_left`，随后验证开关关闭、时钟归 1、抚摸唤醒：
+  ```
+  show: a long idle put on a three-beat show in order (roulade -> curious -> kick_left)
+  ```
+  `smoke test passed`；iOS `testTheDuckPutsOnAShow` 用同一协议（先等 tick 够大、10× 拨到 250 care 秒、按序断言、关开关并唤醒）。
+- **棘轮**：`shell_kt_lines` 4022（+20，附注）。路由门曾把 `showDone` 认成「loose show* state」，已改名 `longIdleShown`—门禁的命名规则也在提醒：导航状态不许叫 show*。
+
 ### 四之五十五、睡前哼一声（2026-11-26）
 
 - **玩法**：鸭子自己的闲置时钟走到约 600 秒时轻轻「咕咕」一声，690 秒再「叽」一声，然后照原定 720 秒打盹。两条声音都走核心的合成音通道，**从不调用 care.touch**——它们只报告困意，不能推迟打盹；被摸/被喂/醒来会让节拍重新开始。纯函数 `sleepCue` 两端单测（含「跳过了两个刻度就只报后一个」）。
@@ -1062,6 +1074,36 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 **验证（`0c2e7d2` Android+Contracts / `f8e6a78` iOS，2026-11-26）**：冒烟五行实证——`kick rally landed 2 left and 2 right real kicks`、`mood charade performed mock and the right answer earned a real yes`、`mood freeze called the round (动起来/定住 shown while real moods play)`、`did-it-happen answered the real pets delta with a real no`、`sound Simon heard the synthetic clap and said so`；`smoke test passed`，横屏 `640x320`，掉帧 `60.39% / p99 200 ms`。iOS 的 `testTheFiveSmallGamesAreWired` 在同一代码上绿。
 
 **这一批的六次 CI 教训**（全部按真因修，不归抖动）：① 游戏段根本没有先打开 Play more（早前脚本拼接把「更多→玩一玩」整段替换掉了）——补回开页并加开页 dump；② Compose testTag 不进 uiautomator 的 resource-id（实测只有 `android:id/content`）——改为「标题锚定的文字点击」；③ 三个游戏共用「开始」导致点串台（日志里哑剧在木头人回合里演了 impatient）——开始键改为各说各话（开弓/开始猜/演一段）；④ 情绪游戏靠轮询 `/state` 翻页会被慢请求跳段并被别家情绪污染——改为按情绪官方时长排程（生气 2.5s、好奇 2.9s、崩溃 8.5s…取自上游关键帧）；⑤ 长面板需要 ~60 次慢速中屏拖动 + 先删远端 dump + 停滞探测；⑥ 横屏截图要轮询旋转（最多 16 秒）且先证明回到 Live 屏，否则拍到的是残留面板。
+
+### 四之五十七、全维度深度升级：先修真账，再做深玩法（2026-11-29）
+
+出处：老板「很多功能太粗糙、只是表面浅浅的一点」→ 8 名独立审计员逐行读两端代码，94 个功能按 1–5 深度打分，平均 2.56/5，方案落在 `docs/DEPTH_AUDIT_2026-11-29.md`（含 94 项台账与 file:line 证据）。这一批按「真实与连续性」先修孩子第一分钟就会撞见的假账与断片，再把舞台、照护、创作、陪伴做深。**核心观测与安全层零改动。**
+
+**批次 1（真实与连续性）**
+1. **喂食只认真实啄食**：新增 `FeedGate`（iOS `ios/DuckApp/FeedGate.swift`、Android `FeedGate.kt`，各配单测）。点击只「上膛」，`/state.life.fed` 真增长才记今日任务与编舞；坐着被拒、超时、恢复都不记。一次只允许一口在飞，防双击双记。碗的填充改为「剩余食物 = 1 − hunger」，两端给无障碍读数 `Copy.bowlRemaining`。
+2. **唯一每日任务板**：记录页只认核心 `/state.quests`，删掉 iOS 硬编码的「摸 3/喂 1/走 10」假目录；每行展示真实 `current/target`。两条 streak 正名：「来访连续」与「任务连续」，各自最长值。抽屉徽标与页面未完成数同源。
+3. **成就接真实生活**：`first_trick` 改为任意技能增量（踢球、捡积木、翻滚都算），不再只认 roulade；`pet_100/walk_100` 用核心终身计数取大值；锁定奖牌显示 `37/100`。新增「听见抚摸」「一百次听见抚摸」两枚徽章，读 `life.sound_pets`（与手摸的 `life.pets` 分开，绝不合并）。旧存档只增不减，不补造日期。
+4. **看得见的灯**：舞台新增 `stage-led` 圆点，绑定 `/state.leds.color`（iOS 在床头架上，Android 在舞台右上，均不吃触摸）；仪表新增七色手电调色板，写回同一个 `/flashlight` 意图。Android 面板不再读本地 `flashlightState` 显示颜色。
+5. **十轮聊天记忆**：两端请求带最近 10 轮（`system, user1, assistant1, …`），只存本机、可清空、重启恢复；模型关闭时零请求零存储。iOS `ChatHistory.swift`、Android `ChatHistoryStore`。
+
+**批次 2（舞台与诚实信号）**：Android 竖屏补齐头/肚/脚三区与挠痒笑（`StageBody.kt` 纯函数 + 单测），并统一抚摸账本 `petTheDuck`（舞台、大按钮、P2、读屏动作全走一条）；铜铃按真实状态回答（睡着 coo、饿 inquire、难过 coo、开心 chirp、好奇 peck，`bellAnswer` 两端同构）；自娱演出结尾练习「最不熟的那个技能」（`practiceSkill`）；麦克风抚摸事件本地化并计入两枚徽章；仪表显示 `health.verdict/reasons`、`limited_by`、`notice`；Android 用已有 rotation vector 实现倾斜看（`duck_tilt_on` 开关 + 同一监听器，映射与 iOS 重力一致）；iOS 梦境提示可见并新增「掖被子」按钮走 `/night`。
+
+**批次 3（照护、时间与陪伴者的一天）**：快进改为 60×、20 秒自动停、离页复位，卡片显示真实的饥饿/心情 before → after，标题不再说「一天」；家长时间显示「已用/剩余」，用完且睡着时直说原因；羁绊分四段（陌生/熟悉/亲近/黏你），每段写清核心真正改变的东西（心情目标 +0.25×bond、心率最多 −8 bpm），0.5/0.8 里程碑带日期；日记只用核心 `/days` 的今日行（不再把终身米数与 40 条无时间事件叫「今天」），按日期归档 30 天，模型段落一天只写一次；模型输出过 `ModelGuard`（拒绝 URL、超长、以及事实串里没有的数字），不合规就不说、不存；大按钮页显示真实照护数字。
+
+**批次 4（留得住的创作）**：编舞架（`SavedDance`）支持命名、多支保存、载入、删除、分享文本与剪贴板导入（`microduck-dance/1`），两端同格式；编舞声音步改为播放该步自己的 tag（不再固定 chirp）；vetbook 卡新增「挣来的性格」（探险家/小演员/收藏家/撒娇鬼/黏人精，阈值全来自真实终身计数）。
+
+**批次 5（部分，先做不需要 fake 数据的）**：
+- **邻居稳定 id**：`POST /peers/start` 接受可选 `id`（8–16 位小写 hex，非法回退随机）；两端把 id 存在本机（iOS `duck_lan_id` 12 位、Android `lan_id` 12 位），明天仍是同一只鸭子。核心改动仅 `intent.rs`/`lan.rs`/`ffi.rs` 的 LAN 入口，**不碰 61 维观测与安全层**；`stable_id` 纯函数单测覆盖大小写/长度/非 hex。
+- **配对跨重启**：六位配对码存本机（iOS `duck_pair_code`、Android `pair_code`），开邻居页时回填，`/peers/start` 后把保存的码重新交给核心；换页面/重启不用再让两台手机重敲。
+- **图鉴徽章获得日期**：`CollectionBadgeDates` 在本机首次看见徽章解锁时写当天日期，老徽章保持无日期而不补造；徽章行显示「2026-11-29 获得」。
+- **规则日志 + 定时器诚实显示 + 试一下**：`RuleJournal`（iOS 在控制器、Android 独立文件）把最近 10 次真实 `rule_event` 按「HH:mm · 当…→就…」存本机，编辑器里「最近触发」可见；已保存规则行补显示「再然后」链与计时周期；触发栏下给出「试一下」的诚实提示（拍手/口哨/摸摸/按周期自跑），**不伪造触发**——日志里看到的就是真触发的证据。
+- **游戏成绩**：`GameBook`（本机）只在真实胜利时抬高最佳——回声记「最佳 N 声」、猜拳记「最佳 N 胜」，重放差了不会把成绩拉低；两端 `echo-best`/`rps-best` 展示。
+- **明信片记住路线 + 再走一次**：`RouteBook` 在走完的瞬间抓取核心已接受的 `/state.path.points`，按当天存成本机「走过的路」，明信片页可「再走一次」（同一批点 POST `/path`）或删除；没有路线时绝不编造。
+- **创作架**：`CreationsDoc`（`microduck-creations/1`）把命名的舞和当前积木程序装进同一段文本，规则页「创作架」一键导出/粘贴导入——舞进 `SavedDance` 货架、积木走既有合并逻辑；Android `exportCreations`/`importCreations` 同构。积木编辑器顶部加「1 当 · 2 就 · 3 做什么 · 4 再然后」的引导步序。
+
+**验证**：Android `compileDebugKotlin + testDebugUnitTest` 全绿；11 道静态门禁全绿（命中区、路由、组件、文案键/值、条目、特性、双端、范围、对比度、债务棘轮）。核心 `cargo test -p duck-mobile-core --features mujoco`：全量 390 项中 389 过、1 项是测试自身把 16 位合法 id 当非法（修正为 17 位后定向复跑绿；其余未变）。棘轮按新增真实能力重定基线并写明理由：`controller_published 109→121`、`shell_kt_lines 4022→4243`、`content_view_lines 1875→1892`。iOS 本机无 `swiftc`，以 CI 编译裁决；本机 GitHub SSL 仍不可达，未能拉取远端 CI 状态。
+
+方案所列项至此全部落地：真实账本、成就/图鉴、舞台、陪伴、创作、邻居、明信片路线、游戏成绩、规则日志/定时器/引导、创作架统一导出导入。核心仅 LAN 入口一动，61 维观测与安全层零改动。
 
 ---
 

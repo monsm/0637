@@ -26,6 +26,9 @@ struct PeersSheet: View {
         .padding(.horizontal, DuckSpace.xl)
         .padding(.top, DuckSpace.md)
         .padding(.bottom, DuckSpace.xl)
+        .onAppear {
+            if pairCode.isEmpty { pairCode = controller.savedPairCode }
+        }
     }
 
     private var header: some View {

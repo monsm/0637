@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ private fun ShelfObject(
     label: String,
     tag: String,
     modifier: Modifier = Modifier,
+    stateDescription: String? = null,
     onClick: () -> Unit,
     visual: @Composable () -> Unit,
 ) {
@@ -62,6 +64,11 @@ private fun ShelfObject(
                 onClickLabel = label,
                 onClick = onClick,
             )
+            .semantics {
+                if (stateDescription != null) {
+                    this.stateDescription = stateDescription
+                }
+            }
             .testTag(tag)
             .padding(vertical = DuckTheme.Space.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -81,6 +88,8 @@ private fun ShelfObject(
 
 @Composable
 private fun Bowl(hunger: Double) {
+    // hunger 0 means fed: the bowl holds what is left, not the hunger itself.
+    val remaining = 1 - hunger.coerceIn(0.0, 1.0)
     Box(
         Modifier
             .width(52.dp)
@@ -94,7 +103,7 @@ private fun Bowl(hunger: Double) {
             Modifier
                 .padding(horizontal = DuckTheme.Space.xs, vertical = DuckTheme.Space.xxs)
                 .fillMaxWidth()
-                .height((3 + 9 * hunger.coerceIn(0.0, 1.0)).dp)
+                .height((3 + 9 * remaining).dp)
                 .background(DuckTheme.Food, CircleShape),
         )
     }
@@ -202,7 +211,14 @@ fun DuckShelf(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            ShelfObject(Copy.feed, "duck-feed", onClick = onFeed) { Bowl(hunger) }
+            ShelfObject(
+                Copy.feed,
+                "duck-feed",
+                stateDescription = Copy.bowlRemaining(
+                    ((1 - hunger.coerceIn(0.0, 1.0)) * 100).toInt(),
+                ),
+                onClick = onFeed,
+            ) { Bowl(hunger) }
             ShelfObject(Copy.skills, "duck-skills", onClick = onSkills) { CardBox() }
             ShelfObject(Copy.quack, "duck-quack", onClick = onQuack) { Bell() }
             ShelfObject(

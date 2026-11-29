@@ -110,4 +110,23 @@ final class VetbookCardTests: XCTestCase {
         XCTAssertEqual(clamped.mood, 100)
         XCTAssertEqual(clamped.bond, 100)
     }
+
+    /// A real lifetime counter earns its trait; an empty life is not a list
+    /// of earned words.
+    func testTraitsComeOnlyFromRealCounters() {
+        var model = VetbookCardModel()
+        model.metres = 21
+        model.rolls = 12
+        model.pets = 25
+        model.bond = 80
+        let traits = VetbookTraits.earned(model)
+        XCTAssertTrue(traits.contains(Copy.traitExplorer))
+        XCTAssertTrue(traits.contains(Copy.traitPerformer))
+        XCTAssertTrue(traits.contains(Copy.traitCuddler))
+        XCTAssertTrue(traits.contains(Copy.traitBonded))
+        XCTAssertFalse(traits.contains(Copy.traitGatherer))
+
+        let empty = VetbookTraits.earned(VetbookCardModel())
+        XCTAssertEqual(empty, [Copy.traitNone])
+    }
 }

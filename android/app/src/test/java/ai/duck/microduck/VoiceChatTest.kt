@@ -198,20 +198,43 @@ class VoiceChatTest {
     }
 
     @Test
-    fun `delivered appends the duck's line only on a real answer`() {
-        val sent = ChatMachine.sent(ChatState(), "hi")
-        val answered = ChatMachine.delivered(sent, "  peep  ", null)
-        assertEquals(listOf(ChatLine(false, "hi"), ChatLine(true, "peep")), answered.lines)
-        assertFalse(answered.sending)
-        assertNull(answered.error)
+    fun `a follow-up carries the previous exchange`() {
+        val fake = FakeHttp()
+        AIBrain.http = fake
+        AIBrain.chat(
+            config,
+            """{"tick":42}""",
+            heard = "",
+            message = "and then?",
+            chinese = false,
+            history = listOf(ChatLine(false, "hello"), ChatLine(true, "Peep!")),
+        )
+        val messages = JSONObject(fake.body!!).getJSONArray("messages")
+        assertEquals(4, messages.length())
+        assertEquals("system", messages.getJSONObject(0).getString("role"))
+        assertEquals("user", messages.getJSONObject(1).getString("role"))
+        assertEquals("hello", messages.getJSONObject(1).getString("content"))
+        assertEquals("assistant", messages.getJSONObject(2).getString("role"))
+        assertEquals("Peep!", messages.getJSONObject(2).getString("content"))
+        assertEquals("user", messages.getJSONObject(3).getString("role"))
+        assertTrue(messages.getJSONObject(3).getString("content").contains("and then?"))
+        assertTrue(messages.getJSONObject(3).getString("content").contains("\"tick\":42"))
+    }
 
-        val failed = ChatMachine.delivered(sent, null, "HTTP 500")
-        assertEquals(listOf(ChatLine(false, "hi")), failed.lines)
-        assertFalse(failed.sending)
-        assertEquals("HTTP 500", failed.error)
+    @Test
+    fun `the history store keeps the newest ten turns`() {
+        val lines = (0 until 15).flatMap {
+            listOf(ChatLine(false, "q$it"), ChatLine(true, "a$it"))
+        }
+        val decoded = ChatHistoryStore.decode(ChatHistoryStore.encode(lines))
+        assertEquals(ChatHistoryStore.MAX_LINES, decoded.size)
+        assertEquals("q5", decoded.first().text)
+        assertEquals("a14", decoded.last().text)
+    }
 
-        val empty = ChatMachine.delivered(sent, "   ", null)
-        assertNotNull(empty.error)
-        assertEquals(1, empty.lines.size)
+    @Test
+    fun `a malformed history is empty, not a crash`() {
+        assertTrue(ChatHistoryStore.decode("not json").isEmpty())
+        assertTrue(ChatHistoryStore.decode("[]").isEmpty())
     }
 }

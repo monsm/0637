@@ -146,14 +146,14 @@ pub struct Lan {
 impl Lan {
     /// Bind the peer port and start announcing. Returns None when the port is
     /// taken (another duck on this device) — the rest of the duck still runs.
-    pub fn start(name: &str) -> Option<Lan> {
+    pub fn start(name: &str, requested_id: Option<&str>) -> Option<Lan> {
         let socket = UdpSocket::bind(("0.0.0.0", PORT)).ok()?;
         socket.set_broadcast(true).ok()?;
         socket
             .set_read_timeout(Some(Duration::from_millis(200)))
             .ok()?;
         let inner = Arc::new(Mutex::new(Inner {
-            id: fresh_id(),
+            id: stable_id(requested_id),
             name: clean_name(name),
             peers: Vec::new(),
             events: Vec::new(),
@@ -917,9 +917,35 @@ fn fresh_id() -> String {
     format!("{:08x}", ((nanos ^ (pid << 32)) & 0xffff_ffff) as u32)
 }
 
+/// The id a phone kept across launches, or a fresh one. The wire accepts
+/// 8–16 lowercase hex digits; anything else is ignored rather than echoed
+/// into the peer table — a phone cannot choose a made-up identity shape.
+fn stable_id(requested: Option<&str>) -> String {
+    requested
+        .filter(|id| {
+            (8..=16).contains(&id.len())
+                && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        })
+        .map(str::to_owned)
+        .unwrap_or_else(fresh_id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_phone_id_is_accepted_only_in_the_documented_shape() {
+        assert_eq!(stable_id(Some("deadbeef")), "deadbeef");
+        assert_eq!(stable_id(Some("0a1b2c3d4e5f")), "0a1b2c3d4e5f");
+        // Uppercase, too short, too long and non-hex all fall back to a
+        // fresh id rather than entering the peer table as a made-up shape.
+        for bad in ["DEADBEEF", "short", "0a1b2c3d4e5f60718", "zzzzzzzz"] {
+            let id = stable_id(Some(bad));
+            assert_ne!(id, bad);
+            assert_eq!(id.len(), 8);
+        }
+    }
 
     fn inner() -> Inner {
         Inner {

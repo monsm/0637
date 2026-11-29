@@ -2891,9 +2891,9 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                 json!({ "ok": true, "on": false })
             }
         }
-        Intent::StartLan(name) => {
+        Intent::StartLan(name, id) => {
             if core.lan.is_none() {
-                core.lan = crate::lan::Lan::start(&name);
+                core.lan = crate::lan::Lan::start(&name, id.as_deref());
                 // The wire refuses an emotion gift for a mood this build
                 // does not have. The emotion list joined the core before
                 // the LAN socket existed, so hand it over here too.
@@ -9219,7 +9219,7 @@ mod tests {
             assert_eq!(answer["selected"], json!("song-branch"), "{answer}");
             // The transport is a LAN socket, not a peer: the arm refuses
             // without it. Core creation is serialized, so UDP 8766 is ours.
-            let answer = apply_intent(c, Intent::StartLan("song-lead".to_owned()));
+            let answer = apply_intent(c, Intent::StartLan("song-lead".to_owned(), None));
             assert_eq!(
                 answer["ok"],
                 json!(true),

@@ -199,6 +199,19 @@ struct DaysSheet: View {
     /// global and write defaults in the middle of rendering.
     @State private var shareText = ""
 
+    /// The dated bond milestones this phone really saw. A crossing is written
+    /// once with the day it happened; no dates are invented for crossings
+    /// that happened before this build.
+    private var bondMilestoneLine: String? {
+        let lines = [50, 80].compactMap { percent -> String? in
+            guard let date = UserDefaults.standard.string(
+                forKey: "duck_bond_milestone_\(percent)_date"
+            ) else { return nil }
+            return Copy.bondMilestoneDate(percent, date)
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: " · ")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DuckSpace.md) {
             header
@@ -239,6 +252,12 @@ struct DaysSheet: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: DuckSpace.md) {
+                    if let milestones = bondMilestoneLine {
+                        Text(milestones)
+                            .font(.duckCaption.weight(.medium))
+                            .foregroundStyle(Color.duckTextPrimary.opacity(0.6))
+                            .accessibilityIdentifier("bond-milestones")
+                    }
                     if let week = board.week {
                         weekCard(week)
                     }
