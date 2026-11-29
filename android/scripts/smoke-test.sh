@@ -2527,14 +2527,14 @@ WALKED=$(python3 -c "print('yes' if ($M1 - $M0) >= 0.3 else 'no')")
 echo "games: red light stopped the duck; green walked $(python3 -c "print(f'{$M1-$M0:.2f}')") m"
 
 # 快进一天: the real care knob goes to 60x and back to 1x.
-tap_games_control "快进一天" "快进 · 开" > /dev/null 2>&1 || { echo "::error::no fast-forward toggle"; exit 1; }
+tap_games_control "快进照护时钟" "60× 运行中" > /dev/null 2>&1 || { echo "::error::no fast-forward toggle"; exit 1; }
 FF_OK=0
 for _ in $(seq 1 20); do
   if [ "$(care_scale)" = "60.0" ] || [ "$(care_scale)" = "60" ]; then FF_OK=1; break; fi
   sleep 0.3
 done
 [ "$FF_OK" = "1" ] || { echo "::error::fast-forward did not set care_time_scale=60"; exit 1; }
-tap_games_control "快进一天" "快进 · 关" > /dev/null 2>&1 || true
+tap_games_control "快进照护时钟" "快进 · 关" > /dev/null 2>&1 || true
 for _ in $(seq 1 20); do
   if [ "$(care_scale)" = "1.0" ] || [ "$(care_scale)" = "1" ]; then FF_OK=2; break; fi
   sleep 0.3

@@ -226,11 +226,12 @@ struct DuckShelf: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                DuckShelfObject(id: "duck-feed", label: Copy.feed, focus: .feed,
-                                focusActive: active(.feed), stageFocus: stageFocus,
+                DuckShelfObject(id: "duck-feed", label: Copy.feed,
                                 value: Copy.bowlRemaining(
                                     Int(((1 - min(max(hunger, 0), 1)) * 100).rounded())
                                 ),
+                                focus: .feed,
+                                focusActive: active(.feed), stageFocus: stageFocus,
                                 action: onFeed) { DuckBowl(hunger: hunger) }
                 Spacer(minLength: 0)
                 DuckShelfObject(id: "duck-skills", label: Copy.skills, focus: .skills,
