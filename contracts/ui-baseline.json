@@ -44,14 +44,14 @@
   "direction": "min"
  },
  "content_view_lines": {
-  "count": 1875,
+  "count": 1892,
   "direction": "max",
-  "note": "2026-11-25: +10 for the self-play chip and the maybeSelfPlay call in the props poll."
+  "note": "2026-11-29: +17 for the depth upgrade — the stage dot's core colour and the visible tuck-in button on the sleep cue. Earlier: 2026-11-25 +10 self-play chip."
  },
  "controller_published": {
-  "count": 109,
+  "count": 123,
   "direction": "max",
-  "note": "2026-11-25: +1 for the floor props' propCues (idle glance, vet counters, emotion, self-play guards). Earlier: 2026-11-24 +1 for isSpeaking."
+  "note": "2026-11-29: +14 for the depth upgrade — the feed gate's life.fed, the skill/emotion books, the quest best streak, the health gate (verdict/reasons/limited_by/notice), the sound-pet counter, the sleepiness cue, the parent-used seconds, the remembered pair code, the rule journal and the last accepted route points. All read the core's own /state or a local secret; none invents a value. Earlier: 2026-11-25 +1 propCues; 2026-11-24 +1 isSpeaking."
  },
  "haptics_sites": {
   "count": 12,
@@ -94,8 +94,8 @@
   "direction": "min"
  },
  "shell_kt_lines": {
-  "count": 4022,
+  "count": 4335,
   "direction": "max",
-  "note": "2026-11-26: +20 for the one-duck show — a long idle (240 care-seconds, scaled) earns one three-beat routine behind the self-play switch. Earlier: +1 for the scaled sleep cue, +15 for the two settling sounds, +29 for the block editor's prop group, +16 for the dance studio's prop recording, +44 for lifelike autonomy."
+  "note": "2026-11-29: +313 for the depth upgrade — the feed truth gate, one daily board (current/target), achievements from real life counters, the stage LED and seven-colour palette, three body zones + one pet ledger, the bell's state-aware answer, health reasons/limited_by/notice, the sleep cue's tuck-in, bond stages and dated milestones, fast-forward's bounded card, the big-button care line, the stable LAN id + remembered pair code, the rule journal with timer-period/chain, the honest try-it hint, the creation shelf (dances + block program in one text), the game bests, and the remembered walks. Earlier: 2026-11-26 +20 one-duck show; +1 scaled sleep cue; +15 settling sounds; +29 block prop group; +16 dance prop recording; +44 lifelike autonomy."
  }
 }

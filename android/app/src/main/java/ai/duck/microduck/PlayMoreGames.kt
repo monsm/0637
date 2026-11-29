@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -584,10 +585,33 @@ fun RedLightGreenLight(core: DuckCore?, input: DuckInput, quests: QuestBoardUi =
     }
 }
 
-/** 快进一天: the duck's own care clock at 60x for a minute of real life. */
+/** Fast-forward: the care clock at 60× for twenty seconds, then it stops
+ *  itself. The label says exactly that; the card shows the real before → after
+ *  of hunger and mood, and leaving the page always puts the clock back to 1×. */
 @Composable
 fun FastForwardDay() {
     var fast by remember { mutableStateOf(false) }
+    var baseline by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var result by remember { mutableStateOf("") }
+    var care by remember { mutableStateOf(CareUi()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            care = withContext(Dispatchers.IO) { fetchCare() } ?: care
+            delay(1000)
+        }
+    }
+    LaunchedEffect(fast) {
+        if (!fast) return@LaunchedEffect
+        delay(20_000)
+        fast = false
+        postDuckCommand("/config", "{\"care_time_scale\":1}")
+        baseline?.let { (h0, m0) ->
+            result = Copy.fastResult(h0, care.hunger, m0, care.mood)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { postDuckCommand("/config", "{\"care_time_scale\":1}") }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(Copy.fastTitle, color = Color.White, fontSize = DuckTheme.Type.Label, fontWeight = FontWeight.SemiBold)
@@ -599,9 +623,27 @@ fun FastForwardDay() {
                 modifier = Modifier.testTag("fast-status").semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        if (result.isNotEmpty()) {
+            Text(
+                result,
+                color = Color.White.copy(alpha = 0.65f),
+                fontSize = DuckTheme.Type.Micro,
+                modifier = Modifier.testTag("fast-result"),
+            )
+        }
         PathChip(if (fast) Copy.fastOff else Copy.fastOn, testTag = "fast-toggle") {
-            fast = !fast
-            postDuckCommand("/config", if (fast) "{\"care_time_scale\":60}" else "{\"care_time_scale\":1}")
+            if (!fast) {
+                baseline = care.hunger to care.mood
+                result = ""
+                fast = true
+                postDuckCommand("/config", "{\"care_time_scale\":60}")
+            } else {
+                fast = false
+                postDuckCommand("/config", "{\"care_time_scale\":1}")
+                baseline?.let { (h0, m0) ->
+                    result = Copy.fastResult(h0, care.hunger, m0, care.mood)
+                }
+            }
         }
     }
 }

@@ -90,6 +90,51 @@ internal fun parseFace(text: String): FaceUi {
     return FaceUi(status, bars, percent, color)
 }
 
+/**
+ * The health gate's verdict and reasons, the movement limiter and the core's
+ * transient notice. All are real /state fields; an unknown wire word is shown
+ * raw rather than invented into a nicer lie.
+ */
+internal data class HealthUi(
+    val verdict: String = "",
+    val reasons: List<String> = emptyList(),
+    val limitedBy: List<String> = emptyList(),
+    val notice: String = "",
+)
+
+internal fun fetchHealth(): HealthUi = try {
+    val connection = java.net.URL("http://127.0.0.1:8765/state")
+        .openConnection() as java.net.HttpURLConnection
+    connection.requestMethod = "GET"
+    connection.connectTimeout = 1500
+    connection.readTimeout = 1500
+    val text = connection.inputStream.bufferedReader().use { it.readText() }
+    connection.disconnect()
+    parseHealth(text)
+} catch (_: Throwable) {
+    HealthUi()
+}
+
+/** The health fields of /state (fixture-tested). */
+internal fun parseHealth(text: String): HealthUi = try {
+    val json = org.json.JSONObject(text)
+    val health = json.optJSONObject("health")
+    fun strings(array: org.json.JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        return (0 until array.length()).mapNotNull { index ->
+            array.optString(index, "").ifBlank { null }
+        }
+    }
+    HealthUi(
+        verdict = health?.optString("verdict", "") ?: "",
+        reasons = strings(health?.optJSONArray("reasons")),
+        limitedBy = strings(json.optJSONArray("limited_by")),
+        notice = json.optString("notice", ""),
+    )
+} catch (_: Throwable) {
+    HealthUi()
+}
+
 /// The duck's event log, from GET /state -> life.events. Null when the
 /// server is not up.
 internal fun fetchLifeEvents(): List<String> {

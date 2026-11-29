@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -290,18 +291,13 @@ private fun GrowthCard(growth: ProgressSnapshot, dayRows: List<String>) {
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.md)) {
                 Text(
-                    Copy.growthStreak(growth.streak),
+                    Copy.visitStreakDays(growth.streak),
                     color = ActionAccent,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("growth-streak"),
                 )
                 Text(
-                    Copy.growthBest(growth.bestStreak),
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Text(
-                    Copy.growthTasks(growth.tasksDoneToday, GrowthTasks.catalog.size),
+                    Copy.streakBest(growth.bestStreak),
                     color = Color.White.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -376,6 +372,17 @@ private fun GrowthCard(growth: ProgressSnapshot, dayRows: List<String>) {
                         color = Color.White.copy(alpha = 0.45f),
                         style = MaterialTheme.typography.labelSmall,
                     )
+                }
+                if (unlockedOn == null) {
+                    DuckProgress.achievementProgress(entry.id)?.let { (current, goal) ->
+                        Text(
+                            "$current/$goal",
+                            color = Color.White.copy(alpha = 0.45f),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.testTag("growth-achievement-count-${entry.id}"),
+                        )
+                    }
                 }
             }
         }

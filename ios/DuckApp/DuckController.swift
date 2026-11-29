@@ -80,7 +80,7 @@ final class DuckController: ObservableObject {
     private var walkBaselineMetres: Double?
     private var walkSessionMetres = 0
     /// 翻滚同理：只记第一次读到之后的新增，首读立基线。
-    private var lastRecordedRolls: Int?
+    private var lastRecordedSkillsTotal: Int?
     /// The live renderer, for the Director shutter's frame read-back. Weak:
     /// the view owns the renderer, not the controller.
     weak var renderer: Renderer?
@@ -143,6 +143,14 @@ final class DuckController: ObservableObject {
         var action: String
         var value: String
     }
+
+    /// The combined creation shelf document: named dances plus the current
+    /// block program, in one text both phones read.
+    struct CreationsDoc: Codable {
+        var format: String
+        var dances: [SavedDance]
+        var rules: String
+    }
     @Published var rules: [DuckRule] = []
     /// Why the core refused the last program, if it did. Empty otherwise.
     @Published var rulesError = ""
@@ -152,10 +160,19 @@ final class DuckController: ObservableObject {
         let id: String
         let title: String
         let progress: Double
+        let target: Int
         let done: Bool
+
+        /// The real count this board row is about, derived from the core's
+        /// own fraction and target — never a phone-side guess.
+        var current: Int {
+            guard target > 0 else { return done ? 1 : 0 }
+            return min(target, Int((progress * Double(target)).rounded()))
+        }
     }
     @Published var quests: [QuestCard] = []
     @Published var questStreak = 0
+    @Published var questBestStreak = 0
     @Published var questDay = ""
     /// The calendar day the core was last told about, so a midnight that
     /// happens while the app is open still rolls the board.
@@ -258,6 +275,13 @@ final class DuckController: ObservableObject {
     @Published var faceGauge = "Unknown"
     @Published var faceBattery = "—"
     @Published var faceBars = 0
+    /// The health gate's own verdict, its reasons, the movement limiter and
+    /// the core's transient notice — read from /state. The instrument shows
+    /// them verbatim (mapped where a human word exists), never a guess.
+    @Published var healthVerdict = ""
+    @Published var healthReasons: [String] = []
+    @Published var limitedBy: [String] = []
+    @Published var coreNotice = ""
     /// While-you-were-away: the events the duck logged since the app last
     /// went to the background, summed up in one line when it comes back.
     /// A duck that played by itself while nobody watched should say so.
@@ -267,6 +291,10 @@ final class DuckController: ObservableObject {
     private var lastSoundEventTick = -1
     /// The last programmed block that fired, as "clap → roulade".
     @Published var ruleNotice: String?
+    /// The last few blocks that really fired, newest first, kept on this
+    /// phone so the editor is a journal as well as an authoring tool.
+    @Published private(set) var ruleJournal: [String] =
+        UserDefaults.standard.stringArray(forKey: "duck_rule_journal_v1") ?? []
     private var lastRuleTick = -1
     /// Other ducks on this Wi-Fi, and the last hello exchanged.
     struct PeerInfo: Identifiable {
@@ -296,6 +324,10 @@ final class DuckController: ObservableObject {
     /// the authority, not the switch the finger just flipped.
     @Published var netPadOn = false
     @Published var peerName = ""
+    /// The six digits both phones typed, kept across launches so the core
+    /// can be re-armed without asking for them again. Local only.
+    @Published var savedPairCode: String =
+        UserDefaults.standard.string(forKey: "duck_pair_code") ?? ""
     @Published var peerNotice: String?
     private var lastPeerTick = -1
     /// The latest gift a neighbour sent, as one line over the stage. The
@@ -374,6 +406,7 @@ final class DuckController: ObservableObject {
     @Published var ambientScale: Double = 1.0
     @Published var parentMinutes: Int?
     @Published var parentLeftS: Double = 0
+    @Published var parentUsedS: Double = 0
     private var companionRestored = false
     private var companionRestoreStarted = false
     private var lastCompanionSave = Date.distantPast
@@ -409,6 +442,9 @@ final class DuckController: ObservableObject {
     /// own excited mood is the celebration, the pill names it. A Stop press
     /// is not a finish and does not tick.
     @Published var pathDoneTick = 0
+    /// The last accepted body-frame waypoints, kept only for the moment the
+    /// walk finishes; then handed to the postcard shelf's remembered walks.
+    @Published private(set) var lastRoutePoints: [[Double]] = []
     private var pathWasActive = false
     private var pathCancelRequested = false
 
@@ -441,6 +477,18 @@ final class DuckController: ObservableObject {
     @Published var vetbookMetres: Double = 0
     @Published var vetbookRolls: Int = 0
     @Published var vetbookPickups: Int = 0
+    /// The core's own meal counter. A feed is credited to the day and to a
+    /// recording only when this rises — never when the tap happens.
+    @Published private(set) var lifeFed = 0
+    /// Microphone-heard strokes, a different sense from a hand.
+    @Published private(set) var lifeSoundPets = 0
+    /// The duck has given its getting-sleepy cue; the stage offers a tuck-in
+    /// until the duck is really asleep or wakes up.
+    @Published var sleepy = false
+    /// The core's lifetime skill book, for the self-play practice beat.
+    @Published private(set) var lifeSkillCounts: [String: Int] = [:]
+    private var lifeFedKnown = false
+    private var feedGate = FeedGate()
     /// The flashlight's colour while lit, nil when off. A toggle publishes the
     /// FFI's new state directly rather than waiting for the next poll.
     @Published var flashlightColor: String?
@@ -1549,9 +1597,36 @@ final class DuckController: ObservableObject {
     /// opens Neighbours — the first local-network use is the moment iOS asks
     /// for permission, not every launch.
     func startPeers() {
-        let payload = ["name": UIDevice.current.name]
+        let payload: [String: Any] = [
+            "name": UIDevice.current.name,
+            "id": Self.stableLanID(),
+        ]
         guard let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
         post("/peers/start", body)
+        // The core starts with no code; hand back the one both people typed
+        // before, so the same pair works again after a relaunch.
+        if savedPairCode.count == 6 {
+            pairPeer(code: savedPairCode, id: nil)
+        }
+    }
+
+    /// One LAN id per phone, kept across launches. The core accepts only
+    /// 8–16 lowercase hex; anything else is replaced with a fresh random id.
+    static func stableLanID() -> String {
+        let key = "duck_lan_id"
+        if let id = UserDefaults.standard.string(forKey: key), validLanID(id) {
+            return id
+        }
+        let raw = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
+        let id = String(raw.prefix(12))
+        UserDefaults.standard.set(id, forKey: key)
+        return id
+    }
+
+    private static func validLanID(_ id: String) -> Bool {
+        let allowed = CharacterSet(charactersIn: "0123456789abcdef")
+        return (8...16).contains(id.count)
+            && id.unicodeScalars.allSatisfy { allowed.contains($0) }
     }
 
     // MARK: - The user's own model
@@ -1962,6 +2037,10 @@ final class DuckController: ObservableObject {
     /// send gifts or start a chorus. The code itself never leaves the LAN
     /// outside the pair handshake, and no control verb rides with it.
     func pairPeer(code: String, id: String?) {
+        if code.count == 6 {
+            savedPairCode = code
+            UserDefaults.standard.set(code, forKey: "duck_pair_code")
+        }
         var payload: [String: Any] = ["code": code]
         if let id { payload["id"] = id }
         postJSON("/peers/pair", payload)
@@ -2256,75 +2335,122 @@ final class DuckController: ObservableObject {
     /// the paragraph the person's own model writes from them.
     @Published var diaryLines: [String] = []
     @Published var diaryModelText = ""
+    @Published var diaryArchiveLines: [String] = []
     @Published var diaryError: String?
     @Published var diaryBusy = false
     private var diaryLoaded = false
 
-    /// Load the diary's facts from the duck's own record; ask the configured
+    private static func diaryTodayKey(_ now: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: now)
+    }
+
+    /// Load the diary's facts from the duck's own day row; ask the configured
     /// model to tell the day in its own words. Without a model the facts
     /// stand alone — nothing is fabricated.
+    ///
+    /// Today means today: the core's `/days` today row carries the real
+    /// increments since midnight. Lifetime metres and the 40-event ring are
+    /// not a day. The paragraph, once written for its date, is cached and is
+    /// not silently rewritten on every open.
     func loadDiary(force: Bool = false) {
         if diaryBusy || (diaryLoaded && !force) { return }
         diaryBusy = true
         diaryLoaded = true
         diaryError = nil
         diaryModelText = ""
-        guard let url = URL(string: "http://127.0.0.1:8765/state") else {
+        guard let stateURL = URL(string: "http://127.0.0.1:8765/state"),
+              let daysURL = URL(string: "http://127.0.0.1:8765/days")
+        else {
             diaryBusy = false
             return
         }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 2.0
-        URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
+        var stateRequest = URLRequest(url: stateURL)
+        stateRequest.timeoutInterval = 2.0
+        URLSession.shared.dataTask(with: stateRequest) { [weak self] data, _, _ in
             guard let self else { return }
             let json = data.flatMap {
                 try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
             } ?? [:]
-            let life = json["life"] as? [String: Any] ?? [:]
-            let events = life["events"] as? [String] ?? []
             let care = json["care"] as? [String: Any] ?? [:]
-            func count(_ name: String) -> Int { events.filter { $0 == name }.count }
-            func prefix(_ head: String) -> Int { events.filter { $0.hasPrefix(head) }.count }
-            var lines: [String] = []
-            let pets = count("pet")
-            let feeds = count("feed")
-            let rituals = count("idle_ritual")
-            let falls = events.filter(LifeEvent.isFall).count
-            let moods = prefix("emotion:")
-            let gifts = prefix("gift:")
-            if pets > 0 { lines.append(Copy.awayPets(pets)) }
-            if feeds > 0 { lines.append(Copy.awayFeeds(feeds)) }
-            if rituals > 0 { lines.append(Copy.awayRituals(rituals)) }
-            if falls > 0 { lines.append(Copy.awayFalls(falls)) }
-            if moods > 0 { lines.append(Copy.awayMoods(moods)) }
-            if gifts > 0 {
-                lines.append(Copy.diaryGifts(gifts))
-            }
-            let metres = life["metres"] as? Double ?? 0
-            if metres >= 0.5 { lines.append(Copy.postcardMetres(metres)) }
-            let facts = """
-            events: \(events.suffix(40).joined(separator: ","))
-            pets=\(pets) feeds=\(feeds) rituals=\(rituals) falls=\(falls) moods=\(moods) gifts=\(gifts)
-            metres=\(String(format: "%.1f", metres)) hunger=\(care["hunger"] ?? 0) mood=\(care["mood"] ?? 0)
-            Write in \(Copy.language == .chinese ? "Chinese" : "English").
-            """
-            let hasModel = self.aiConfig.enabled
-                && !self.aiConfig.endpoint.trimmingCharacters(in: .whitespaces).isEmpty
+            var daysRequest = URLRequest(url: daysURL)
+            daysRequest.timeoutInterval = 2.0
+            URLSession.shared.dataTask(with: daysRequest) { [weak self] daysData, _, _ in
+                guard let self else { return }
+                let days = daysData.flatMap {
+                    try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+                } ?? [:]
+                let today = days["today"] as? [String: Any] ?? [:]
+                DispatchQueue.main.async {
+                    self.finishDiary(today: Self.diaryTodayKey(), todayRow: today, care: care)
+                }
+            }.resume()
+        }.resume()
+    }
+
+    private func finishDiary(today: String, todayRow: [String: Any], care: [String: Any]) {
+        func count(_ key: String) -> Int { todayRow[key] as? Int ?? 0 }
+        let metres = todayRow["metres"] as? Double ?? 0
+        var lines: [String] = []
+        if count("pets") > 0 { lines.append(Copy.awayPets(count("pets"))) }
+        if count("fed") > 0 { lines.append(Copy.awayFeeds(count("fed"))) }
+        if count("rolls") > 0 { lines.append(Copy.diaryRolls(count("rolls"))) }
+        if count("falls") > 0 { lines.append(Copy.awayFalls(count("falls"))) }
+        if count("claps") > 0 { lines.append(Copy.diaryClaps(count("claps"))) }
+        if count("whistles") > 0 { lines.append(Copy.diaryWhistles(count("whistles"))) }
+        if count("ground_picks") > 0 { lines.append(Copy.diaryPicks(count("ground_picks"))) }
+        if count("sit_downs") > 0 { lines.append(Copy.diarySits(count("sit_downs"))) }
+        if metres >= 0.5 { lines.append(Copy.postcardMetres(metres)) }
+        let facts = """
+        Today's real facts (the core's /days today row; never lifetime numbers):
+        pets=\(count("pets")) fed=\(count("fed")) rolls=\(count("rolls")) falls=\(count("falls")) claps=\(count("claps")) whistles=\(count("whistles")) ground_picks=\(count("ground_picks")) sit_downs=\(count("sit_downs"))
+        metres_today=\(String(format: "%.1f", metres)) hunger=\(care["hunger"] ?? 0) mood=\(care["mood"] ?? 0)
+        Write in \(Copy.language == .chinese ? "Chinese" : "English").
+        """
+        let archive = DiaryArchiveStore.load()
+        let cached = archive[today]
+        diaryLines = lines
+        diaryArchiveLines = DiaryArchiveStore.previous(today).map { item in
+            Copy.diaryArchiveLine(
+                item.day,
+                item.entry.model.isEmpty
+                    ? (item.entry.facts.first ?? "")
+                    : item.entry.model
+            )
+        }
+        DiaryArchiveStore.save(today, DiaryEntry(facts: lines, model: cached?.model ?? ""))
+        if let cached, !cached.model.isEmpty {
+            diaryModelText = cached.model
+            diaryBusy = false
+            return
+        }
+        let hasModel = aiConfig.enabled
+            && !aiConfig.endpoint.trimmingCharacters(in: .whitespaces).isEmpty
+        guard hasModel else {
+            diaryBusy = false
+            return
+        }
+        aiBrain.writeDiary(config: aiConfig, dayFacts: facts) { [weak self] text, error in
             DispatchQueue.main.async {
-                self.diaryLines = lines
-                if !hasModel {
-                    self.diaryBusy = false
+                guard let self else { return }
+                self.diaryBusy = false
+                guard let text, !text.isEmpty else {
+                    self.diaryModelText = ""
+                    self.diaryError = error
                     return
                 }
-                self.aiBrain.writeDiary(config: self.aiConfig, dayFacts: facts) { text, error in
-                    DispatchQueue.main.async {
-                        self.diaryModelText = text ?? ""
-                        self.diaryError = error
-                        self.diaryBusy = false
-                    }
+                // The day's paragraph may only quote the facts it was given.
+                guard let safe = ModelGuard.check(text, facts: facts) else {
+                    self.diaryModelText = ""
+                    self.diaryError = Copy.diaryGuard
+                    return
                 }
+                self.diaryModelText = safe
+                self.diaryError = nil
+                DiaryArchiveStore.save(today, DiaryEntry(facts: lines, model: safe))
             }
-        }.resume()
+        }
     }
 
     /// The app comes back: whatever the duck logged on its own - rituals,
@@ -2513,11 +2639,14 @@ final class DuckController: ObservableObject {
     }
 
     /// A treat on the floor: POST /feed, the core runs the official
-    /// ground-pick peck and counts it in the life record. Fire-and-forget;
-    /// the sheet shows the skill when it starts.
+    /// ground-pick peck and counts it in the life record. The meal is not
+    /// credited here: the next /state poll compares `life.fed` with the value
+    /// captured at the tap, so a seated or busy duck that refuses the peck
+    /// leaves today's task and the choreography untouched.
     func feed() {
-        dance.record("feed", label: Copy.feed)
-        ProgressStore.shared.record(.feed)
+        // One peck in flight at a time. A second tap while the beak is down
+        // would otherwise race the same counter and credit twice.
+        guard !feedGate.isArmed else { return }
         // The catch: the beak opens to take the treat, then closes. /mouth is
         // the same local intent the TTS uses; the core clamps it while the
         // duck sleeps, and a sounding voice keeps the beak (isSpeaking is the
@@ -2528,11 +2657,30 @@ final class DuckController: ObservableObject {
             self.postJSON("/mouth", ["open": 0.0])
         }
         guard let url = URL(string: "http://127.0.0.1:8765/feed") else { return }
+        // Arm only when the request can actually leave, against the last real
+        // counter this phone has seen.
+        feedGate.arm(fedNow: lifeFedKnown ? lifeFed : nil, now: Date())
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 2.0
         request.httpBody = Data("{}".utf8)
         URLSession.shared.dataTask(with: request).resume()
+    }
+
+    /// The brass bell: the duck answers with its own voice, chosen by what is
+    /// really true right now — asleep, hungry, sad, happy — not one fixed
+    /// chirp for every state. The tag is a core sound word; the voice engine
+    /// plays the duck's own synth.
+    func ringBell() {
+        guard let core else { return }
+        let tag = bellAnswer(
+            asleep: careAsleep,
+            hunger: careHunger,
+            mood: careMood,
+            emotion: propCues.emotion
+        )
+        voice.play(core: core, tag: tag)
+        dance.record("sound", value: tag, label: Copy.danceStepSound)
     }
 
     /// Sleep mode's two faces. POST /night: on puts the duck to bed on
@@ -2611,6 +2759,7 @@ final class DuckController: ObservableObject {
                     }
                     self.parsePropCues(json)
                     self.parseLeds(json["leds"])
+                    self.parseHealth(json)
                     self.parsePath(json["path"])
                     self.parseChorus(json["chorus"])
                     if let board = json["quests"] as? [String: Any] {
@@ -2624,10 +2773,12 @@ final class DuckController: ObservableObject {
                                 id: id,
                                 title: title,
                                 progress: min(max(item["progress"] as? Double ?? 0, 0), 1),
+                                target: max(item["target"] as? Int ?? 1, 1),
                                 done: item["done"] as? Bool ?? false
                             )
                         }
                         self.questStreak = board["streak"] as? Int ?? 0
+                        self.questBestStreak = board["best_streak"] as? Int ?? 0
                         self.questDay = board["day"] as? String ?? ""
                         if !list.isEmpty {
                             UserDefaults.standard.set(board, forKey: Self.questKey)
@@ -2654,6 +2805,13 @@ final class DuckController: ObservableObject {
                             self.lastRuleTick = tick
                             let shown = action == "sound" ? value : SkillLabel.of(value)
                             self.ruleNotice = "\(Copy.ruleTrigger(trigger)) → \(shown)"
+                            let formatter = DateFormatter()
+                            formatter.dateFormat = "HH:mm"
+                            let line = "\(formatter.string(from: Date())) · \(self.ruleNotice ?? shown)"
+                            self.ruleJournal = Array([line] + self.ruleJournal.prefix(9))
+                            UserDefaults.standard.set(
+                                self.ruleJournal, forKey: "duck_rule_journal_v1"
+                            )
                         }
                     }
                     if let peers = json["peers"] as? [String: Any] {
@@ -2730,18 +2888,21 @@ final class DuckController: ObservableObject {
                         self.careMood = care["mood"] as? Double ?? 0
                         self.careBond = care["bond"] as? Double ?? 0
                         self.careAsleep = care["asleep"] as? Bool ?? false
+                        if self.careAsleep { self.sleepy = false }
                         // The palm reads the same numbers the capsules do.
                         self.heartBpm = care["heart_bpm"] as? Double ?? 0
                         // The parent's day, as the core keeps it.
                         if let parent = care["parent"] as? [String: Any] {
                             self.parentMinutes = parent["minutes"] as? Int
                             self.parentLeftS = parent["left_s"] as? Double ?? 0
+                            self.parentUsedS = parent["used_s"] as? Double ?? 0
                         }
                         self.saveCompanionState(care: care, life: json["life"] as? [String: Any])
                     }
                     if let life = json["life"] as? [String: Any] {
                         let emotions = life["emotions"] as? [String: Any] ?? [:]
                         let skills = life["skills"] as? [String: Any] ?? [:]
+                        self.lifeSkillCounts = skills.compactMapValues { $0 as? Int }
                         self.lastEvents = life["events"] as? [String] ?? self.lastEvents
                         self.updateDex(skills: skills, emotions: emotions)
                         self.vetbookMetres = life["metres"] as? Double ?? 0
@@ -2769,6 +2930,22 @@ final class DuckController: ObservableObject {
                         }
                         self.vetbookRolls = skills["roulade"] as? Int ?? 0
                         self.vetbookPickups = life["pickups"] as? Int ?? 0
+                        // The meal gate: the core is the only authority on
+                        // whether the peck happened. Credit the day and the
+                        // recording on a real rise, clear silently on a
+                        // refusal, a timeout or a restore.
+                        let fedNow = life["fed"] as? Int ?? 0
+                        self.lifeFed = fedNow
+                        self.lifeSoundPets = life["sound_pets"] as? Int ?? 0
+                        self.lifeFedKnown = true
+                        switch self.feedGate.poll(fedNow: fedNow, now: Date()) {
+                        case .credited:
+                            self.dance.record("feed", label: Copy.feed)
+                            ProgressStore.shared.record(.feed)
+                            DuckHaptics.success()
+                        case .refused, .waiting, .idle:
+                            break
+                        }
                         // 成长系统：散步按增量记账，停走一条 poll 后结一次。
                         let metres = self.vetbookMetres
                         if let base = self.walkBaselineMetres {
@@ -2787,18 +2964,28 @@ final class DuckController: ObservableObject {
                         } else {
                             self.walkBaselineMetres = metres
                         }
-                        // 翻滚：只记首读之后新增的次数。
-                        let rolls = self.vetbookRolls
-                        if let last = self.lastRecordedRolls {
-                            if rolls > last {
-                                for _ in 0..<min(rolls - last, 10) {
+                        // Every real skill counts as a trick — a kick, a roll,
+                        // a ground pick — not just roulade. The first read
+                        // only sets the baseline; history before this feature
+                        // existed is never back-filled.
+                        let skillsTotal = skills.reduce(0) { $0 + ($1.value as? Int ?? 0) }
+                        if let last = self.lastRecordedSkillsTotal {
+                            if skillsTotal > last {
+                                for _ in 0..<min(skillsTotal - last, 10) {
                                     ProgressStore.shared.record(.trick)
                                 }
                             }
-                            self.lastRecordedRolls = rolls
+                            self.lastRecordedSkillsTotal = skillsTotal
                         } else {
-                            self.lastRecordedRolls = rolls
+                            self.lastRecordedSkillsTotal = skillsTotal
                         }
+                        ProgressStore.shared.updateLife(
+                            skillsTotal: skillsTotal,
+                            pets: life["pets"] as? Int ?? 0,
+                            soundPets: self.lifeSoundPets,
+                            metres: self.vetbookMetres,
+                            fed: fedNow
+                        )
                         self.trickBook = String(
                             format: "%d/13 moods · %d tricks",
                             emotions.count,
@@ -2901,10 +3088,15 @@ final class DuckController: ObservableObject {
             sleepCueCooed = false
             sleepCueChirped = false
             showDone = false
+            sleepy = false
         } else if calm {
             if let cue = sleepCue(idleS: sleepIdle, cooed: sleepCueCooed, chirped: sleepCueChirped) {
                 if cue == "chirp" { sleepCueChirped = true } else { sleepCueCooed = true }
                 queueSound(cue)
+                // The cue is also visible: the stage says it is getting
+                // sleepy and offers a tuck-in until the duck is really down.
+                sleepy = true
+                roomSound = cue == "chirp" ? Copy.sleepChirpLine : Copy.sleepCooLine
             }
         }
     }
@@ -2926,6 +3118,13 @@ final class DuckController: ObservableObject {
             }
         }
         beat(0)
+        // The show closes with a real fourth beat: the loaded skill this duck
+        // has run least, through the same non-recording skill door. If the
+        // core refuses (busy, asleep), the practice is simply skipped.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) { [weak self] in
+            guard let self, let name = practiceSkill(self.lifeSkillCounts) else { return }
+            self.showBeat(name)
+        }
     }
 
     /// One show beat through the core's own skill door, deliberately without
@@ -3016,6 +3215,21 @@ final class DuckController: ObservableObject {
         flashlightColor = leds["color"] as? String
     }
 
+    /// The health gate, the movement limiter and the core's transient notice.
+    /// These are the duck's own reasons; the instrument shows them instead of
+    /// leaving a parent to guess why a command did nothing.
+    private func parseHealth(_ json: [String: Any]) {
+        if let health = json["health"] as? [String: Any] {
+            healthVerdict = health["verdict"] as? String ?? ""
+            healthReasons = health["reasons"] as? [String] ?? []
+        } else {
+            healthVerdict = ""
+            healthReasons = []
+        }
+        limitedBy = json["limited_by"] as? [String] ?? []
+        coreNotice = json["notice"] as? String ?? ""
+    }
+
     /// The Path Painter's slice of /state: the route's progress in the body
     /// frame the shell posted. A core without the feature publishes no
     /// `path` object; zeros are the same honest answer as an idle route.
@@ -3030,6 +3244,10 @@ final class DuckController: ObservableObject {
                     pathCancelRequested = false
                 } else {
                     pathDoneTick += 1
+                    // The walk just finished: keep the really-accepted route
+                    // so "walk it again" is the same route, not a guess.
+                    RouteBook.add(lastRoutePoints)
+                    lastRoutePoints = []
                 }
             }
             pathWasActive = false
@@ -3043,6 +3261,42 @@ final class DuckController: ObservableObject {
         pathActive = true
         pathReached = path["reached"] as? Int ?? 0
         pathTotal = path["total"] as? Int ?? 0
+        if let points = path["points"] as? [[Any]] {
+            lastRoutePoints = points.compactMap { point in
+                guard point.count >= 2,
+                      let x = (point[0] as? NSNumber)?.doubleValue,
+                      let y = (point[1] as? NSNumber)?.doubleValue
+                else { return nil }
+                return [x, y]
+            }
+        }
+    }
+
+    /// Walk one remembered route again, through the same /path intent the
+    /// painter uses. The points are the core's own accepted waypoints.
+    func replayPath(_ points: [[Double]]) {
+        let body: [String: Any] = ["points": points]
+        guard let data = try? JSONSerialization.data(withJSONObject: body) else { return }
+        post("/path", data)
+    }
+
+    /// One document carries every creation — the named dances and the block
+    /// programs — in a format both phones read. It travels as text, exactly
+    /// like a dance or a rule program already does.
+    func creationsExportText() -> String? {
+        let doc = CreationsDoc(format: "microduck-creations/1", dances: dance.shelf, rules: rulesShareText)
+        guard let data = try? JSONEncoder().encode(doc) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func importCreations(_ text: String) -> Bool {
+        guard let data = text.data(using: .utf8),
+              let doc = try? JSONDecoder().decode(CreationsDoc.self, from: data),
+              doc.format == "microduck-creations/1"
+        else { return false }
+        for saved in doc.dances { dance.importSavedDance(saved) }
+        if !doc.rules.isEmpty { _ = importRules(from: doc.rules) }
+        return true
     }
 
     /// The chorus slice of /state: the room's shared song. A core without the

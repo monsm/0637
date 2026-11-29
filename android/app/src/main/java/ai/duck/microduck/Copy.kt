@@ -78,6 +78,7 @@ object Copy {
     val putDown get() = pick("Drop", "放下")
     val held get() = pick("in a hand", "在手里")
     val feed get() = pick("Feed", "喂食")
+    fun bowlRemaining(percent: Int) = pick("Food left: $percent%", "剩余食物：$percent%")
 val awayTitle get() = pick("While you were away", "你不在时")
 fun awayRituals(n: Int) = pick("played by itself ×$n", "自己演了 $n 出")
 fun awayFalls(n: Int) = pick("fell ×$n", "摔了 $n 次")
@@ -138,6 +139,19 @@ val quack get() = pick("Quack", "叫一声")
     } else {
         pick("It trusts you more", "它更信任你了")
     }
+    val bondStageStranger get() = pick("Stranger", "陌生")
+    val bondStageWarming get() = pick("Getting used to you", "开始熟悉")
+    val bondStageClose get() = pick("Close", "亲近")
+    val bondStageBonded get() = pick("Bonded", "黏你")
+    val bondEffectStranger get() = pick("Every touch still feels new", "每次接触都还新鲜")
+    val bondEffectWarming get() = pick("It settles faster when you are near", "你在旁边时它平静得更快")
+    val bondEffectClose get() = pick("Its heart is calmer around you", "有你在，心跳更稳")
+    val bondEffectBonded get() = pick(
+        "A full bond lifts its mood and slows its heart the most",
+        "满羁绊最提心情、最稳心跳",
+    )
+    fun bondStageLine(name: String, effect: String) = pick("Bond: $name · $effect", "羁绊：$name · $effect")
+    fun bondMilestoneDate(percent: Int, date: String) = pick("Bond $percent · $date", "羁绊 $percent · $date")
     val autoPostcard get() = pick("Auto postcard", "自动存明信片")
     val autoPostcardNote get() = pick("When a walk ends", "走完路自动存一张")
     val rpsTitle get() = pick("Rock paper scissors", "猜拳")
@@ -193,10 +207,14 @@ val quack get() = pick("Quack", "叫一声")
     val lightTitle get() = pick("Red light, green light", "红灯停绿灯行")
     val lightGreen get() = pick("Green!", "绿灯！")
     val lightRed get() = pick("Red!", "红灯！")
-    val fastTitle get() = pick("Fast-forward a day", "快进一天")
-    val fastOn get() = pick("Fast-forward on", "快进 · 开")
+    val fastTitle get() = pick("Fast-forward the clock", "快进照护时钟")
+    val fastOn get() = pick("60× running", "60× 运行中")
     val fastOff get() = pick("Fast-forward off", "快进 · 关")
-    val fastNote get() = pick("A real day, faster", "一天压缩成一分钟")
+    val fastNote get() = pick("60× · stops itself after 20 s", "60× · 20 秒后自动停")
+    fun fastResult(h0: Double, h1: Double, m0: Double, m1: Double) = pick(
+        "hunger %.2f → %.2f · mood %.2f → %.2f".format(h0, h1, m0, m1),
+        "饥饿 %.2f → %.2f · 心情 %.2f → %.2f".format(h0, h1, m0, m1),
+    )
     val findTitle get() = pick("Find it", "找一找")
     val findPrompt get() = pick("Touch where it says", "摸它说的那里")
     val findHead get() = pick("Head", "摸头")
@@ -460,6 +478,11 @@ val quack get() = pick("Quack", "叫一声")
     val quests get() = pick("Today's quests", "今日小挑战")
     val questDone get() = pick("Done", "完成")
     fun questStreak(days: Int) = pick("$days-day streak", "连续 $days 天")
+    fun visitStreakDays(days: Int) = pick("Visit streak: $days days", "来访连续 $days 天")
+    fun questStreakDays(days: Int) = pick("Quest streak: $days days", "任务连续 $days 天")
+    fun streakBest(days: Int) = pick("Best: $days days", "最长 $days 天")
+    val questsOffline get() = pick("Today's board has not arrived yet", "还没收到今天的任务板")
+    val goalsToday get() = pick("Today's goals", "今日目标")
     val questAllDone get() = pick("All done — the duck is proud of you!", "全部完成，鸭子为你骄傲！")
     // Dance Studio.
     val dance get() = pick("Dance Studio", "编舞铺")
@@ -552,6 +575,7 @@ val quack get() = pick("Quack", "叫一声")
     fun heardSound(kind: String): String = when (kind) {
         "clap" -> pick("heard a clap!", "听到拍手！")
         "whistle" -> pick("heard a whistle!", "听到口哨！")
+        "pet" -> pick("felt a gentle stroke", "感觉到一次抚摸")
         else -> kind
     }
     // The block rules a child programs.
@@ -561,6 +585,18 @@ val quack get() = pick("Quack", "叫一声")
     val addRule get() = pick("Add", "添加")
     val ruleChain get() = pick("then also", "然后再")
     val ruleChainAdd get() = pick("Add step", "加一步")
+    fun ruleEvery(seconds: Int) = pick("every $seconds s", "每 $seconds 秒")
+    val ruleJournal get() = pick("Recently ran", "最近触发")
+    val ruleTestPet get() = pick("Try it: pet the duck", "试一下：摸摸鸭子")
+    val ruleTestClap get() = pick("Try it: clap near the duck", "试一下：在鸭子旁拍手")
+    val ruleTestWhistle get() = pick("Try it: whistle near the duck", "试一下：在鸭子旁吹口哨")
+    val ruleTestTimer get() = pick("Runs on its own each period", "按周期自己运行")
+    val creations get() = pick("Creation shelf", "创作架")
+    val creationsExport get() = pick("Share everything", "分享全部创作")
+    val creationsImport get() = pick("Paste creations", "粘贴创作")
+    val creationsDone get() = pick("Creations kept", "已收进创作架")
+    val creationsFailed get() = pick("That text is not a creation", "这段文字不是创作")
+    val ruleGuide get() = pick("1 When · 2 Then · 3 What · 4 And again", "1 当 · 2 就 · 3 做什么 · 4 再然后")
     val ruleLimit get() = pick("Full (8/8)", "已满（8/8）")
     val deleteRule get() = pick("Delete", "删除")
     // Sharing a program between phones: the share sheet carries it as text,
@@ -645,7 +681,7 @@ val quack get() = pick("Quack", "叫一声")
 
     // 成长手册（Android 立项，2026-11-16）：与 iOS ProgressKit 的成就同 id
     // 同条件；名称/说明走 Copy，语言切换即时生效。
-    val achFirstTrickName get() = pick("First trick", "第一次翻滚")
+    val achFirstTrickName get() = pick("First trick", "第一次把戏")
     val achFirstTrickDetail get() = pick("Make it perform a trick", "让它做一个技能动作")
     val achFirstFeedName get() = pick("First meal", "第一次喂食")
     val achFirstFeedDetail get() = pick("Feed it a meal", "喂它吃一顿饭")
@@ -665,6 +701,64 @@ val quack get() = pick("Quack", "叫一声")
     val achLateNightDetail get() = pick("Keep it company between midnight and 5 am", "在凌晨 0–5 点陪陪它")
     val achWalk30Name get() = pick("30 m in one walk", "一次散步 30 米")
     val achWalk30Detail get() = pick("Walk 30 metres in one go", "一口气散步走满 30 米")
+    val achSoundPetFirstName get() = pick("A stroke of sound", "听见抚摸")
+    val achSoundPetFirstDetail get() = pick("Let the microphone hear a gentle stroke", "让麦克风听见一次轻轻抚摸")
+    val achSoundPet100Name get() = pick("A hundred strokes", "一百次听见抚摸")
+    val achSoundPet100Detail get() = pick("The microphone has heard 100 strokes", "麦克风听见一百次抚摸")
+    // The health gate's own words; an unknown wire word stays raw.
+    val healthTitle get() = pick("Health", "健康")
+    fun healthVerdict(raw: String) = when (raw) {
+        "healthy" -> pick("healthy", "正常")
+        "degraded" -> pick("degraded", "受限")
+        "unhealthy" -> pick("unhealthy", "不健康")
+        else -> raw
+    }
+    fun healthReason(raw: String) = when (raw) {
+        "deadman" -> pick("no fresh command", "没有新的指令")
+        "stale" -> pick("stale command", "指令过期")
+        "policy_error" -> pick("policy error", "策略出错")
+        "bus_errors" -> pick("motor bus errors", "电机总线错误")
+        "fallen" -> pick("fallen", "摔倒了")
+        "floor" -> pick("floor contact", "碰到地面")
+        "tilt" -> pick("tilted", "倾斜过大")
+        else -> raw
+    }
+    val limitedByTitle get() = pick("Limited by", "受限原因")
+    val noticeTitle get() = pick("Notice", "提示")
+    val tuckIn get() = pick("Tuck in", "掖被子")
+    val tuckInDone get() = pick("tucked in", "掖好被子了")
+    val sleepCooLine get() = pick("getting sleepy…", "有点困了…")
+    val sleepChirpLine get() = pick("nearly asleep…", "快睡着了…")
+    fun diaryRolls(n: Int) = pick("rolled over $n×", "翻滚 $n 次")
+    fun diaryClaps(n: Int) = pick("heard $n claps", "听见 $n 次拍手")
+    fun diaryWhistles(n: Int) = pick("heard $n whistles", "听见 $n 次口哨")
+    fun diaryPicks(n: Int) = pick("picked up $n things", "捡起 $n 次东西")
+    fun diarySits(n: Int) = pick("sat down $n×", "坐下 $n 次")
+    val diaryArchive get() = pick("Earlier days", "往日")
+    fun diaryArchiveLine(day: String, line: String) = "$day · $line"
+    val danceUntitled get() = pick("Untitled dance", "未命名舞蹈")
+    val danceShelf get() = pick("Kept dances", "舞架")
+    val danceNameHint get() = pick("Name this dance", "给这支舞起个名")
+    val danceKeep get() = pick("Keep", "收进舞架")
+    val danceLoad get() = pick("Load", "载入")
+    val danceDelete get() = pick("Delete", "删除")
+    val danceShelfEmpty get() = pick("No kept dances yet", "舞架还是空的")
+    val danceShare get() = pick("Share", "分享")
+    val danceImport get() = pick("Paste a dance", "粘贴一支舞")
+    val danceImported get() = pick("Dance kept", "已收进舞架")
+    val danceImportFailed get() = pick("That text is not a dance", "这段文字不是一支舞")
+    // The vet book's earned traits: a real lifetime counter earns its word.
+    val traitExplorer get() = pick("explorer", "探险家")
+    val traitPerformer get() = pick("performer", "小演员")
+    val traitGatherer get() = pick("gatherer", "收藏家")
+    val traitCuddler get() = pick("cuddler", "撒娇鬼")
+    val traitBonded get() = pick("bonded", "黏人精")
+    val traitNone get() = pick("still finding its ways", "还在慢慢变成自己")
+    fun badgeEarnedOn(date: String) = pick("earned $date", "$date 获得")
+    fun echoBest(n: Int) = pick("Echo best: $n sounds", "回声最佳：$n 声")
+    fun rpsBest(n: Int) = pick("Rock-paper-scissors best: $n wins", "猜拳最佳：$n 胜")
+    val routeShelf get() = pick("Remembered walks", "走过的路")
+    val routeWalkAgain get() = pick("Walk it again", "再走一次")
     val growthBook get() = pick("Growth book", "成长手册")
     val growthWeek get() = pick("Last 7 days", "最近 7 天")
     val growthEmpty get() = pick("No records yet - pet, feed or walk to start", "还没有记录——摸摸、喂喂或走一走就开始")
@@ -711,6 +805,15 @@ val quack get() = pick("Quack", "叫一声")
     val chatSend get() = pick("Send", "发送")
     val chatThinking get() = pick("Thinking…", "思考中…")
     val chatNoModel get() = pick("Set up a model first", "先配置模型")
+    val chatClear get() = pick("Clear chat", "清空对话")
+    val chatGuard get() = pick(
+        "The answer did not match the facts, so the duck stayed quiet",
+        "回答和事实对不上，鸭子没有说出口",
+    )
+    val diaryGuard get() = pick(
+        "The paragraph did not match today's facts, so it was not kept",
+        "这段文字和今天的事实对不上，没有留下",
+    )
     val chatLocalVoice get() = pick("The reply is spoken on this phone only", "回复只在手机朗读")
     val aiNote get() = pick(
         "The duck's state and the last words it heard go to the endpoint you choose. Your key stays on this phone.",
@@ -810,6 +913,13 @@ val quack get() = pick("Quack", "叫一声")
     val parentOff get() = pick("off", "不限")
     fun parentLeft(minutes: Int, leftMinutes: Int) =
         pick("$minutes min · $leftMinutes left", "$minutes 分钟 · 剩 $leftMinutes 分钟")
+    fun parentUsed(minutes: Int, used: Int, left: Int) =
+        pick("$minutes min · used $used · left $left", "$minutes 分钟 · 已用 $used · 剩 $left")
+    val parentPresets get() = pick("Tap to change: 15 / 30 / 60 / off", "点按切换：15 / 30 / 60 / 不限")
+    val parentSleepReason get() = pick(
+        "Today's play is used up — that is why it is asleep.",
+        "今天的游玩时间用完了——所以它睡着了。",
+    )
     val pairCode get() = pick("Pair code", "配对码")
     val pairNote get() = pick(
         "Both phones type the same six digits before gifts or songs.",

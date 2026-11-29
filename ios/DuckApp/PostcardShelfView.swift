@@ -8,7 +8,10 @@ struct PostcardShelfView: View {
     /// The empty state's way out: close the shelf and switch to Director,
     /// where a real frame can be captured into a postcard.
     var onOpenDirector: (() -> Void)?
+    /// Replays one remembered walk through the same /path intent.
+    var onWalk: (([[Double]]) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
+    @State private var routes = RouteBook.load()
     @State private var shareURL: URL?
 
     var body: some View {
@@ -28,7 +31,35 @@ struct PostcardShelfView: View {
                 .accessibilityLabel(Copy.close)
                 .accessibilityIdentifier("postcards-close")
             }
-            if shelf.cards.isEmpty {
+            if !routes.isEmpty {
+                Text(Copy.routeShelf)
+                    .font(.duckCaption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(routes) { route in
+                    HStack(spacing: DuckSpace.sm) {
+                        Text("\(route.day) · \(route.points.count)")
+                            .font(.duckCaption)
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button(Copy.routeWalkAgain) {
+                            onWalk?(route.points)
+                        }
+                        .font(.duckCaption)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("route-walk-\(route.id)")
+                        Button {
+                            RouteBook.remove(route.id)
+                            routes = RouteBook.load()
+                        } label: {
+                            Image(systemName: "trash")
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("route-delete-\(route.id)")
+                    }
+                }
+            }
+            if shelf.cards.isEmpty && routes.isEmpty {
                 DuckEmptyState(
                     title: Copy.postcardNone,
                     actionTitle: Copy.emptyPostcardAction,

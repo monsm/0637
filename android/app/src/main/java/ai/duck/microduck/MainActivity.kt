@@ -106,18 +106,34 @@ class MainActivity : ComponentActivity() {
             private var bearing = Float.NaN
             override fun onSensorChanged(event: android.hardware.SensorEvent) {
                 if (event.sensor.type != android.hardware.Sensor.TYPE_ROTATION_VECTOR) return
-                if (!compassPrefs.getBoolean("duck_compass_on", false)) {
-                    bearing = Float.NaN
-                    input.compassYawRad = 0f
-                    return
-                }
                 val matrix = FloatArray(9)
                 android.hardware.SensorManager.getRotationMatrixFromVector(matrix, event.values)
                 val orientation = FloatArray(3)
                 android.hardware.SensorManager.getOrientation(matrix, orientation)
-                val azimuth = orientation[0]
-                if (bearing.isNaN()) bearing = azimuth
-                input.compassYawRad = -(azimuth - bearing)
+                if (compassPrefs.getBoolean("duck_compass_on", false)) {
+                    val azimuth = orientation[0]
+                    if (bearing.isNaN()) bearing = azimuth
+                    input.compassYawRad = -(azimuth - bearing)
+                } else {
+                    bearing = Float.NaN
+                    input.compassYawRad = 0f
+                }
+                // Tilt-to-look: the same rotation vector, used as the real
+                // pad's IMU would be. Gravity in the device frame is the
+                // third column of the device->world rotation (negated); the
+                // mapping follows the interface orientation exactly as iOS.
+                if (!compassPrefs.getBoolean("duck_tilt_on", false)) return
+                if (input.vx != 0.0 || input.wz != 0.0) return
+                val portrait = resources.configuration.orientation ==
+                    android.content.res.Configuration.ORIENTATION_PORTRAIT
+                val gx = -matrix[2]
+                val gy = -matrix[5]
+                val gz = -matrix[8]
+                val yaw = if (portrait) gx * 0.9f else -gz * 0.9f
+                val pitch = if (portrait) -gy * 0.45f else gx * 0.45f
+                if (kotlin.math.abs(yaw) > 0.07f || kotlin.math.abs(pitch) > 0.07f) {
+                    core?.setHead(0.0, pitch.toDouble(), yaw.toDouble(), 0.0)
+                }
             }
             override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
         }
@@ -216,7 +232,8 @@ class MainActivity : ComponentActivity() {
                     onQuack = { voice?.play("chirp") },
                     onWheee = { held -> core?.wheee(held) },
                     onFeed = {
-                        DuckProgress.record(ProgressEvent.Feed)
+                        // The meal is credited by the shell's /state.fed gate,
+                        // not here: a refused peck must not count.
                         postDuckCommand("/feed")
                         // The catch: the beak opens to take the treat, then
                         // closes unless a sound owns it. /mouth is the same

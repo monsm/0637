@@ -171,16 +171,27 @@ internal fun fetchCollection(): CollectionUi? = try {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionSheet(onClose: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<CollectionUi?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var badgeDates by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     // A skill's own count changes after a real execution; re-read once it has
     // had time to land. A failed refresh keeps the last honest numbers.
     var reload by remember { mutableStateOf(0) }
     LaunchedEffect(reload) {
         val fresh = withContext(Dispatchers.IO) { fetchCollection() }
-        if (fresh != null) data = fresh
+        if (fresh != null) {
+            data = fresh
+            // A badge's earned day is written the first time this phone sees
+            // it unlocked; a badge earned before this build has no date.
+            val earned = CollectionBadges.evaluate(fresh)
+                .filter { it.unlocked }
+                .map { it.id }
+            CollectionBadgeDates.record(context, earned)
+            badgeDates = CollectionBadgeDates.load(context)
+        }
         loaded = true
     }
     val trySkill: (String) -> Unit = { name ->
@@ -244,7 +255,7 @@ fun CollectionSheet(onClose: () -> Unit) {
                     modifier = Modifier.heightIn(max = 460.dp),
                     verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
                 ) {
-                    collectionBadges(ui)
+                    collectionBadges(CollectionBadges.evaluate(ui), badgeDates)
                     collectionSection(Copy.collectionMoods, "moods", ui.emotions, trySkill)
                     collectionSection(Copy.collectionTricks, "tricks", ui.skills, trySkill)
                 }
@@ -267,7 +278,10 @@ fun CollectionSheet(onClose: () -> Unit) {
  * own counts. A locked badge stays greyed out but keeps its real number, so
  * "7/13" is visible before it is earned.
  */
-private fun LazyListScope.collectionBadges(book: CollectionUi) {
+private fun LazyListScope.collectionBadges(
+    badges: List<CollectionBadge>,
+    dates: Map<String, String>,
+) {
     item {
         Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs)) {
             Text(
@@ -278,7 +292,7 @@ private fun LazyListScope.collectionBadges(book: CollectionUi) {
                     .padding(top = DuckTheme.Space.xs, bottom = DuckTheme.Space.xxs)
                     .testTag("collection-section-badges"),
             )
-            CollectionBadges.evaluate(book).forEach { badge ->
+            badges.forEach { badge ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -298,14 +312,25 @@ private fun LazyListScope.collectionBadges(book: CollectionUi) {
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        badgeTitle(badge.id),
-                        // Locked badges are greyed out, not hidden: the goal
-                        // and its true progress stay readable.
-                        color = if (badge.unlocked) Color.White else Color.White.copy(alpha = 0.5f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            badgeTitle(badge.id),
+                            // Locked badges are greyed out, not hidden: the goal
+                            // and its true progress stay readable.
+                            color = if (badge.unlocked) Color.White else Color.White.copy(alpha = 0.5f),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (badge.unlocked) {
+                            dates[badge.id]?.let { date ->
+                                Text(
+                                    Copy.badgeEarnedOn(date),
+                                    color = DuckTheme.AccentData.copy(alpha = 0.8f),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.testTag("collection-badge-date-${badge.id}"),
+                                )
+                            }
+                        }
+                    }
                     Text(
                         // The book's real number, capped at the goal for the
                         // cell only: 1001 moods still reads 1000/1000.

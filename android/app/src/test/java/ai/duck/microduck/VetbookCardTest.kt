@@ -149,4 +149,27 @@ class VetbookCardTest {
         val bare = parsed(doc(highlights = """"metres":1.0"""))
         assertNull(bare.fingerprint)
     }
+
+    @Test
+    fun `a real lifetime counter earns its trait`() {
+        val model = VetbookCardModel(
+            metres = 21.0,
+            rolls = 12,
+            pickups = 0,
+            pets = 25,
+            bond = 80,
+        )
+        val traits = earnedTraits(model)
+        assertTrue(Copy.traitExplorer in traits)
+        assertTrue(Copy.traitPerformer in traits)
+        assertTrue(Copy.traitCuddler in traits)
+        assertTrue(Copy.traitBonded in traits)
+        assertTrue(Copy.traitGatherer !in traits)
+    }
+
+    @Test
+    fun `an empty life is not a list of earned words`() {
+        val traits = earnedTraits(VetbookCardModel())
+        assertEquals(1, traits.size) // the honest "still becoming itself"
+    }
 }

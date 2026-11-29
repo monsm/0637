@@ -265,6 +265,19 @@ internal fun DaysSheet(onClose: () -> Unit) {
                 )
                 CloseChip("days-close", onClose)
             }
+            val bondLines = listOf(50, 80).mapNotNull { percent ->
+                context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
+                    .getString("bond_milestone_${percent}_date", null)
+                    ?.let { Copy.bondMilestoneDate(percent, it) }
+            }
+            if (bondLines.isNotEmpty()) {
+                Text(
+                    bondLines.joinToString(" · "),
+                    color = Color.White.copy(alpha = 0.6f),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.testTag("bond-milestones"),
+                )
+            }
             val data = board
             when {
                 // The fetch is still in flight: draw nothing rather than flash

@@ -354,7 +354,8 @@ final class AIBrain {
         config: AIConfig,
         question: String,
         state: [String: Any],
-        language: Copy.Language
+        language: Copy.Language,
+        history: [ChatLine] = []
     ) -> URLRequest? {
         guard var endpoint = Self.usableEndpoint(config.endpoint) else { return nil }
         if !endpoint.path.contains("chat/completions") {
@@ -384,16 +385,23 @@ final class AIBrain {
         if !extra.isEmpty {
             system += "\nThe person asks you to behave like: \(extra)"
         }
+        // The previous turns are the model's memory; only the current user
+        // turn carries the duck's state, so the prompt stays one snapshot.
+        var messages: [[String: String]] = [["role": "system", "content": system]]
+        for line in ChatHistoryStore.trimmed(history) {
+            messages.append([
+                "role": line.fromDuck ? "assistant" : "user",
+                "content": line.text,
+            ])
+        }
+        messages.append([
+            "role": "user",
+            "content": "<state>\n\(stateText)\n</state>\nThe person says: \(question)",
+        ])
         let body: [String: Any] = [
             "model": config.model.isEmpty ? "gpt-4o-mini" : config.model,
             "temperature": 0.7,
-            "messages": [
-                ["role": "system", "content": system],
-                [
-                    "role": "user",
-                    "content": "<state>\n\(stateText)\n</state>\nThe person says: \(question)",
-                ],
-            ],
+            "messages": messages,
         ]
         guard let payload = try? JSONSerialization.data(withJSONObject: body)
         else { return nil }
@@ -464,6 +472,7 @@ final class ChatBrain {
         question: String,
         state: [String: Any],
         language: Copy.Language,
+        history: [ChatLine] = [],
         completion: @escaping (String?, String?) -> Void
     ) {
         guard !busy else {
@@ -480,7 +489,8 @@ final class ChatBrain {
             config: config,
             question: trimmed,
             state: state,
-            language: language
+            language: language,
+            history: history
         ) else {
             completion(nil, Copy.chatNoModel)
             return

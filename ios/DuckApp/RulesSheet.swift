@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// One floor prop as a one-tap rule action. The action and value are the
 /// core's existing words — the prop only groups them for the child
@@ -36,6 +37,9 @@ struct RulesSheet: View {
     @ObservedObject var controller: DuckController
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var creationsShare = ""
+    @State private var creationsOpen = false
+    @State private var creationsNote = ""
     @State private var trigger = "clap"
     /// The timer's period, in whole simulated seconds.
     @State private var timerPeriod = 60
@@ -81,6 +85,18 @@ struct RulesSheet: View {
                         ForEach(Array(controller.rules.enumerated()), id: \.offset) { index, rule in
                             ruleView(rule, index: index)
                         }
+                        if !controller.ruleJournal.isEmpty {
+                            Text(Copy.ruleJournal)
+                                .font(.duckCaption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.top, DuckSpace.xs)
+                            ForEach(Array(controller.ruleJournal.enumerated()), id: \.offset) { _, line in
+                                Text(line)
+                                    .font(.duckCaption)
+                                    .foregroundStyle(Color.duckTextPrimary.opacity(0.6))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
                     }
 
                     Divider()
@@ -124,9 +140,46 @@ struct RulesSheet: View {
 
                     Divider()
 
+                    Divider()
+                    Text(Copy.creations)
+                        .font(.duckCaption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    if !creationsNote.isEmpty {
+                        Text(creationsNote)
+                            .font(.duckMicro)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("creations-note")
+                    }
+                    HStack(spacing: DuckSpace.sm) {
+                        Button(Copy.creationsExport) {
+                            creationsShare = controller.creationsExportText() ?? ""
+                            creationsOpen = !creationsShare.isEmpty
+                        }
+                        .font(.duckCaption.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("creations-export")
+                        Button(Copy.creationsImport) {
+                            let text = UIPasteboard.general.string ?? ""
+                            creationsNote = controller.importCreations(text)
+                                ? Copy.creationsDone : Copy.creationsFailed
+                        }
+                        .font(.duckCaption.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("creations-import")
+                        Spacer()
+                    }
+
+                    Text(Copy.ruleGuide)
+                        .font(.duckMicro)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityIdentifier("rule-guide")
                     Text(Copy.ruleWhen)
                         .font(.duckLabel.weight(.semibold))
                     chipRow(triggers, selected: trigger, kind: "trigger") { trigger = $0 }
+            Text(triggerHint)
+                .font(.duckMicro)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("rule-trigger-hint")
             if trigger == "timer" {
                 // The WHEN, in the duck's own clock: four honest beats.
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -263,6 +316,9 @@ struct RulesSheet: View {
             // the old value meaningless resets it.
             if !valueOptions.contains(value) { value = valueOptions.first ?? "" }
         }
+        .sheet(isPresented: $creationsOpen) {
+            ShareSheet(items: [creationsShare])
+        }
     }
 
     private func chipRow(
@@ -294,6 +350,12 @@ struct RulesSheet: View {
                     .font(.duckLabel.weight(.semibold))
                 Text(label(for: rule.value, kind: rule.action))
                     .font(.duckLabel.weight(.semibold))
+                let detail = ruleDetail(rule)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.duckMicro)
+                        .foregroundStyle(.secondary)
+                }
                 HStack {
                     Spacer()
                     deleteRuleButton(index: index)
@@ -316,6 +378,12 @@ struct RulesSheet: View {
                     .foregroundStyle(.secondary)
                 Text(label(for: rule.value, kind: rule.action))
                     .font(.duckLabel.weight(.semibold))
+                let detail = ruleDetail(rule)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.duckMicro)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 deleteRuleButton(index: index)
             }
@@ -404,6 +472,29 @@ struct RulesSheet: View {
         default:
             return ["chirp", "coo", "greet", "inquire", "peck", "alarm"]
         }
+    }
+
+    private var triggerHint: String {
+        switch trigger {
+        case "pet": return Copy.ruleTestPet
+        case "clap": return Copy.ruleTestClap
+        case "whistle": return Copy.ruleTestWhistle
+        case "timer": return Copy.ruleTestTimer
+        default: return ""
+        }
+    }
+
+    private func ruleDetail(_ rule: DuckController.DuckRule) -> String {
+        var parts: [String] = []
+        if !rule.then.isEmpty {
+            parts.append(rule.then.map {
+                $0.action == "sound" ? $0.value : SkillLabel.of($0.value)
+            }.joined(separator: " + "))
+        }
+        if rule.trigger == "timer", let period = rule.periodS {
+            parts.append(Copy.ruleEvery(period))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func label(for value: String, kind: String? = nil) -> String {

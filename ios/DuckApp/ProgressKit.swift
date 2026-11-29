@@ -132,6 +132,17 @@ final class ProgressStore: ObservableObject {
     // ---- UI 读的快照（全部主线程更新） ----
     /// 今日各事件累计（walk 是米数，其余是次数）。
     @Published private(set) var todayAmounts: [ProgressEvent: Int] = [:]
+    /// 各事件历史累计（walk 是米数）。
+    @Published private(set) var totals: [ProgressEvent: Int] = [:]
+    /// 单次散步最大米数。
+    @Published private(set) var bestWalk = 0
+    /// The core's lifetime facts, mirrored for the wall's progress lines.
+    /// They never write history; they only let a locked medal say 37/100.
+    @Published private(set) var lifeSkillsTotal = 0
+    @Published private(set) var lifePets = 0
+    @Published private(set) var lifeSoundPets = 0
+    @Published private(set) var lifeMetres = 0
+    @Published private(set) var lifeFed = 0
     /// 当前连续活跃天数（今天活跃则含今天；今天还没结束不算断）。
     @Published private(set) var streak = 0
     /// 历史最长连续天数。
@@ -150,6 +161,13 @@ final class ProgressStore: ObservableObject {
     private let queue = DispatchQueue(label: "ai.duck.progress")
     /// 只允许在 queue 上读写（init 除外）。
     private var file: ProgressFile
+    /// The core's last published lifetime facts, only ever moved by
+    /// `updateLife`. Guarded by `queue` after init.
+    private var coreSkillsTotal = 0
+    private var corePets = 0
+    private var coreSoundPets = 0
+    private var coreMetres = 0
+    private var coreFed = 0
 
     /// Injectable for the unit tests: they pass a throwaway directory so
     /// one test's facts never leak into another's wall.
@@ -201,7 +219,12 @@ final class ProgressStore: ObservableObject {
                 totals: self.file.totals,
                 bestWalk: self.file.bestWalk,
                 bestStreak: self.file.bestStreak,
-                isLateNight: (0...5).contains(Calendar.current.component(.hour, from: now))
+                isLateNight: (0...5).contains(Calendar.current.component(.hour, from: now)),
+                lifeSkillsTotal: self.coreSkillsTotal,
+                lifePets: self.corePets,
+                lifeSoundPets: self.coreSoundPets,
+                lifeMetres: self.coreMetres,
+                lifeFed: self.coreFed
             )
             var fresh: [Achievement] = []
             for achievement in Achievement.catalog where self.file.unlocked[achievement.id] == nil {
@@ -222,6 +245,93 @@ final class ProgressStore: ObservableObject {
         }
     }
 
+    /// Mirrors the core's lifetime counters and re-evaluates the wall.
+    ///
+    /// This never writes play history: it only lets a locked medal show its
+    /// real `37/100`. A lifetime threshold the wall first sees today is dated
+    /// today (the day it was noticed), never back-filled to an invented day.
+    /// Delta-based "firsts" stay on the local ledger, so a first read credits
+    /// nothing by itself.
+    func updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
+        let skills = max(0, skillsTotal)
+        let petCount = max(0, pets)
+        let soundPetCount = max(0, soundPets)
+        let metreCount = max(0, Int(metres.rounded()))
+        let mealCount = max(0, fed)
+        queue.async {
+            guard skills != self.coreSkillsTotal
+                || petCount != self.corePets
+                || soundPetCount != self.coreSoundPets
+                || metreCount != self.coreMetres
+                || mealCount != self.coreFed
+            else { return }
+            self.coreSkillsTotal = skills
+            self.corePets = petCount
+            self.coreSoundPets = soundPetCount
+            self.coreMetres = metreCount
+            self.coreFed = mealCount
+            let now = Date()
+            let key = Self.dayKey(now)
+            let facts = ProgressStore.Facts(
+                totals: self.file.totals,
+                bestWalk: self.file.bestWalk,
+                bestStreak: self.file.bestStreak,
+                isLateNight: (0...5).contains(Calendar.current.component(.hour, from: now)),
+                lifeSkillsTotal: self.coreSkillsTotal,
+                lifePets: self.corePets,
+                lifeSoundPets: self.coreSoundPets,
+                lifeMetres: self.coreMetres,
+                lifeFed: self.coreFed
+            )
+            var fresh: [Achievement] = []
+            for achievement in Achievement.catalog where self.file.unlocked[achievement.id] == nil {
+                if achievement.isMet(facts) {
+                    self.file.unlocked[achievement.id] = key
+                    fresh.append(achievement)
+                }
+            }
+            if !fresh.isEmpty { self.save() }
+            let snapshot = self.makeSnapshot()
+            DispatchQueue.main.async {
+                self.apply(snapshot)
+                if let unlockedNow = fresh.last {
+                    self.latestUnlock = unlockedNow
+                }
+            }
+        }
+    }
+
+    /// The real current/target line for a locked medal, or nil for a badge
+    /// whose condition is not a cumulative count.
+    func achievementProgress(_ id: String) -> (Int, Int)? {
+        switch id {
+        case "first_trick":
+            return (min(totals[.trick] ?? 0, 1), 1)
+        case "first_feed":
+            return (min(totals[.feed] ?? 0, 1), 1)
+        case "first_postcard":
+            return (min(totals[.photo] ?? 0, 1), 1)
+        case "first_gift":
+            return (min(totals[.peer] ?? 0, 1), 1)
+        case "streak_3":
+            return (min(bestStreak, 3), 3)
+        case "streak_7":
+            return (min(bestStreak, 7), 7)
+        case "walk_100":
+            return (min(max(totals[.walk] ?? 0, lifeMetres), 100), 100)
+        case "pet_100":
+            return (min(max(totals[.pet] ?? 0, lifePets), 100), 100)
+        case "walk_30_single":
+            return (min(bestWalk, 30), 30)
+        case "sound_pet_first":
+            return (min(lifeSoundPets, 1), 1)
+        case "sound_pet_100":
+            return (min(lifeSoundPets, 100), 100)
+        default:
+            return nil
+        }
+    }
+
     /// 跨天（或面板再次出现）时刷新快照；只重算，不落盘。
     func refreshDayIfNeeded() {
         queue.async {
@@ -238,6 +348,14 @@ final class ProgressStore: ObservableObject {
         var bestWalk: Int
         var bestStreak: Int
         var isLateNight: Bool
+        /// The core's own lifetime facts, pushed from /state.life. They are
+        /// never invented: a zero means the core has not been read yet or the
+        /// duck really has not done it.
+        var lifeSkillsTotal: Int = 0
+        var lifePets: Int = 0
+        var lifeSoundPets: Int = 0
+        var lifeMetres: Int = 0
+        var lifeFed: Int = 0
         func total(_ event: ProgressEvent) -> Int { totals[event.rawValue] ?? 0 }
     }
 
@@ -245,12 +363,19 @@ final class ProgressStore: ObservableObject {
 
     private struct Snapshot {
         var todayAmounts: [ProgressEvent: Int] = [:]
+        var totals: [ProgressEvent: Int] = [:]
+        var bestWalk = 0
         var streak = 0
         var bestStreak = 0
         var tasksDoneToday = 0
         var week: [DayTile] = []
         var unlockedIDs: Set<String> = []
         var unlockDates: [String: String] = [:]
+        var lifeSkillsTotal = 0
+        var lifePets = 0
+        var lifeSoundPets = 0
+        var lifeMetres = 0
+        var lifeFed = 0
     }
 
     /// 只在 queue 上调用（file 只允许 queue 触碰）。
@@ -264,24 +389,40 @@ final class ProgressStore: ObservableObject {
         }
         var snapshot = Snapshot()
         snapshot.todayAmounts = amounts
+        snapshot.totals = Dictionary(uniqueKeysWithValues: ProgressEvent.allCases.map {
+            ($0, file.totals[$0.rawValue] ?? 0)
+        })
+        snapshot.bestWalk = file.bestWalk
         snapshot.streak = streakCount(asOf: now)
         snapshot.bestStreak = file.bestStreak
         snapshot.tasksDoneToday = DailyTask.catalog.filter { (amounts[$0.event] ?? 0) >= $0.goal }.count
         snapshot.week = Self.weekTiles(now: now, days: file.days)
         snapshot.unlockedIDs = Set(file.unlocked.keys)
         snapshot.unlockDates = file.unlocked
+        snapshot.lifeSkillsTotal = coreSkillsTotal
+        snapshot.lifePets = corePets
+        snapshot.lifeSoundPets = coreSoundPets
+        snapshot.lifeMetres = coreMetres
+        snapshot.lifeFed = coreFed
         return snapshot
     }
 
     /// 主线程把快照铺到 @Published。
     private func apply(_ snapshot: Snapshot) {
         todayAmounts = snapshot.todayAmounts
+        totals = snapshot.totals
+        bestWalk = snapshot.bestWalk
         streak = snapshot.streak
         bestStreak = snapshot.bestStreak
         tasksDoneToday = snapshot.tasksDoneToday
         week = snapshot.week
         unlockedIDs = snapshot.unlockedIDs
         unlockDates = snapshot.unlockDates
+        lifeSkillsTotal = snapshot.lifeSkillsTotal
+        lifePets = snapshot.lifePets
+        lifeSoundPets = snapshot.lifeSoundPets
+        lifeMetres = snapshot.lifeMetres
+        lifeFed = snapshot.lifeFed
     }
 
     // MARK: 日期与统计（均在 queue 上调用）
@@ -373,7 +514,7 @@ struct Achievement: Identifiable {
     let isMet: (ProgressStore.Facts) -> Bool
 
     static let catalog: [Achievement] = [
-        Achievement(id: "first_trick", name: "第一次翻滚", detail: "让它做一个技能动作",
+        Achievement(id: "first_trick", name: "第一次把戏", detail: "让它做一个技能动作",
                     icon: "sparkles", tint: .duckInfo,
                     isMet: { $0.total(.trick) >= 1 }),
         Achievement(id: "first_feed", name: "第一次喂食", detail: "喂它吃一顿饭",
@@ -393,16 +534,24 @@ struct Achievement: Identifiable {
                     isMet: { $0.bestStreak >= 7 }),
         Achievement(id: "walk_100", name: "累计散步 100 米", detail: "散步加起来走满 100 米",
                     icon: "figure.walk", tint: .duckGood,
-                    isMet: { $0.total(.walk) >= 100 }),
+                    isMet: { max($0.total(.walk), $0.lifeMetres) >= 100 }),
         Achievement(id: "pet_100", name: "累计摸 100 次", detail: "摸它加起来满 100 次",
                     icon: "hand.raised", tint: .duckInfo,
-                    isMet: { $0.total(.pet) >= 100 }),
+                    isMet: { max($0.total(.pet), $0.lifePets) >= 100 }),
         Achievement(id: "late_night", name: "深夜陪伴", detail: "在凌晨 0–5 点陪陪它",
                     icon: "moon.stars", tint: .duckData,
                     isMet: { $0.isLateNight }),
         Achievement(id: "walk_30_single", name: "一次散步 30 米", detail: "一口气散步走满 30 米",
                     icon: "hare", tint: .duckGood,
                     isMet: { $0.bestWalk >= 30 }),
+        Achievement(id: "sound_pet_first", name: Copy.achSoundPetFirstName,
+                    detail: Copy.achSoundPetFirstDetail,
+                    icon: "waveform", tint: .duckData,
+                    isMet: { $0.lifeSoundPets >= 1 }),
+        Achievement(id: "sound_pet_100", name: Copy.achSoundPet100Name,
+                    detail: Copy.achSoundPet100Detail,
+                    icon: "waveform.badge.mic", tint: .duckInfo,
+                    isMet: { $0.lifeSoundPets >= 100 }),
     ]
 }
 
@@ -437,7 +586,7 @@ struct ProgressSheet: View {
                 VStack(alignment: .leading, spacing: DuckSpace.xxl) {
                     streakBanner
                     dayRows
-                    taskSection
+                    questSection
                     weekSection
                     achievementSection
                 }
@@ -491,63 +640,78 @@ struct ProgressSheet: View {
         .padding(.vertical, DuckSpace.md)
     }
 
-    // MARK: 连续天数
+    // MARK: 两条连续（不同的事实，不同的名字）
 
     private var streakBanner: some View {
-        HStack(spacing: DuckSpace.md) {
-            Image(systemName: "flame.fill")
-                .font(DuckIcon.lg)
-                .foregroundStyle(Color.duckAction)
-                .frame(width: 44)
-            VStack(alignment: .leading, spacing: DuckSpace.xxs) {
-                Text("连续 \(store.streak) 天")
-                    .font(.duckTitle.weight(.semibold))
-                    .foregroundStyle(Color.duckTextPrimary)
-                    .monospacedDigit()
-                Text("最长连续 \(store.bestStreak) 天 · 每天来看看它")
-                    .font(.duckCaption.weight(.medium))
-                    .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
+        VStack(alignment: .leading, spacing: DuckSpace.sm) {
+            HStack(spacing: DuckSpace.md) {
+                Image(systemName: "flame.fill")
+                    .font(DuckIcon.lg)
+                    .foregroundStyle(Color.duckAction)
+                    .frame(width: 44)
+                VStack(alignment: .leading, spacing: DuckSpace.xxs) {
+                    Text(Copy.visitStreakDays(store.streak))
+                        .font(.duckTitle.weight(.semibold))
+                        .foregroundStyle(Color.duckTextPrimary)
+                        .monospacedDigit()
+                        .accessibilityIdentifier("progress-visit-streak")
+                    Text(Copy.streakBest(store.bestStreak))
+                        .font(.duckCaption.weight(.medium))
+                        .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
+                }
+                Spacer()
             }
-            Spacer()
+            if let controller {
+                HStack(spacing: DuckSpace.md) {
+                    Image(systemName: "target")
+                        .font(DuckIcon.lg)
+                        .foregroundStyle(Color.duckData)
+                        .frame(width: 44)
+                    VStack(alignment: .leading, spacing: DuckSpace.xxs) {
+                        Text(Copy.questStreakDays(controller.questStreak))
+                            .font(.duckTitle.weight(.semibold))
+                            .foregroundStyle(Color.duckTextPrimary)
+                            .monospacedDigit()
+                            .accessibilityIdentifier("progress-quest-streak")
+                        Text(Copy.streakBest(controller.questBestStreak))
+                            .font(.duckCaption.weight(.medium))
+                            .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
+                    }
+                    Spacer()
+                }
+            }
         }
         .padding(DuckSpace.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: DuckRadius.card).fill(Color.duckAction.opacity(0.10)))
     }
 
-    // MARK: 今日任务
+    // MARK: 今日任务（唯一账本：核心的 /state.quests）
 
-    private var taskSection: some View {
-        VStack(alignment: .leading, spacing: DuckSpace.md) {
-            sectionTitle("今日任务 · \(store.tasksDoneToday)/\(DailyTask.catalog.count)")
-            ForEach(DailyTask.catalog) { task in
-                taskRow(task, amount: store.todayAmounts[task.event] ?? 0)
-            }
-            if !extras.isEmpty {
-                Text("今日还有：" + extras.joined(separator: " · "))
+    private var questSection: some View {
+        let quests = controller?.quests ?? []
+        let done = quests.filter { $0.done }.count
+        return VStack(alignment: .leading, spacing: DuckSpace.md) {
+            sectionTitle("\(Copy.goalsToday) · \(done)/\(quests.count)")
+            if quests.isEmpty {
+                Text(Copy.questsOffline)
                     .font(.duckCaption.weight(.medium))
                     .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
+                    .accessibilityIdentifier("progress-quests-offline")
+            } else {
+                ForEach(quests) { quest in
+                    questRow(quest)
+                }
             }
         }
     }
 
-    /// photo/peer/trick 没有每日任务，但记了数就如实展示（只列今天发生过的）。
-    private var extras: [String] {
-        var lines: [String] = []
-        if let tricks = store.todayAmounts[.trick], tricks > 0 { lines.append("技能 \(tricks) 次") }
-        if let photos = store.todayAmounts[.photo], photos > 0 { lines.append("拍照 \(photos) 次") }
-        if let peers = store.todayAmounts[.peer], peers > 0 { lines.append("邻里互送 \(peers) 次") }
-        return lines
-    }
-
-    private func taskRow(_ task: DailyTask, amount: Int) -> some View {
-        let done = amount >= task.goal
-        let fraction = task.goal > 0 ? Double(min(amount, task.goal)) / Double(task.goal) : 1.0
-        return HStack(spacing: DuckSpace.md) {
+    private func questRow(_ quest: DuckController.QuestCard) -> some View {
+        HStack(spacing: DuckSpace.md) {
             ZStack {
                 Circle()
-                    .fill(done ? Color.duckGood : Color.duckTextPrimary.opacity(0.08))
-                if done {
+                    .fill(quest.done ? Color.duckGood : Color.duckTextPrimary.opacity(0.08))
+                if quest.done {
                     Image(systemName: "checkmark")
                         .font(DuckIcon.xs)
                         .foregroundStyle(Color.duckOnAccent)
@@ -555,19 +719,19 @@ struct ProgressSheet: View {
             }
             .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: DuckSpace.xs) {
-                Text(task.title)
+                Text(quest.title)
                     .font(.duckBody.weight(.medium))
-                    .foregroundStyle(done ? Color.duckTextPrimary : Color.duckTextPrimary.opacity(0.7))
-                ProgressView(value: fraction)
-                    .tint(done ? Color.duckGood : Color.duckData)
+                    .foregroundStyle(quest.done ? Color.duckTextPrimary : Color.duckTextPrimary.opacity(0.7))
+                ProgressView(value: quest.progress)
+                    .tint(quest.done ? Color.duckGood : Color.duckData)
             }
-            Text("\(min(amount, task.goal))/\(task.goal) \(task.unit)")
+            Text("\(quest.current)/\(quest.target)")
                 .font(.duckData.weight(.medium))
                 .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("progress-task-\(task.id)")
+        .accessibilityIdentifier("progress-quest-\(quest.id)")
     }
 
     // MARK: 最近 7 天
@@ -648,6 +812,13 @@ struct ProgressSheet: View {
                 }
             }
             Spacer(minLength: 0)
+            if !unlocked, let progress = store.achievementProgress(achievement.id) {
+                Text("\(progress.0)/\(progress.1)")
+                    .font(.duckData.weight(.medium))
+                    .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
+                    .monospacedDigit()
+                    .accessibilityIdentifier("progress-achievement-count-\(achievement.id)")
+            }
         }
         .padding(DuckSpace.md)
         .frame(maxWidth: .infinity, alignment: .leading)

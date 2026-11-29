@@ -45,6 +45,73 @@ let sleepCueChirpSeconds = 690.0
 /// refused beat is simply skipped and the next still runs.
 let showBeats = ["roulade", "curious", "kick_left"]
 
+/// The bell does not say the same chirp to every duck: a sleeping duck gets a
+/// soft coo, a hungry one its own inquire, a sad one a low coo, a happy or
+/// excited one a chirp. Every tag is one of the core's own sound words, so the
+/// answer is a real voice, not a shell-side sound file.
+func bellAnswer(
+    asleep: Bool,
+    hunger: Double,
+    mood: Double,
+    emotion: String
+) -> String {
+    if asleep { return "coo" }
+    if hunger >= 0.8 { return "inquire" }
+    if emotion == "sad" || mood < -0.3 { return "coo" }
+    if emotion == "excited" || emotion == "laugh" || mood > 0.6 { return "chirp" }
+    if emotion == "curious" { return "peck" }
+    return "chirp"
+}
+
+/// The four bond stages the core's `care.bond` really distinguishes.
+enum BondStage {
+    case stranger, warming, close, bonded
+}
+
+func bondStage(_ bond: Double) -> BondStage {
+    if bond >= 0.8 { return .bonded }
+    if bond >= 0.5 { return .close }
+    if bond >= 0.25 { return .warming }
+    return .stranger
+}
+
+func bondStageName(_ stage: BondStage) -> String {
+    switch stage {
+    case .stranger: return Copy.bondStageStranger
+    case .warming: return Copy.bondStageWarming
+    case .close: return Copy.bondStageClose
+    case .bonded: return Copy.bondStageBonded
+    }
+}
+
+/// What the stage really changes in the core (care.rs): the mood target gets
+/// a 0.25 × bond lift and the heart slows by up to 8 bpm.
+func bondStageEffect(_ stage: BondStage) -> String {
+    switch stage {
+    case .stranger: return Copy.bondEffectStranger
+    case .warming: return Copy.bondEffectWarming
+    case .close: return Copy.bondEffectClose
+    case .bonded: return Copy.bondEffectBonded
+    }
+}
+
+/// After the show, the duck practises the loaded skill it has run least —
+/// the one a child would call its weakest trick. Counts are the core's own
+/// lifetime book; the three show beats are excluded so the practice adds a
+/// fourth, real move rather than repeating the routine. Ties go by name so
+/// the choice is deterministic.
+func practiceSkill(
+    _ counts: [String: Int],
+    excluding: [String] = showBeats
+) -> String? {
+    counts
+        .filter { !$0.key.isEmpty && !excluding.contains($0.key) }
+        .min { a, b in
+            a.value != b.value ? a.value < b.value : a.key < b.key
+        }?
+        .key
+}
+
 /// A show waits for this much derived idle (care-seconds, scaled like the
 /// doze clock). Long enough that it is a reward for being left alone.
 let showIdleSeconds = 240.0

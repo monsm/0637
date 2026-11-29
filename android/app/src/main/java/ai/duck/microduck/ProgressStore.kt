@@ -41,6 +41,8 @@ data class GrowthDayTile(
 /** Everything the panel renders; pure values, safe to publish. */
 data class ProgressSnapshot(
     val todayAmounts: Map<String, Int> = emptyMap(),
+    val totals: Map<String, Int> = emptyMap(),
+    val bestWalk: Int = 0,
     val streak: Int = 0,
     val bestStreak: Int = 0,
     val tasksDoneToday: Int = 0,
@@ -49,6 +51,12 @@ data class ProgressSnapshot(
     /** True once any real event has ever been recorded (totals are never pruned). */
     val hasAnyRecord: Boolean = false,
     val latestUnlock: String? = null,
+    /** The core's lifetime facts, only for the wall's current/target lines. */
+    val lifeSkillsTotal: Int = 0,
+    val lifePets: Int = 0,
+    val lifeSoundPets: Int = 0,
+    val lifeMetres: Int = 0,
+    val lifeFed: Int = 0,
 )
 
 /** The facts an achievement is judged against, at the moment of recording. */
@@ -57,6 +65,11 @@ data class GrowthFacts(
     val bestWalk: Int,
     val bestStreak: Int,
     val isLateNight: Boolean,
+    val lifeSkillsTotal: Int = 0,
+    val lifePets: Int = 0,
+    val lifeSoundPets: Int = 0,
+    val lifeMetres: Int = 0,
+    val lifeFed: Int = 0,
 ) {
     fun total(event: ProgressEvent): Int = totals[event.wire] ?: 0
 }
@@ -75,10 +88,12 @@ object GrowthAchievements {
         Entry("first_gift") { it.total(ProgressEvent.Peer) >= 1 },
         Entry("streak_3") { it.bestStreak >= 3 },
         Entry("streak_7") { it.bestStreak >= 7 },
-        Entry("walk_100") { it.total(ProgressEvent.Walk) >= 100 },
-        Entry("pet_100") { it.total(ProgressEvent.Pet) >= 100 },
+        Entry("walk_100") { maxOf(it.total(ProgressEvent.Walk), it.lifeMetres) >= 100 },
+        Entry("pet_100") { maxOf(it.total(ProgressEvent.Pet), it.lifePets) >= 100 },
         Entry("late_night") { it.isLateNight },
         Entry("walk_30_single") { it.bestWalk >= 30 },
+        Entry("sound_pet_first") { it.lifeSoundPets >= 1 },
+        Entry("sound_pet_100") { it.lifeSoundPets >= 100 },
     )
 
     fun name(id: String): String = when (id) {
@@ -92,6 +107,8 @@ object GrowthAchievements {
         "pet_100" -> Copy.achPet100Name
         "late_night" -> Copy.achLateNightName
         "walk_30_single" -> Copy.achWalk30Name
+        "sound_pet_first" -> Copy.achSoundPetFirstName
+        "sound_pet_100" -> Copy.achSoundPet100Name
         else -> id
     }
 
@@ -106,6 +123,8 @@ object GrowthAchievements {
         "pet_100" -> Copy.achPet100Detail
         "late_night" -> Copy.achLateNightDetail
         "walk_30_single" -> Copy.achWalk30Detail
+        "sound_pet_first" -> Copy.achSoundPetFirstDetail
+        "sound_pet_100" -> Copy.achSoundPet100Detail
         else -> ""
     }
 }
@@ -131,6 +150,12 @@ class ProgressStore(
     private var bestStreak = 0
     private var unlocked: MutableMap<String, String> = mutableMapOf()
     private var latestUnlock: String? = null
+    // The core's lifetime facts, pushed by the shell; never written to disk.
+    private var lifeSkillsTotal = 0
+    private var lifePets = 0
+    private var lifeSoundPets = 0
+    private var lifeMetres = 0
+    private var lifeFed = 0
 
     init {
         load()
@@ -157,6 +182,11 @@ class ProgressStore(
             bestWalk = bestWalk,
             bestStreak = bestStreak,
             isLateNight = hourOfDay() in 0..5,
+            lifeSkillsTotal = lifeSkillsTotal,
+            lifePets = lifePets,
+            lifeSoundPets = lifeSoundPets,
+            lifeMetres = lifeMetres,
+            lifeFed = lifeFed,
         )
         for (entry in GrowthAchievements.catalog) {
             if (unlocked[entry.id] == null && entry.met(facts)) {
@@ -175,6 +205,71 @@ class ProgressStore(
         _snapshot.value = makeSnapshot()
     }
 
+    /**
+     * Mirror the core's lifetime counters. This never writes play history: it
+     * only lets a locked medal show its real 37/100 and lets lifetime
+     * thresholds (100 pets / 100 m) be judged against the core's own numbers.
+     */
+    @Synchronized
+    fun updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
+        val skills = skillsTotal.coerceAtLeast(0)
+        val petCount = pets.coerceAtLeast(0)
+        val soundPetCount = soundPets.coerceAtLeast(0)
+        val metreCount = metres.toInt().coerceAtLeast(0)
+        val mealCount = fed.coerceAtLeast(0)
+        if (skills == lifeSkillsTotal && petCount == lifePets &&
+            soundPetCount == lifeSoundPets &&
+            metreCount == lifeMetres && mealCount == lifeFed
+        ) return
+        lifeSkillsTotal = skills
+        lifePets = petCount
+        lifeSoundPets = soundPetCount
+        lifeMetres = metreCount
+        lifeFed = mealCount
+        val today = clock()
+        val key = today.toString()
+        val facts = GrowthFacts(
+            totals = totals.toMap(),
+            bestWalk = bestWalk,
+            bestStreak = bestStreak,
+            isLateNight = hourOfDay() in 0..5,
+            lifeSkillsTotal = lifeSkillsTotal,
+            lifePets = lifePets,
+            lifeSoundPets = lifeSoundPets,
+            lifeMetres = lifeMetres,
+            lifeFed = lifeFed,
+        )
+        for (entry in GrowthAchievements.catalog) {
+            if (unlocked[entry.id] == null && entry.met(facts)) {
+                unlocked[entry.id] = key
+                latestUnlock = entry.id
+            }
+        }
+        save()
+        _snapshot.value = makeSnapshot()
+    }
+
+    /** The real current/target line for a locked medal; null when the
+     *  condition is not a cumulative count. */
+    fun achievementProgress(id: String): Pair<Int, Int>? = when (id) {
+        "first_trick" -> minOf(totals[ProgressEvent.Trick.wire] ?: 0, 1) to 1
+        "first_feed" -> minOf(totals[ProgressEvent.Feed.wire] ?: 0, 1) to 1
+        "first_postcard" -> minOf(totals[ProgressEvent.Photo.wire] ?: 0, 1) to 1
+        "first_gift" -> minOf(totals[ProgressEvent.Peer.wire] ?: 0, 1) to 1
+        "streak_3" -> minOf(bestStreak, 3) to 3
+        "streak_7" -> minOf(bestStreak, 7) to 7
+        "walk_100" -> minOf(
+            maxOf(totals[ProgressEvent.Walk.wire] ?: 0, lifeMetres), 100,
+        ) to 100
+        "pet_100" -> minOf(
+            maxOf(totals[ProgressEvent.Pet.wire] ?: 0, lifePets), 100,
+        ) to 100
+        "walk_30_single" -> minOf(bestWalk, 30) to 30
+        "sound_pet_first" -> minOf(lifeSoundPets, 1) to 1
+        "sound_pet_100" -> minOf(lifeSoundPets, 100) to 100
+        else -> null
+    }
+
     // ---- snapshot ----
 
     private fun makeSnapshot(): ProgressSnapshot {
@@ -184,6 +279,8 @@ class ProgressStore(
         val amounts = ProgressEvent.entries.associate { it.wire to (day[it.wire] ?: 0) }
         return ProgressSnapshot(
             todayAmounts = amounts,
+            totals = totals.toMap(),
+            bestWalk = bestWalk,
             streak = streak(today),
             bestStreak = bestStreak,
             tasksDoneToday = GrowthTasks.catalog.count { (amounts[it.event.wire] ?: 0) >= it.goal },
@@ -191,6 +288,11 @@ class ProgressStore(
             unlocked = unlocked.toMap(),
             hasAnyRecord = totals.isNotEmpty(),
             latestUnlock = latestUnlock,
+            lifeSkillsTotal = lifeSkillsTotal,
+            lifePets = lifePets,
+            lifeSoundPets = lifeSoundPets,
+            lifeMetres = lifeMetres,
+            lifeFed = lifeFed,
         )
     }
 
@@ -332,6 +434,13 @@ object DuckProgress {
     fun refresh() {
         instance?.refresh()
     }
+
+    fun updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
+        instance?.updateLife(skillsTotal, pets, soundPets, metres, fed)
+    }
+
+    fun achievementProgress(id: String): Pair<Int, Int>? =
+        instance?.achievementProgress(id)
 
     val snapshot: StateFlow<ProgressSnapshot>
         get() = instance?.snapshot ?: fallback

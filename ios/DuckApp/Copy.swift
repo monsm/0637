@@ -335,6 +335,9 @@ enum Copy {
     static var morningRowNote: String { pick("Wake the duck", "叫醒鸭子") }
     static var cameraUnavailable: String { pick("NO CAMERA", "无相机") }
     static var feed: String { pick("Feed", "喂食") }
+    static func bowlRemaining(_ percent: Int) -> String {
+        pick("Food left: \(percent)%", "剩余食物：\(percent)%")
+    }
     /// 每日任务与成就墙（成长系统）的入口。
     static var progress: String { pick("Daily", "每日") }
     static var awayTitle: String { pick("While you were away", "你不在时") }
@@ -400,6 +403,27 @@ enum Copy {
             ? pick("It treats you as family", "它把你当自己人了")
             : pick("It trusts you more", "它更信任你了")
     }
+    static var bondStageStranger: String { pick("Stranger", "陌生") }
+    static var bondStageWarming: String { pick("Getting used to you", "开始熟悉") }
+    static var bondStageClose: String { pick("Close", "亲近") }
+    static var bondStageBonded: String { pick("Bonded", "黏你") }
+    static var bondEffectStranger: String { pick("Every touch still feels new", "每次接触都还新鲜") }
+    static var bondEffectWarming: String {
+        pick("It settles faster when you are near", "你在旁边时它平静得更快")
+    }
+    static var bondEffectClose: String {
+        pick("Its heart is calmer around you", "有你在，心跳更稳")
+    }
+    static var bondEffectBonded: String {
+        pick("A full bond lifts its mood and slows its heart the most",
+             "满羁绊最提心情、最稳心跳")
+    }
+    static func bondStageLine(_ name: String, _ effect: String) -> String {
+        pick("Bond: \(name) · \(effect)", "羁绊：\(name) · \(effect)")
+    }
+    static func bondMilestoneDate(_ percent: Int, _ date: String) -> String {
+        pick("Bond \(percent) · \(date)", "羁绊 \(percent) · \(date)")
+    }
     static var autoPostcard: String { pick("Auto postcard", "自动存明信片") }
     static var autoPostcardNote: String { pick("When a walk ends", "走完路自动存一张") }
     static var rpsTitle: String { pick("Rock paper scissors", "猜拳") }
@@ -463,10 +487,16 @@ enum Copy {
     static var lightTitle: String { pick("Red light, green light", "红灯停绿灯行") }
     static var lightGreen: String { pick("Green!", "绿灯！") }
     static var lightRed: String { pick("Red!", "红灯！") }
-    static var fastTitle: String { pick("Fast-forward a day", "快进一天") }
-    static var fastOn: String { pick("Fast-forward on", "快进 · 开") }
+    static var fastTitle: String { pick("Fast-forward the clock", "快进照护时钟") }
+    static var fastOn: String { pick("60× running", "60× 运行中") }
     static var fastOff: String { pick("Fast-forward off", "快进 · 关") }
-    static var fastNote: String { pick("A real day, faster", "一天压缩成一分钟") }
+    static var fastNote: String { pick("60× · stops itself after 20 s", "60× · 20 秒后自动停") }
+    static func fastResult(_ h0: Double, _ h1: Double, _ m0: Double, _ m1: Double) -> String {
+        pick(
+            String(format: "hunger %.2f → %.2f · mood %.2f → %.2f", h0, h1, m0, m1),
+            String(format: "饥饿 %.2f → %.2f · 心情 %.2f → %.2f", h0, h1, m0, m1)
+        )
+    }
     static var findTitle: String { pick("Find it", "找一找") }
     static var findPrompt: String { pick("Touch where it says", "摸它说的那里") }
     static var findHead: String { pick("Head", "摸头") }
@@ -559,6 +589,22 @@ enum Copy {
     static func questStreak(_ days: Int) -> String {
         pick("\(days)-day streak", "连续 \(days) 天")
     }
+    /// The two streaks are different facts and must never share a sentence:
+    /// this one counts visits to the app, the quest one counts days whose
+    /// three core goals were all finished.
+    static func visitStreakDays(_ days: Int) -> String {
+        pick("Visit streak: \(days) days", "来访连续 \(days) 天")
+    }
+    static func questStreakDays(_ days: Int) -> String {
+        pick("Quest streak: \(days) days", "任务连续 \(days) 天")
+    }
+    static func streakBest(_ days: Int) -> String {
+        pick("Best: \(days) days", "最长 \(days) 天")
+    }
+    static var questsOffline: String {
+        pick("Today's board has not arrived yet", "还没收到今天的任务板")
+    }
+    static var goalsToday: String { pick("Today's goals", "今日目标") }
     static var questAllDone: String {
         pick("All done — the duck is proud of you!", "全部完成，鸭子为你骄傲！")
     }
@@ -589,6 +635,7 @@ enum Copy {
         switch kind {
         case "clap": return pick("heard a clap!", "听到拍手！")
         case "whistle": return pick("heard a whistle!", "听到口哨！")
+        case "pet": return pick("felt a gentle stroke", "感觉到一次抚摸")
         default: return kind
         }
     }
@@ -599,6 +646,23 @@ enum Copy {
     static var addRule: String { pick("Add", "添加") }
     static var ruleChain: String { pick("then also", "然后再") }
     static var ruleChainAdd: String { pick("Add step", "加一步") }
+    static func ruleEvery(_ seconds: Int) -> String {
+        pick("every \(seconds) s", "每 \(seconds) 秒")
+    }
+    static var ruleJournal: String { pick("Recently ran", "最近触发") }
+    static var ruleTestPet: String { pick("Try it: pet the duck", "试一下：摸摸鸭子") }
+    static var ruleTestClap: String { pick("Try it: clap near the duck", "试一下：在鸭子旁拍手") }
+    static var ruleTestWhistle: String { pick("Try it: whistle near the duck", "试一下：在鸭子旁吹口哨") }
+    static var ruleTestTimer: String { pick("Runs on its own each period", "按周期自己运行") }
+    static var creations: String { pick("Creation shelf", "创作架") }
+    static var creationsExport: String { pick("Share everything", "分享全部创作") }
+    static var creationsImport: String { pick("Paste creations", "粘贴创作") }
+    static var creationsDone: String { pick("Creations kept", "已收进创作架") }
+    static var creationsFailed: String { pick("That text is not a creation", "这段文字不是创作") }
+    static var ruleGuide: String {
+        pick("1 When · 2 Then · 3 What · 4 And again",
+             "1 当 · 2 就 · 3 做什么 · 4 再然后")
+    }
     static var ruleLimit: String { pick("Full (8/8)", "已满（8/8）") }
     static var deleteRule: String { pick("Delete", "删除") }
     // Sharing a program between phones: the share sheet carries it as text,
@@ -736,6 +800,17 @@ enum Copy {
     static func parentLeft(_ minutes: Int, _ leftMinutes: Int) -> String {
         String(format: pick("%d min · %d left", "%d 分钟 · 剩 %d 分钟"), minutes, leftMinutes)
     }
+    static func parentUsed(_ minutes: Int, _ used: Int, _ left: Int) -> String {
+        String(format: pick("%d min · used %d · left %d", "%d 分钟 · 已用 %d · 剩 %d"),
+               minutes, used, left)
+    }
+    static var parentPresets: String {
+        pick("Tap to change: 15 / 30 / 60 / off", "点按切换：15 / 30 / 60 / 不限")
+    }
+    static var parentSleepReason: String {
+        pick("Today's play is used up — that is why it is asleep.",
+             "今天的游玩时间用完了——所以它睡着了。")
+    }
     static var parentNote: String {
         pick(
             "When today's play is spent, the duck goes to bed on its own.",
@@ -846,7 +921,7 @@ enum Copy {
 
     // 成长手册（Android 立项，2026-11-16）：与 iOS ProgressKit 的成就同 id
     // 同条件；名称/说明走 Copy，语言切换即时生效。
-    static var achFirstTrickName: String { pick("First trick", "第一次翻滚") }
+    static var achFirstTrickName: String { pick("First trick", "第一次把戏") }
     static var achFirstTrickDetail: String { pick("Make it perform a trick", "让它做一个技能动作") }
     static var achFirstFeedName: String { pick("First meal", "第一次喂食") }
     static var achFirstFeedDetail: String { pick("Feed it a meal", "喂它吃一顿饭") }
@@ -866,6 +941,81 @@ enum Copy {
     static var achLateNightDetail: String { pick("Keep it company between midnight and 5 am", "在凌晨 0–5 点陪陪它") }
     static var achWalk30Name: String { pick("30 m in one walk", "一次散步 30 米") }
     static var achWalk30Detail: String { pick("Walk 30 metres in one go", "一口气散步走满 30 米") }
+    static var achSoundPetFirstName: String { pick("A stroke of sound", "听见抚摸") }
+    static var achSoundPetFirstDetail: String {
+        pick("Let the microphone hear a gentle stroke", "让麦克风听见一次轻轻抚摸")
+    }
+    static var achSoundPet100Name: String { pick("A hundred strokes", "一百次听见抚摸") }
+    static var achSoundPet100Detail: String {
+        pick("The microphone has heard 100 strokes", "麦克风听见一百次抚摸")
+    }
+    /// The health gate's own words, mapped to what a parent can act on. An
+    /// unknown wire word is shown raw rather than invented into a nicer lie.
+    static var healthTitle: String { pick("Health", "健康") }
+    static func healthVerdict(_ raw: String) -> String {
+        switch raw {
+        case "healthy": return pick("healthy", "正常")
+        case "degraded": return pick("degraded", "受限")
+        case "unhealthy": return pick("unhealthy", "不健康")
+        default: return raw
+        }
+    }
+    static func healthReason(_ raw: String) -> String {
+        switch raw {
+        case "deadman": return pick("no fresh command", "没有新的指令")
+        case "stale": return pick("stale command", "指令过期")
+        case "policy_error": return pick("policy error", "策略出错")
+        case "bus_errors": return pick("motor bus errors", "电机总线错误")
+        case "fallen": return pick("fallen", "摔倒了")
+        case "floor": return pick("floor contact", "碰到地面")
+        case "tilt": return pick("tilted", "倾斜过大")
+        default: return raw
+        }
+    }
+    static var limitedByTitle: String { pick("Limited by", "受限原因") }
+    static var noticeTitle: String { pick("Notice", "提示") }
+    static var tuckIn: String { pick("Tuck in", "掖被子") }
+    static var tuckInDone: String { pick("tucked in", "掖好被子了") }
+    static var sleepCooLine: String { pick("getting sleepy…", "有点困了…") }
+    static var sleepChirpLine: String { pick("nearly asleep…", "快睡着了…") }
+    static func diaryRolls(_ n: Int) -> String { pick("rolled over \(n)×", "翻滚 \(n) 次") }
+    static func diaryClaps(_ n: Int) -> String { pick("heard \(n) claps", "听见 \(n) 次拍手") }
+    static func diaryWhistles(_ n: Int) -> String { pick("heard \(n) whistles", "听见 \(n) 次口哨") }
+    static func diaryPicks(_ n: Int) -> String { pick("picked up \(n) things", "捡起 \(n) 次东西") }
+    static func diarySits(_ n: Int) -> String { pick("sat down \(n)×", "坐下 \(n) 次") }
+    static var diaryArchive: String { pick("Earlier days", "往日") }
+    static func diaryArchiveLine(_ day: String, _ line: String) -> String {
+        "\(day) · \(line)"
+    }
+    static var danceUntitled: String { pick("Untitled dance", "未命名舞蹈") }
+    static var danceShelf: String { pick("Kept dances", "舞架") }
+    static var danceNameHint: String { pick("Name this dance", "给这支舞起个名") }
+    static var danceKeep: String { pick("Keep", "收进舞架") }
+    static var danceLoad: String { pick("Load", "载入") }
+    static var danceDelete: String { pick("Delete", "删除") }
+    static var danceShelfEmpty: String { pick("No kept dances yet", "舞架还是空的") }
+    static var danceShare: String { pick("Share", "分享") }
+    static var danceImport: String { pick("Paste a dance", "粘贴一支舞") }
+    static var danceImported: String { pick("Dance kept", "已收进舞架") }
+    static var danceImportFailed: String { pick("That text is not a dance", "这段文字不是一支舞") }
+    // The vet book's earned traits: a real lifetime counter earns its word.
+    static var traitExplorer: String { pick("explorer", "探险家") }
+    static var traitPerformer: String { pick("performer", "小演员") }
+    static var traitGatherer: String { pick("gatherer", "收藏家") }
+    static var traitCuddler: String { pick("cuddler", "撒娇鬼") }
+    static var traitBonded: String { pick("bonded", "黏人精") }
+    static var traitNone: String { pick("still finding its ways", "还在慢慢变成自己") }
+    static func badgeEarnedOn(_ date: String) -> String {
+        pick("earned \(date)", "\(date) 获得")
+    }
+    static func echoBest(_ n: Int) -> String {
+        pick("Echo best: \(n) sounds", "回声最佳：\(n) 声")
+    }
+    static func rpsBest(_ n: Int) -> String {
+        pick("Rock-paper-scissors best: \(n) wins", "猜拳最佳：\(n) 胜")
+    }
+    static var routeShelf: String { pick("Remembered walks", "走过的路") }
+    static var routeWalkAgain: String { pick("Walk it again", "再走一次") }
     static var growthBook: String { pick("Growth book", "成长手册") }
     static var growthWeek: String { pick("Last 7 days", "最近 7 天") }
     static var growthEmpty: String { pick("No records yet - pet, feed or walk to start", "还没有记录——摸摸、喂喂或走一走就开始") }
@@ -920,6 +1070,15 @@ enum Copy {
     static var chatSend: String { pick("Send", "发送") }
     static var chatThinking: String { pick("Thinking…", "思考中…") }
     static var chatNoModel: String { pick("Set up a model first", "先配置模型") }
+    static var chatClear: String { pick("Clear chat", "清空对话") }
+    static var chatGuard: String {
+        pick("The answer did not match the facts, so the duck stayed quiet",
+             "回答和事实对不上，鸭子没有说出口")
+    }
+    static var diaryGuard: String {
+        pick("The paragraph did not match today's facts, so it was not kept",
+             "这段文字和今天的事实对不上，没有留下")
+    }
     static var chatLocalVoice: String { pick("The reply is spoken on this phone only", "回复只在手机朗读") }
     static var showMore: String { pick("More", "更多") }
     static var showLess: String { pick("Less", "收起") }

@@ -8,7 +8,9 @@ final class QuestNoteTests: XCTestCase {
     private func card(
         _ id: String, _ title: String, _ progress: Double = 0, _ done: Bool = false
     ) -> DuckController.QuestCard {
-        DuckController.QuestCard(id: id, title: title, progress: progress, done: done)
+        DuckController.QuestCard(
+            id: id, title: title, progress: progress, target: 1, done: done
+        )
     }
 
     func testEachGameNamesItsOwnQuest() {

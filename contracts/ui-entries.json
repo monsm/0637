@@ -911,7 +911,7 @@
       "id": "tilt-look",
       "zh": "倾斜看",
       "conform_b4": "extension",
-      "note": "iOS 独有（手机 IMU 当头部），Android 不提供是硬件/行为差异不是设计债（COMPANION.md §1 明文）",
+      "note": "rotation vector: tilting the phone steers the head, the same behaviour as iOS",
       "ios": {
         "implemented": true,
         "anchor": [
@@ -920,8 +920,11 @@
         ]
       },
       "android": {
-        "implemented": false,
-        "note": "平台事实：Android 无此能力，文档已声明"
+        "implemented": true,
+        "anchor": [
+          "android/app/src/main/java/ai/duck/microduck/MorePages.kt",
+          "duck-panel-tilt"
+        ]
       }
     },
     {

@@ -328,6 +328,7 @@ struct CollectionSheet: View {
     /// Kept for the practice tap: the skill ring's own trigger.
     @ObservedObject var controller: DuckController
     @StateObject private var store = CollectionStore()
+    @State private var badgeDates: [String: String] = [:]
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -446,16 +447,23 @@ struct CollectionSheet: View {
     /// the core's; a locked badge is dimmed and shows exactly how far away
     /// its threshold still is.
     private func badgeSection(_ book: CollectionBook) -> some View {
-        VStack(alignment: .leading, spacing: DuckSpace.xxs) {
+        let badges = CollectionBadges.evaluate(book: book)
+        return VStack(alignment: .leading, spacing: DuckSpace.xxs) {
             Text(Copy.badgeSection)
                 .font(.duckCaption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.bottom, DuckSpace.xs)
-            ForEach(CollectionBadges.evaluate(book: book)) { badge in
+            ForEach(badges) { badge in
                 badgeRow(badge)
             }
         }
         .accessibilityIdentifier("collection-section-badges")
+        .onAppear {
+            // The earned day is written the first time this phone sees the
+            // badge unlocked; an older badge stays undated, never invented.
+            CollectionBadgeDates.record(badges.filter(\.unlocked).map(\.id))
+            badgeDates = CollectionBadgeDates.load()
+        }
     }
 
     @ViewBuilder private func badgeRow(_ badge: CollectionBadge) -> some View {
@@ -468,6 +476,12 @@ struct CollectionSheet: View {
                 Text(badge.conditionText)
                     .font(.duckCaption)
                     .foregroundStyle(.tertiary)
+                if badge.unlocked, let date = badgeDates[badge.id] {
+                    Text(Copy.badgeEarnedOn(date))
+                        .font(.duckMicro)
+                        .foregroundStyle(Color.duckData.opacity(0.8))
+                        .accessibilityIdentifier("collection-badge-date-\(badge.id)")
+                }
                 Text(badge.progressText)
                     .font(.duckCaption)
                     .foregroundStyle(.secondary)
@@ -495,6 +509,12 @@ struct CollectionSheet: View {
                     Text(badge.conditionText)
                         .font(.duckCaption)
                         .foregroundStyle(.tertiary)
+                    if badge.unlocked, let date = badgeDates[badge.id] {
+                        Text(Copy.badgeEarnedOn(date))
+                            .font(.duckMicro)
+                            .foregroundStyle(Color.duckData.opacity(0.8))
+                            .accessibilityIdentifier("collection-badge-date-\(badge.id)")
+                    }
                 }
                 Spacer(minLength: DuckSpace.sm)
                 Text(badge.progressText)

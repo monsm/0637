@@ -160,6 +160,17 @@ fun fetchVetbookCard(): VetbookCardModel? = try {
  * same order the iOS grid runs. Pure, so the JVM tests pin which tiles
  * exist and which words they carry.
  */
+/** The earned traits: a real lifetime counter earns its word. A duck with
+ *  no counter over its threshold is still becoming itself, never a blank. */
+internal fun earnedTraits(model: VetbookCardModel): List<String> = buildList {
+    if ((model.metres ?: 0.0) >= 20.0) add(Copy.traitExplorer)
+    if ((model.rolls ?: 0) >= 10) add(Copy.traitPerformer)
+    if ((model.pickups ?: 0) >= 10) add(Copy.traitGatherer)
+    if ((model.pets ?: 0) >= 20) add(Copy.traitCuddler)
+    if ((model.bond ?: 0) >= 80) add(Copy.traitBonded)
+    if (isEmpty()) add(Copy.traitNone)
+}.distinct()
+
 internal fun vetbookTiles(model: VetbookCardModel): List<Pair<String, String>> = buildList {
     val metres = model.metres
     if (metres != null) add("${"%.1f".format(metres)} m" to Copy.walked)
@@ -301,6 +312,7 @@ private fun careTileWidth(designWidth: Float): Float = (designWidth - 60f) / 3f
 internal fun VetbookCardDialog(onClose: () -> Unit) {
     val context = LocalContext.current
     var card by remember { mutableStateOf<Bitmap?>(null) }
+    var traits by remember { mutableStateOf<List<String>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
@@ -311,6 +323,7 @@ internal fun VetbookCardDialog(onClose: () -> Unit) {
             return@LaunchedEffect
         }
         card = drawVetbookCard(model, Copy.vetbookCardPowered, Copy.vetbookCardNone)
+        traits = earnedTraits(model)
     }
     Dialog(onDismissRequest = onClose) {
         Column(
@@ -345,6 +358,14 @@ internal fun VetbookCardDialog(onClose: () -> Unit) {
                             .testTag("vetbook-preview"),
                         contentScale = ContentScale.Fit,
                     )
+                    if (traits.isNotEmpty()) {
+                        Text(
+                            traits.joinToString(" · "),
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = DuckTheme.Type.Caption,
+                            modifier = Modifier.testTag("vetbook-traits"),
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
                         androidx.compose.material3.Button(
                             onClick = {

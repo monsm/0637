@@ -75,6 +75,12 @@ struct RPSGame: View {
                     .accessibilityIdentifier("rps-\(move.rawValue)")
                 }
             }
+            if let best = GameBook.best("rps") {
+                Text(Copy.rpsBest(best))
+                    .font(.duckMicro)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .accessibilityIdentifier("rps-best")
+            }
             if !duckWord.isEmpty {
                 Text(duckWord)
                     .font(.duckCaption)
@@ -106,6 +112,7 @@ struct RPSGame: View {
             youScore += 1
             DuckHaptics.success()
             controller.trigger("laugh")
+            GameBook.recordBest("rps", youScore)
         } else {
             outcome = Copy.rpsResult("lose")
             duckScore += 1

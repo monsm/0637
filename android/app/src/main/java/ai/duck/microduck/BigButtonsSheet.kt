@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,6 +47,7 @@ fun BigButtonsSheet(
     onQuack: () -> Unit,
     onSit: () -> Unit,
     onClose: () -> Unit,
+    care: CareUi? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -74,6 +76,15 @@ fun BigButtonsSheet(
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = DuckTheme.Type.Label,
             )
+            if (care != null) {
+                Text(
+                    Copy.careLine(care.hunger, care.mood, care.bond, care.asleep),
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = DuckTheme.Type.Label,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.testTag("big-care"),
+                )
+            }
             bigButton(0, Icons.pet) { onPet() }
             bigButton(1, Icons.feed) { onFeed() }
             bigButton(2, Icons.quack) { onQuack() }

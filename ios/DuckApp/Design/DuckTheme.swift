@@ -22,6 +22,20 @@ extension Color {
     /// accent.action #FF8A3D — the ONE action accent (beak-orange, one up
     /// from the 3D material's #FF671F). Selection, checks, primary buttons.
     static let duckAction = Color(red: 1.0, green: 0.541, blue: 0.239)
+    /// The duck's own lamp: the seven official colours (core `leds::COLORS`).
+    /// One token table, so the stage dot, the palette and the sheet agree.
+    static func duckLed(_ name: String) -> Color {
+        switch name {
+        case "red": return Color(red: 0.918, green: 0.263, blue: 0.208)
+        case "green": return Color(red: 0.204, green: 0.780, blue: 0.349)
+        case "blue": return Color(red: 0.184, green: 0.482, blue: 1.0)
+        case "yellow": return Color(red: 0.961, green: 0.773, blue: 0.259)
+        case "cyan": return Color(red: 0.196, green: 0.831, blue: 0.831)
+        case "magenta": return Color(red: 0.831, green: 0.357, blue: 0.831)
+        case "white": return Color(red: 0.965, green: 0.945, blue: 0.910)
+        default: return .clear
+        }
+    }
     /// accent.data #7FB2D9 — numbers, gauges, the instrument's cool voice.
     static let duckData = Color(red: 0.498, green: 0.698, blue: 0.851)
     /// accent.info #B08FD9 — the time machine and playback.

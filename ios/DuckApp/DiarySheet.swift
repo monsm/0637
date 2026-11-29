@@ -79,6 +79,18 @@ struct DiarySheet: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    if !controller.diaryArchiveLines.isEmpty {
+                        Text(Copy.diaryArchive)
+                            .font(.duckCaption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(Array(controller.diaryArchiveLines.enumerated()), id: \.offset) { index, line in
+                            Text(line)
+                                .font(.duckCaption)
+                                .foregroundStyle(Color.duckTextPrimary.opacity(0.7))
+                                .accessibilityIdentifier("diary-archive-\(index)")
+                        }
+                    }
+
                     Text(Copy.speakNote)
                         .font(.duckCaption)
                         .foregroundStyle(.secondary)
