@@ -3027,7 +3027,7 @@ except Exception:
     raise SystemExit(1)
 has_book = '成长手册' in seen and '成就墙' in seen
 has_state = ('还没有记录' in seen) or ('连续' in seen)
-has_achievement = '第一次翻滚' in seen
+has_achievement = '第一次把戏' in seen
 raise SystemExit(0 if has_book and has_state and has_achievement else 1)
 PY
   then

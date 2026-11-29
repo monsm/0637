@@ -842,7 +842,7 @@ final class DuckUITests: XCTestCase {
         let fast = scrollTo("fast-toggle")
         XCTAssertTrue(fast.exists && fast.isHittable, "fast-forward toggle is missing")
         fast.tap()
-        XCTAssertEqual(anyElement("fast-status").label, "Fast-forward on", "fast-forward status")
+        XCTAssertEqual(anyElement("fast-status").label, "60× running", "fast-forward status")
         fast.tap()
 
         let find = scrollTo("find-head")

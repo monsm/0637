@@ -1,14 +1,14 @@
 Performing Streamed Install
 Success
 Starting: Intent { cmp=ai.duck.microduck/.MainActivity (has extras) }
-app alive with pid 2223
+app alive with pid 2279
 8765
-{"bringup":2,"care":{"asleep":false,"bond":0.09982754629629517,"budget_s":null,"heart_bpm":77.7,"hunger":0.1555185185185133,"idle_s":14.9,"last_touch":0,"mood":0.36021093598227916,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":14.8}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":null,"gravity":[0.01426368601271026,0.0016420058783471062,-0.9998969202262954],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.14648412864439103,-0.13347074520420477,-0.06138764912460485,-0.0030734410807253454],"takeover":1.0},"label":"walk","last_emotion_sound":"emotion:angry","last_heard":null,"last_ride_segment":null,"last_sound":"emotion:angry","leds":{"bars":2,"battery_percent":47.15844246350438,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":0,"day_started":{"claps":0,"day":"2026-11-29","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.06,"rolls":0,"sit_downs":0,"whistles":0},"days":[],"emotions":{"angry":1},"events":["fell","emotion:angry","idle_ritual"],"falls":1,"fed":0,"ground_picks":0,"held_s":0.0,"metres":0.3304579010202785,"pets":0,"pickups":0,"power_offs":0,"powered_s":14.899999999999771,"sit_downs":0,"sitting_s":0.0,"skills":{},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":12.899999999999814,"torqued_s":14.899999999999771,"unlocks":{"emotion:angry":"2026-11-29"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":0.0,"whistles":0},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":null,"pad":{"on":false,"port":4210},"path":{"active":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":null,"peers":{"peers":[]},"performance":{"fps":11.534961587107206,"ticks_per_second":49.02358674520563},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":1,"anchor_xy":[0.029159471304285412,-0.042225109852683476],"position":[0.0054981734675358905,-0.015255007661993572,0.11605924290380391],"yaw":0.7731922391866932},"powered_off":false,"proprioception":{"battery_percent":46.824417789921256,"currents_ma":[26.564198732283756,80.22050078039378,57.91765439888504,196.568147970039,31.72812156330971,67.38494254091083,186.83672058217226,30.79400717519346,44.527931147959166,0.0,16.955673461744052,68.50435256322888,89.52853222756151,286.950656552671,74.68902995478702],"has_mouth":false,"imu":{"gravity":[0.013435075429012375,0.002693270207349661,-0.9999061181150013],"gyro":[0.03379969152059879,0.030648060499580135,0.057461513426875964],"quat":[0.926172665384024,-0.0037801574845290962,0.005714136145779493,0.37703746889792583]},"imu_ready":true,"mouth":0.2726531597732502,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.004260390996932983,"picked_up":false,"positions":[0.03222667969799579,-0.07757026486753782,-0.45711848421945717,0.04965984992327645,0.4937739525214878,0.10837247962015108,0.2595213718915021,-0.1070530056356142,-0.012436138410998856,0.0,-0.00713418603122388,0.0816290066622352,0.4459373403057037,-0.03753965320387713,-0.4714262870366296],"targets":[0.015348816643803897,-0.14669023226853062,-0.40249182889025914,-0.09936364574850727,0.5375059771074375,0.16922480924064615,0.11173481466477334,-0.09760931598177586,-0.06092369224480641,0.07928787479061154,0.019519231614037375,0.14747171410778606,0.3631554414574468,0.17574698151329987,-0.5444546610454138],"velocities":[0.037009748308155524,-0.0002137516972781439,-0.00013203491069953543,0.0002371704274145664,-0.0002758310523528542,0.000048391083736863605,-0.07459574338845597,0.07833609750775566,-0.009443937294004062,0.0,0.004639503241773574,0.0012453995848324447,-0.01694624030074862,0.02832244232878403,-0.0050554398288231925],"volts":7.34919068463874},"quests":{"best_streak":0,"completed_today":0,"day":"2026-11-29","last_completed_day":"","quests":[{"done":false,"id":"feed","progress":0.0,"target":1.0,"title_en":"Give one treat","title_zh":"喂一次零食"},{"done":false,"id":"clap","progress":0.0,"target":2.0,"title_en":"Clap twice","title_zh":"拍手两次"},{"done":false,"id":"whistle","progress":0.0,"target":1.0,"title_en":"Whistle once","title_zh":"吹一次口哨"}],"streak":0},"rule_event":null,"sound_event":null,"speed":1.0,"tick":745,"trunk":[0.03652954255576395,-0.020743976081858063,0.11554198698349274]}
+{"bringup":2,"care":{"asleep":false,"bond":0.09983703703703597,"budget_s":null,"heart_bpm":77.7,"hunger":0.1552148148148099,"idle_s":14.08,"last_touch":0,"mood":0.3596972298921556,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":14.0}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":null,"gravity":[0.007657434370816056,0.001345622075712196,-0.9999697760432991],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.0010671230349140193,0.13869685012353503,-0.27936458683860105,0.0321707974721888],"takeover":1.0},"label":"walk","last_emotion_sound":"emotion:angry","last_heard":null,"last_ride_segment":null,"last_sound":"emotion:angry","leds":{"bars":2,"battery_percent":47.182971592604716,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":0,"day_started":{"claps":0,"day":"2026-11-29","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.08,"rolls":0,"sit_downs":0,"whistles":0},"days":[],"emotions":{"angry":1},"events":["fell","emotion:angry","idle_ritual"],"falls":1,"fed":0,"ground_picks":0,"held_s":0.0,"metres":0.3319556903381038,"pets":0,"pickups":0,"power_offs":0,"powered_s":14.079999999999789,"sit_downs":0,"sitting_s":0.0,"skills":{},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":12.079999999999831,"torqued_s":14.079999999999789,"unlocks":{"emotion:angry":"2026-11-29"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":0.0,"whistles":0},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":null,"pad":{"on":false,"port":4210},"path":{"active":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":null,"peers":{"peers":[]},"performance":{"fps":6.928221182883251,"ticks_per_second":53.44627769652794},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":1,"anchor_xy":[0.02909790388750683,-0.04213861940453668],"position":[0.005129950672984586,-0.01566758001878424,0.11609103786960229],"yaw":0.7725023548542149},"powered_off":false,"proprioception":{"battery_percent":46.88828701857685,"currents_ma":[16.017305595989313,84.56542712853377,45.35732310229766,221.62020176501798,46.29257498522225,179.5010222406263,118.58746019950806,33.9983003523797,17.22155253800286,0.0,2.198462168931441,92.84000343868755,97.6522085855101,307.68290816669594,115.40327764199337],"has_mouth":false,"imu":{"gravity":[0.007588136556831269,0.001516897312054752,-0.9999700591548426],"gyro":[-0.013846825721145711,-0.005710848406390344,-0.009756831446994834],"quat":[0.9263197983797159,-0.0021318927885575277,0.0032288474285351587,0.3767182776388527]},"imu_ready":true,"mouth":0.360242786323153,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.0032998621463775635,"picked_up":false,"positions":[0.03196702987667894,-0.07781860737926849,-0.45752751714395,0.04841251769645952,0.4975795324353391,0.10578595462863952,0.4504807056658104,-0.27174278777043814,-0.011247449815675135,0.0,-0.008200305411579019,0.08177934616453218,0.4460932677666867,-0.03828278584781921,-0.47821991002331055],"targets":[0.04176815129797594,-0.15184225399230958,-0.40977553207395084,-0.11572465914742332,0.5445876966771218,0.24237027531058414,0.35254419809468773,-0.310896765871691,-0.01797766699589695,0.1327933328766931,0.008311427167257471,0.16029673807624495,0.36484353838612454,0.18308114517929847,-0.5709313115060236],"velocities":[-0.001477945801065437,0.0007687056197476726,0.001621680926151964,-0.0011284890617073921,0.0010476699908880927,0.00031789660592533824,0.00036891566666094237,-0.0004089366638403963,0.00007299012421864464,0.0,-0.00014304006646163127,-0.000936088449581978,0.005261725941635164,0.00048810327073740964,0.007910426566128462],"volts":7.350212592297229},"quests":{"best_streak":0,"completed_today":0,"day":"2026-11-29","last_completed_day":"","quests":[{"done":false,"id":"feed","progress":0.0,"target":1.0,"title_en":"Give one treat","title_zh":"喂一次零食"},{"done":false,"id":"clap","progress":0.0,"target":2.0,"title_en":"Clap twice","title_zh":"拍手两次"},{"done":false,"id":"whistle","progress":0.0,"target":1.0,"title_en":"Whistle once","title_zh":"吹一次口哨"}],"streak":0},"rule_event":null,"sound_event":null,"speed":1.0,"tick":704,"trunk":[0.036258822535310244,-0.021363431553994266,0.11562093186517387]}
 emotions staged: 13
-performance: 49.95477748853773 ticks/s
-idle: takeover=1.0 head=0.5029531220924132
-care doze state: {"care":{"asleep":true,"bond":0.3987499999999993,"budget_s":null,"heart_bpm":46.0,"hunger":0.9400000000000013,"idle_s":17.240000000000002,"last_touch":464,"mood":-0.32859242611640205,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":26.5}},"care_time_scale":200.0}
-care: hunger 0.1589407407407323 -> 0.00038518518518518546, bond 0.129707175925924 -> 0.14970115740740544, doze and wake ok
+performance: 50.803812897084036 ticks/s
+idle: takeover=0.9333333333333321 head=0.549577934122178
+care doze state: {"care":{"asleep":true,"bond":0.39861111111111036,"budget_s":null,"heart_bpm":46.0,"hunger":0.9444444444444459,"idle_s":20.66,"last_touch":435,"mood":-0.3644142538579276,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":29.3}},"care_time_scale":200.0}
+care: hunger 0.15996296296295356 -> 0.00038518518518518546, bond 0.1296745370370349 -> 0.1496692129629608, doze and wake ok
 --- night ---
 night: on -> asleep and quiet, pet -> woken_by_touch, off ok
 parent: 1 min -> bed at 200x, pet wakes, 0 -> unlimited
@@ -29,17 +29,17 @@ daily quests: progress stays honest after an action
 daily quests: a February streak survives March 1st (streak=3)
 daily quests: the shell's saved board restores with its progress (pet=0.5)
 fingerprint: "fingerprint":"69b4e43b681bead51f5736ff810c269316d5cb19903db6db3794b88c36bfe5c1"
-{"bringup":2,"care":{"asleep":false,"bond":0.21983958333333228,"budget_s":null,"heart_bpm":78.1,"hunger":0.1551333333333285,"idle_s":0.42,"last_touch":243,"mood":0.46994569842793493,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":12.5}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":{"from":"peerci01","from_name":"Sunny","kind":"emotion","ok":false,"tick":1973,"value":"laugh"},"gravity":[0.03229256743929013,-0.04357747958446709,-0.9985280133082112],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.0,0.0,0.0,0.0],"takeover":0.0},"label":"walk","last_emotion_sound":null,"last_heard":{"text":"站起来","tick":864},"last_ride_segment":null,"last_sound":"alarm","leds":{"bars":2,"battery_percent":46.67731382359459,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":3,"day_started":{"claps":3,"day":"2026-11-29","falls":3,"fed":1,"ground_picks":1,"metres":1.6496128077578835,"pets":5,"pickups":0,"powered_s":43.400000000001185,"rolls":2,"sit_downs":0,"whistles":1},"days":[{"claps":3,"day":"2026-11-29","falls":3,"fed":1,"ground_picks":1,"metres":1.6,"pets":5,"pickups":0,"powered_s":42.7,"rolls":2,"sit_downs":0,"whistles":1},{"claps":0,"day":"2026-03-01","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.6,"rolls":0,"sit_downs":0,"whistles":0}],"emotions":{"angry":1,"curious":1,"laugh":1,"sad":1},"events":["fell","emotion:angry","idle_ritual","emotion:curious","skill:roulade","fell","feed","ground_pick","pet","pet","pet","woken_by_touch","pet","clap","emotion:laugh","whistle","emotion:sad","sad","clap","skill:roulade","clap","fell","gift:emotion:laugh","chorus","pet","chorus","fell","fell"],"falls":5,"fed":1,"ground_picks":1,"held_s":0.0,"metres":2.8199660429354645,"pets":5,"pickups":0,"power_offs":0,"powered_s":55.86000000000313,"sit_downs":0,"sitting_s":0.0,"skills":{"roulade":2},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":47.08000000000176,"torqued_s":55.86000000000313,"unlocks":{"emotion:angry":"2026-11-29","emotion:curious":"2026-11-29","emotion:laugh":"2026-11-29","emotion:sad":"2026-11-29","skill:roulade":"2026-11-29"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":2.780000000000002,"whistles":1},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":"no such sound: bark","pad":{"on":false,"port":4210},"path":{"active":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":{"from":"peerci01","kind":"greeted","name":"Sunny","tick":1948},"peers":{"id":"26b66e42","name":"CI Android","pair_code_set":true,"peers":[],"port":8766},"performance":{"fps":10.850338546147672,"ticks_per_second":50.30611507759375},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":1,"anchor_xy":[0.34950519089174525,0.17785954936728138],"position":[0.31937315188965076,0.21237375677697076,0.1182837796727578],"yaw":0.6461552119438472},"powered_off":false,"proprioception":{"battery_percent":44.395367951901086,"currents_ma":[80.91492762085424,192.59903138571045,273.25859056438935,174.14587194985958,4.463074034038585,60.840973795227,243.79512567148365,134.5368229519446,37.45113615113571,0.0,79.0285446291251,214.11825572672254,272.2381303406244,743.4124287392851,259.3151473523476],"has_mouth":false,"imu":{"gravity":[0.028147233424897125,-0.05144365965286225,-0.9982791609224573],"gyro":[-0.28511530964738097,0.2844591617755091,0.19100559560875408],"quat":[0.9479697351807637,0.01993924788934904,0.02151385442868346,0.31700624858595683]},"imu_ready":true,"mouth":0.0,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.03390201926231384,"picked_up":false,"positions":[-0.07833234610460854,-0.07304179717698217,-0.26377754410637944,0.3068755146244141,0.4323147145021063,0.14444625471586225,0.38289805017106693,-0.1037412016923358,-0.06389047081567223,0.0,0.05883730498931946,0.04655834196548557,0.3801202391638126,0.044602812888086416,-0.32056554968246936],"targets":[0.023387585985752503,0.06393973135371996,-0.7050066606994211,0.2712465265468166,0.5687760218554669,0.1918169055009546,0.17840362631552986,0.09418797487447511,0.01877041457608338,-0.08726646259971647,0.14616414410377157,-0.2396075638980287,0.08940265494335678,0.7190529930871271,-0.3731316614211211],"velocities":[0.06907871879769724,0.048719784906277416,-2.530085319540097,3.2015836815261576,2.1398441405998296,-0.07021228164970092,-0.11951482569188915,0.5545968771544969,-0.2463247315802368,0.0,0.23662610243314502,-0.794026954126003,-0.6051133110260206,1.2633128573689385,2.2583850147400977],"volts":7.310325887230417},"quests":{"best_streak":1,"completed_today":0,"day":"2026-11-29","last_completed_day":"2026-11-28","quests":[{"done":false,"id":"pet","progress":0.5,"target":3.0,"title_en":"Pet the duck 3 times","title_zh":"摸摸鸭子 3 次"},{"done":false,"id":"roll","progress":0.0,"target":2.0,"title_en":"Roll over twice","title_zh":"翻两个滚"},{"done":false,"id":"walk","progress":0.583621841356019,"target":2.0,"title_en":"Walk 2 m together","title_zh":"一起走 2 米"}],"streak":1},"rule_event":{"action":"light","tick":1916,"trigger":"clap","value":"blue"},"sound_event":{"kind":"clap","tick":1916},"speed":1.0,"tick":264,"trunk":[0.35275661205317665,0.21316290613281366,0.11692753782720176]}walk counted: 2.808788523242687 m
-android-screen.png: 320x640 lit=69.1685% colours=64
+{"bringup":2,"care":{"asleep":false,"bond":0.21982962962962851,"budget_s":null,"heart_bpm":78.1,"hunger":0.1554518518518467,"idle_s":0.44,"last_touch":254,"mood":0.4700137344241536,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":13.1}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":{"from":"peerci01","from_name":"Sunny","kind":"emotion","ok":false,"tick":2147,"value":"laugh"},"gravity":[0.022516905621884478,0.05587284085496371,-0.9981839583042834],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.0,0.0,0.0,0.0],"takeover":0.0},"label":"walk","last_emotion_sound":null,"last_heard":{"text":"站起来","tick":835},"last_ride_segment":null,"last_sound":"alarm","leds":{"bars":2,"battery_percent":46.455602952269814,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":3,"day_started":{"claps":3,"day":"2026-11-29","falls":3,"fed":1,"ground_picks":1,"metres":1.7005144789232793,"pets":5,"pickups":0,"powered_s":47.20000000000178,"rolls":2,"sit_downs":0,"whistles":1},"days":[{"claps":3,"day":"2026-11-29","falls":3,"fed":1,"ground_picks":1,"metres":1.7,"pets":5,"pickups":0,"powered_s":46.5,"rolls":2,"sit_downs":0,"whistles":1},{"claps":0,"day":"2026-03-01","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.7,"rolls":0,"sit_downs":0,"whistles":0}],"emotions":{"angry":1,"curious":1,"excited":1,"laugh":2,"sad":1},"events":["fell","emotion:angry","idle_ritual","emotion:curious","skill:roulade","fell","emotion:excited","feed","ground_pick","pet","pet","pet","woken_by_touch","pet","clap","emotion:laugh","whistle","emotion:sad","sad","clap","skill:roulade","clap","fell","gift:emotion:laugh","chorus","pet","emotion:laugh","chorus","fell","fell"],"falls":5,"fed":1,"ground_picks":1,"held_s":0.0,"metres":2.893707246516281,"pets":5,"pickups":0,"power_offs":0,"powered_s":60.34000000000383,"sit_downs":0,"sitting_s":0.0,"skills":{"roulade":2},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":51.520000000002454,"torqued_s":60.34000000000383,"unlocks":{"emotion:angry":"2026-11-29","emotion:curious":"2026-11-29","emotion:excited":"2026-11-29","emotion:laugh":"2026-11-29","emotion:sad":"2026-11-29","skill:roulade":"2026-11-29"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":2.820000000000002,"whistles":1},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":"no such sound: bark","pad":{"on":false,"port":4210},"path":{"active":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":{"from":"peerci01","kind":"greeted","name":"Sunny","tick":2119},"peers":{"id":"26fba8ac","name":"CI Android","pair_code_set":true,"peers":[],"port":8766},"performance":{"fps":7.641613478314533,"ticks_per_second":48.71528592425515},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":0,"anchor_xy":[0.2869961779354016,0.2663981209454385],"position":[0.30852220394832053,0.22910794549709843,0.1167514652044901],"yaw":0.551276780824243},"powered_off":false,"proprioception":{"battery_percent":43.817925514417,"currents_ma":[17.180938091369363,19.693516791461974,384.3483751268701,555.6581597324528,230.85593364449147,74.21416893591379,141.73943349519513,150.84108585128448,21.902475180311214,0.0,88.88296875626041,84.00589781605709,41.77794029612377,479.27053096004505,168.79317329084165],"has_mouth":false,"imu":{"gravity":[0.023130474984426587,0.04236258449937145,-0.9988345171055741],"gyro":[-0.8424367936029454,-0.09783922110340139,-1.2384773510643896],"quat":[0.9619044991062776,-0.02353751681898837,0.005359734061316086,0.272317816442273]},"imu_ready":true,"mouth":0.0,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.03442138433456421,"picked_up":false,"positions":[-0.058133455471332834,-0.08489257794864385,-0.47766403598700946,0.10777425548673825,0.5160302483550794,0.12870958350957484,0.3807590383673189,0.049640423241678736,-0.027364832416571956,0.0,0.06038584699300424,0.02536256427719854,0.20741751082727578,-0.00048533600482639737,-0.27280820296302416],"targets":[-0.0927694518528673,-0.04934951278053963,-0.1468890436979046,-0.5228667118275669,0.2779538787680162,0.22316691176641917,0.3293953190916491,-0.06749847313462218,-0.016856107495209494,-0.08726646259971647,0.01423148536116519,0.10294028994899135,0.15927165811580837,-0.6494327592691443,-0.4763793905904068],"velocities":[0.12557428138406926,0.6303554049035831,0.555456510475161,-3.8754513846630467,-0.09460734720332173,0.06016626520005858,0.001085709355389561,1.536351213843583,0.6597591908793998,0.0,0.11710556632488947,1.8194903808441154,-1.8876101533150593,-2.637998116888847,-1.1014468204984151],"volts":7.3010868082306715},"quests":{"best_streak":1,"completed_today":0,"day":"2026-11-29","last_completed_day":"2026-11-28","quests":[{"done":false,"id":"pet","progress":0.5,"target":3.0,"title_en":"Pet the duck 3 times","title_zh":"摸摸鸭子 3 次"},{"done":false,"id":"roll","progress":0.0,"target":2.0,"title_en":"Roll over twice","title_zh":"翻两个滚"},{"done":false,"id":"walk","progress":0.5945578926149071,"target":2.0,"title_en":"Walk 2 m together","title_zh":"一起走 2 米"}],"streak":1},"rule_event":{"action":"light","tick":2074,"trigger":"clap","value":"blue"},"sound_event":{"kind":"clap","tick":2074},"speed":1.0,"tick":276,"trunk":[0.33565243557985003,0.22591631920607524,0.11717512082282674]}walk counted: 2.876426983064543 m
+android-screen.png: 320x640 lit=68.7676% colours=64
 frame has content
-android-screen.png: region (0.3, 0.3, 0.7, 0.7) lit=75.3601% colours=64
-android-screen.png: colour (255,140,50) +/-110 -> 2912 px (want >= 150)
-android-screen.png: bright neutral shell (>= 120) -> 8029 px (want >= 600)
-android-screen.png: 320x640 lit=69.1685% colours=64
+android-screen.png: region (0.3, 0.3, 0.7, 0.7) lit=73.7762% colours=64
+android-screen.png: colour (255,140,50) +/-110 -> 2937 px (want >= 150)
+android-screen.png: bright neutral shell (>= 120) -> 8209 px (want >= 600)
+android-screen.png: 320x640 lit=68.7676% colours=64
 frame has content
-android-screen-2.png: 320x640 lit=68.8853% colours=64
+android-screen-2.png: 320x640 lit=68.7676% colours=64
 frame has content
-android-screen.png vs android-screen-2.png: 7553/204800 pixels differ (3.6880%)
+android-screen.png vs android-screen-2.png: 2076/204800 pixels differ (1.0137%)
 the frames differ - the scene is live
 --- companion survives a restart ---
 care before restart: 0.42297777777777495 0.32990694444444385 False
@@ -55,7 +55,7 @@ props: a ball tap really started a kick (life.skills.kick_left 0 -> 1)
 props: the kick carries the duck's own peck voice (last_sound)
 props: a hoop tap really started a roll (life.skills.roulade 2 -> 3)
 mirror: two taps made two different real emotions (curious, then laugh)
-self-play: the idle duck played with a prop and strolled on its own (metres 4.298613272759973 -> 4.6037041385874575)
+self-play: the idle duck played with a prop and strolled on its own (metres 4.353234365294771 -> 5.718421735819085)
 show: a long idle put on a three-beat show in order (roulade -> curious -> kick_left)
 dance: a real block pick recorded as a step and playback replayed it
 games: a happiness crossing made the duck roll once and nod
@@ -72,55 +72,50 @@ games: the sound-simon card names today's quest (拍手两次)
 games: sound Simon heard the synthetic clap and said so
 games: reverse command made the duck sad (against laugh) and laugh (against sad)
 games: posture mirror performed sit, stand, ground_pick and roulade
-games: red light stopped the duck; green walked 0.85 m
+games: red light stopped the duck; green walked 0.86 m
 games: fast-forward set the real care clock to 60x and back to 1x
 games: find-it delivered curious, a real pet and a real kick
 games: little ledger showed today's real facts and the duck nodded
-games: whisper game queued chirp and the guess earned a real yes
+games: whisper game queued coo and the guess earned a real yes
 blocks: the five floor props are one-tap actions in the editor
 Chinese portrait screenshot: 320x640
 landscape screenshot: 640x320
 drawer: four groups, all rows, Chinese
 component state: the toggle row's selected trait flips with a real tap
 drawer screenshot: 320x640
-::error::the daily page has no honest growth book
-0/1
-0/100
-1/2
-1/3
-1/7
-2/30
-2026-11-29 解锁
-2026-11-29: 1.6m · 42s · 2 rolls | 2026-03-01: 0.0m · 0s · 0 rolls
-3
-9/100
-Drag handle
-×
-✓
-一
-一口气散步走满 30 米
-一次散步 30 米
-一百次听见抚摸
-三
-二
-五
-今日小挑战
-做 2 个动作
-做 2 个表情
-六
-关闭
-听见抚摸
-和邻居互送一次礼物
-喂它吃一顿饭
-四
-在凌晨 0–5 点陪陪它
-完成
-成就墙
-成长手册
-拍手两次
-摸它加起来满 100 次
-散步加起来走满 100 米
-日
-最近 7 天
-最长 1 天
-来访连续 1 天
+diary speak: honest note on screen, sheet alive after the tap
+skill verdict is human: no underscores
+--- layers: back key, one sheet, lone duck ---
+lone duck: ensemble and chorus affordances stay on the sheet
+back from a sheet returns to the first screen
+ring is open; pressing back next
+back closed the ring and the app survived
+::error::the duck sheet has no postcards chip (handover check)
+content-desc=""
+content-desc="Drag handle"
+content-desc="白"
+content-desc="紫"
+content-desc="红"
+content-desc="绿"
+content-desc="蓝"
+content-desc="黄"
+text=""
+text="0.25×"
+text="0.5×"
+text="1×"
+text="2.0×"
+text="speed 1.0× · 分叉数 0 · AI API :8765 · MCP /mcp"
+text="—"
+text="○○○○"
+text="倒回"
+text="倒放"
+text="健康"
+text="关"
+text="冻结"
+text="分叉"
+text="单步"
+text="情绪图鉴"
+text="手电筒"
+text="脸"
+text="驱动: 走"
+text="鸭子日记"
