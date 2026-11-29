@@ -86,4 +86,4 @@ warning: function `duck_mj_geom_name` is never used
    |        ^^^^^^^^^^^^^^^^^
 
 warning: `duck-mobile-core` (lib) generated 10 warnings (run `cargo fix --lib -p duck-mobile-core` to apply 4 suggestions)
-    Finished `release` profile [optimized] target(s) in 1m 09s
+    Finished `release` profile [optimized] target(s) in 43.21s
