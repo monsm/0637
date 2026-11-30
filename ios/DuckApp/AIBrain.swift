@@ -473,6 +473,7 @@ final class ChatBrain {
         state: [String: Any],
         language: Copy.Language,
         history: [ChatLine] = [],
+        validate: ((String) -> String?)? = nil,
         completion: @escaping (String?, String?) -> Void
     ) {
         guard !busy else {
@@ -510,9 +511,17 @@ final class ChatBrain {
                 DispatchQueue.main.async { completion(nil, detail) }
                 return
             }
+            // The guard runs BEFORE the voice: an answer it rejects must
+            // never be spoken. The checked text is what gets spoken and
+            // returned; a rejected answer is a spoken-nothing error.
+            let checked = validate.map { $0(reply) } ?? reply
+            guard let checked else {
+                DispatchQueue.main.async { completion(nil, Copy.chatGuard) }
+                return
+            }
             DispatchQueue.main.async {
-                self.speak(reply)
-                completion(reply, nil)
+                self.speak(checked)
+                completion(checked, nil)
             }
         }
     }

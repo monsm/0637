@@ -571,7 +571,7 @@ struct FastForwardDay: View {
                     .foregroundStyle(.white.opacity(0.65))
                     .accessibilityIdentifier("fast-result")
             }
-            GameChip(title: fast ? Copy.fastOff : Copy.fastOn, identifier: "fast-toggle") {
+            GameChip(title: fast ? Copy.fastOff : Copy.fastStart, identifier: "fast-toggle") {
                 setFast(!fast)
             }
         }

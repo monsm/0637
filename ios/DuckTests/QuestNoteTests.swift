@@ -13,6 +13,17 @@ final class QuestNoteTests: XCTestCase {
         )
     }
 
+    func testAFractionalWalkNeverClaimsTheTargetBeforeDone() {
+        let quest = DuckController.QuestCard(
+            id: "walk", title: "走 2 米", progress: 0.8, target: 2, done: false
+        )
+        XCTAssertEqual(quest.current, 1)
+        let done = DuckController.QuestCard(
+            id: "walk", title: "走 2 米", progress: 1.0, target: 2, done: true
+        )
+        XCTAssertEqual(done.current, 2)
+    }
+
     func testEachGameNamesItsOwnQuest() {
         let board = [
             card("skills", "做 2 个动作", 0.5),

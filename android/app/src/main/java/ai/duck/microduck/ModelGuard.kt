@@ -15,8 +15,19 @@ internal object ModelGuard {
         if (text.isEmpty() || text.length > MAX_CHARS) return null
         if (text.contains("http://") || text.contains("https://")) return null
         val number = Regex("[0-9]+(?:\\.[0-9]+)?")
+        // Compare whole number tokens, not substrings: "3" must not pass
+        // because the state happens to contain "0.3" or "73". A value also
+        // matches when the same number is written with different trailing
+        // zeros (3 == 3.0).
+        val factTokens = Regex("[0-9]+(?:\\.[0-9]+)?").findAll(facts)
+            .map { it.value }.toSet()
+        val factValues = factTokens.mapNotNull { it.toDoubleOrNull() }
         for (match in number.findAll(text)) {
-            if (!facts.contains(match.value)) return null
+            val token = match.value
+            val value = token.toDoubleOrNull()
+            val known = factTokens.contains(token) ||
+                (value != null && factValues.any { kotlin.math.abs(it - value) < 1e-9 })
+            if (!known) return null
         }
         return text
     }

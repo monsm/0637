@@ -382,10 +382,10 @@ object AIMotion {
  * Returns the line the shell shows. Only the duck's own verbs are possible;
  * a move is bounded and always ends with a zero twist.
  */
-fun executeAIDecision(decision: AIDecision): String {
+fun executeAIDecision(decision: AIDecision, safeSay: String? = decision.say): String {
     // A talk-only turn: the duck answers without moving. The caller owns the
-    // speaker; this only shapes what the pill shows.
-    if (decision.action == "talk") return decision.say
+    // speaker; this only shapes the pill, and must use the guarded words.
+    if (decision.action == "talk") return safeSay.orEmpty()
     // A skill arrives as its wire name (`kick_left`); the pill says what a
     // person calls it. Other values (sound tags, prose) pass through.
     val shownValue = if (decision.action == "skill" || decision.action == "emotion") {

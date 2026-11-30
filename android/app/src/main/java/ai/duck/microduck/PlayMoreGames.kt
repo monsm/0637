@@ -631,7 +631,7 @@ fun FastForwardDay() {
                 modifier = Modifier.testTag("fast-result"),
             )
         }
-        PathChip(if (fast) Copy.fastOff else Copy.fastOn, testTag = "fast-toggle") {
+        PathChip(if (fast) Copy.fastOff else Copy.fastStart, testTag = "fast-toggle") {
             if (!fast) {
                 baseline = care.hunger to care.mood
                 result = ""

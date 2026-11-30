@@ -156,6 +156,9 @@ class ProgressStore(
     private var lifeSoundPets = 0
     private var lifeMetres = 0
     private var lifeFed = 0
+    /// The first /state read only establishes the lifetime baselines; it
+    /// never unlocks a badge or fires the launch celebration.
+    private var lifeBaselineReady = false
 
     init {
         load()
@@ -217,6 +220,17 @@ class ProgressStore(
         val soundPetCount = soundPets.coerceAtLeast(0)
         val metreCount = metres.toInt().coerceAtLeast(0)
         val mealCount = fed.coerceAtLeast(0)
+        if (!lifeBaselineReady) {
+            lifeBaselineReady = true
+            lifeSkillsTotal = skills
+            lifePets = petCount
+            lifeSoundPets = soundPetCount
+            lifeMetres = metreCount
+            lifeFed = mealCount
+            save()
+            _snapshot.value = makeSnapshot()
+            return
+        }
         if (skills == lifeSkillsTotal && petCount == lifePets &&
             soundPetCount == lifeSoundPets &&
             metreCount == lifeMetres && mealCount == lifeFed

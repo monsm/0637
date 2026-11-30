@@ -60,6 +60,13 @@ class QuestNoteTest {
     }
 
     @Test
+    fun aFractionalWalkNeverClaimsTheTargetBeforeDone() {
+        val quest = QuestUi("walk", "走 2 米", 0.8f, false, target = 2)
+        assertEquals(1, quest.current)
+        assertEquals(2, quest.copy(done = true).current)
+    }
+
+    @Test
     fun theNoteFollowsTheBoardAsItChanges() {
         // The same card recomputes from the new board: no local copy.
         val before = board(QuestUi("skills", "做 2 个动作", 0.5f, false))

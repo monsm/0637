@@ -489,6 +489,7 @@ enum Copy {
     static var lightRed: String { pick("Red!", "红灯！") }
     static var fastTitle: String { pick("Fast-forward the clock", "快进照护时钟") }
     static var fastOn: String { pick("60× running", "60× 运行中") }
+    static var fastStart: String { pick("Start 60×", "开始 60×") }
     static var fastOff: String { pick("Fast-forward off", "快进 · 关") }
     static var fastNote: String { pick("60× · stops itself after 20 s", "60× · 20 秒后自动停") }
     static func fastResult(_ h0: Double, _ h1: Double, _ m0: Double, _ m1: Double) -> String {

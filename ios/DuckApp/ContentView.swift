@@ -244,9 +244,7 @@ struct ContentView: View {
                 UserDefaults.standard.set(true, forKey: key)
                 let dateKey = key + "_date"
                 if UserDefaults.standard.string(forKey: dateKey) == nil {
-                    let formatter = DateFormatter()
-                    formatter.dateFormat = "yyyy-MM-dd"
-                    UserDefaults.standard.set(formatter.string(from: Date()), forKey: dateKey)
+                    UserDefaults.standard.set(DuckDate.dayKey(), forKey: dateKey)
                 }
                 let notice = Copy.bondMilestone(Int(threshold * 100))
                 withDuckMotion(DuckMotion.base) { moodText = notice }

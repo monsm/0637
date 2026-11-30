@@ -229,7 +229,7 @@ struct ToolsSheet: View {
 
     private var parentNote: String {
         guard let minutes = controller.parentMinutes else { return Copy.parentOff }
-        let used = Int((controller.parentUsedS / 60.0).rounded())
+        let used = Int((controller.parentUsedS / 60.0).rounded(.down))
         let left = Int((controller.parentLeftS / 60.0).rounded(.down))
         let base = Copy.parentUsed(minutes, used, left)
         if controller.careAsleep && left <= 0 {

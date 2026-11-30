@@ -15,9 +15,7 @@ enum CollectionBadgeDates {
     static func record(_ earnedIDs: [String], defaults: UserDefaults = .standard) {
         guard !earnedIDs.isEmpty else { return }
         var current = load(defaults: defaults)
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = formatter.string(from: Date())
+        let today = DuckDate.dayKey()
         var changed = false
         for id in earnedIDs where current[id] == nil {
             current[id] = today
