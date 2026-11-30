@@ -240,6 +240,10 @@ internal fun VoiceChatSection(config: AIConfig) {
     var state by remember {
         mutableStateOf(ChatState(lines = ChatHistoryStore.load(context)))
     }
+    // Clear bumps this; an answer that arrives after a Clear belongs to a
+    // conversation that no longer exists and must not be shown, spoken or
+    // saved.
+    var clearToken by remember { mutableStateOf(0) }
     val configured = ChatMachine.configured(config)
     val send: () -> Unit = {
         when (val verdict = ChatMachine.ready(config, state.draft, state.sending)) {
@@ -247,6 +251,7 @@ internal fun VoiceChatSection(config: AIConfig) {
                 // The transcript before this question is the model's memory;
                 // the new sentence arrives with the fresh state.
                 val history = state.lines.takeLast(ChatHistoryStore.MAX_LINES)
+                val token = clearToken
                 state = ChatMachine.sent(state, verdict.prompt)
                 // Copy.language is Compose state; read it here, on the main
                 // thread, and hand both the prompt language and the TTS
@@ -271,6 +276,11 @@ internal fun VoiceChatSection(config: AIConfig) {
                     // invented number is never spoken or stored.
                     val safe = reply?.let {
                         ModelGuard.check(it, stateJson + "\n" + heard)
+                    }
+                    if (token != clearToken) {
+                        // The conversation was cleared while this answer was
+                        // in flight: drop it, including its voice and disk.
+                        return@launch
                     }
                     state = ChatMachine.delivered(
                         state,
@@ -310,6 +320,7 @@ internal fun VoiceChatSection(config: AIConfig) {
             }
             if (state.lines.isNotEmpty()) {
                 ButtonChip(Copy.chatClear, "chat-clear") {
+                    clearToken += 1
                     state = ChatState()
                     ChatHistoryStore.clear(context)
                 }

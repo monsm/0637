@@ -725,6 +725,10 @@ fun Shell(
                 // PROGRESS_ANDROID.md). Later ticks are new gifts.
                 val firstObservation = lastGiftTick == -1
                 lastGiftTick = giftEvent.tick
+                // A neighbour's treat increments the same life.fed counter a
+                // local feed does; a rise during our armed tap is not proof
+                // our peck happened. Drop the gate rather than credit one.
+                if (feedGate.isArmed) feedGate = FeedGate()
                 soundLine = giftEvent.text
                 // The wall credits a gift only on the core's own verdict
                 // (gift_event.ok: it ate, it played the mood). A refused or
@@ -815,31 +819,35 @@ fun Shell(
                 headGlanceUntil = 0L
                 if (!carrying && stick != "head") duck.setHead(0.0, 0.0, 0.0, 0.0)
             }
-            val pathNow = stateText?.let(::parsePathFromState) ?: PathUi()
-            // The duck's own excited mood is the real celebration; the pill
-            // names it when a walk ended without the child's Stop. The end
-            // and the clear land on the same publish, so the transition —
-            // not the final count — is what says "finished".
-            if (!pathNow.active && pathActive && !pathCancelRequested) {
-                soundLine = Copy.pathDone
-                // The walk just finished with these really-accepted waypoints
-                // still in hand: keep the route so "walk it again" is real.
-                RouteBook.add(context, pathActivePoints)
-                // The child's own remembered choice: keep the moment without
-                // asking. Off by default — a photo nobody requested is noise.
-                if (context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
-                        .getBoolean("auto_postcard", false) && onPhoto != null
-                ) {
-                    onPhoto()
-                } else {
-                    pathPostcardReady = true
+            // A failed /state fetch is NOT an inactive path. Coercing it to
+            // PathUi() would fire the finish branch mid-walk: save a partial
+            // route, celebrate, then save a second card at the real finish.
+            val pathNow = stateText?.let(::parsePathFromState)
+            if (pathNow != null) {
+                // The duck's own excited mood is the real celebration; the
+                // pill names it when a walk ended without the child's Stop.
+                if (!pathNow.active && pathActive && !pathCancelRequested) {
+                    soundLine = Copy.pathDone
+                    // The walk just finished with these really-accepted
+                    // waypoints still in hand: keep the route so "walk it
+                    // again" is real.
+                    RouteBook.add(context, pathActivePoints)
+                    // The child's own remembered choice: keep the moment
+                    // without asking. Off by default.
+                    if (context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
+                            .getBoolean("auto_postcard", false) && onPhoto != null
+                    ) {
+                        onPhoto()
+                    } else {
+                        pathPostcardReady = true
+                    }
+                    DuckHaptics.success(hapticView)
                 }
-                DuckHaptics.success(hapticView)
+                if (!pathNow.active) pathCancelRequested = false
+                pathProgress = pathNow.reached to pathNow.total
+                pathActive = pathNow.active
+                pathActivePoints = pathNow.points
             }
-            if (!pathNow.active) pathCancelRequested = false
-            pathProgress = pathNow.reached to pathNow.total
-            pathActive = pathNow.active
-            pathActivePoints = pathNow.points
             val now = System.currentTimeMillis()
             if (aiConfig.enabled && !aiThinking &&
                 now - lastAIThink >= maxOf(10, aiConfig.interval) * 1000L
@@ -2366,11 +2374,19 @@ private fun RulesSheet(studio: DanceStudio, onClose: () -> Unit) {
                         as android.content.ClipboardManager
                     val text = cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
                     val imported = importCreations(studio, text)
-                    creationsNote = if (imported != null) {
-                        applyRules(mergeRules(rules, imported))
-                        Copy.creationsDone
-                    } else {
-                        Copy.creationsFailed
+                    creationsNote = when {
+                        imported == null -> Copy.creationsFailed
+                        // A dances-only document must not touch the program.
+                        imported.isEmpty() -> Copy.creationsDone
+                        // Never merge into a program we have not read yet:
+                        // the paste path refuses this same state and posts
+                        // nothing, so an early import cannot wipe the child's
+                        // blocks by merging into an empty in-memory list.
+                        !rulesLoaded -> Copy.rulesNotReady
+                        else -> {
+                            applyRules(mergeRules(rules, imported))
+                            Copy.creationsDone
+                        }
                     }
                 }
             }

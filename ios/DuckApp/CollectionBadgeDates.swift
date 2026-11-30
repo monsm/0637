@@ -14,13 +14,26 @@ enum CollectionBadgeDates {
 
     static func record(_ earnedIDs: [String], defaults: UserDefaults = .standard) {
         guard !earnedIDs.isEmpty else { return }
+        // The first observation only establishes which badges pre-date this
+        // build; those stay undated. Only a badge crossing after the
+        // baseline gets today's date.
+        let seenKey = key + "_seen"
+        guard let seenList = defaults.stringArray(forKey: seenKey) else {
+            defaults.set(earnedIDs, forKey: seenKey)
+            return
+        }
+        var seen = Set(seenList)
         var current = load(defaults: defaults)
         let today = DuckDate.dayKey()
         var changed = false
-        for id in earnedIDs where current[id] == nil {
-            current[id] = today
-            changed = true
+        for id in earnedIDs {
+            if current[id] == nil && !seen.contains(id) {
+                current[id] = today
+                changed = true
+            }
+            seen.insert(id)
         }
+        defaults.set(Array(seen), forKey: seenKey)
         if changed {
             defaults.set(current, forKey: key)
         }

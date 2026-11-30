@@ -135,7 +135,10 @@ internal fun importCreations(studio: DanceStudio, text: String): List<RuleUi>? {
         }
     }
     val ruleArray = json.optJSONArray("rules") ?: return emptyList()
-    parseRules(JSONObject().put("rules", ruleArray).toString())
+    // parseRules expects the core's /rules document shape: {"rules":{"rules":[…]}}.
+    parseRules(
+        JSONObject().put("rules", JSONObject().put("rules", ruleArray)).toString(),
+    )
 } catch (_: Throwable) {
     null
 }

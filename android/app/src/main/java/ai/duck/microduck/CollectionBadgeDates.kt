@@ -29,22 +29,45 @@ internal object CollectionBadgeDates {
         emptyMap()
     }
 
-    /** Record today for any newly earned badge; existing dates never move. */
+    /** Record today for any newly earned badge; existing dates never move.
+     *
+     * The first observation only establishes a baseline of badges that were
+     * already earned: those stay undated (their true day predates this
+     * build). Only a badge that crosses after that baseline gets today. */
     fun record(context: Context, earnedIDs: List<String>) {
         if (earnedIDs.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val seenKey = KEY + "_seen"
+        val seenRaw = prefs.getString(seenKey, null)
+        if (seenRaw == null) {
+            prefs.edit()
+                .putString(seenKey, org.json.JSONArray(earnedIDs).toString())
+                .apply()
+            return
+        }
+        val seen = try {
+            val array = org.json.JSONArray(seenRaw)
+            (0 until array.length()).mapNotNull { array.optString(it, "").ifBlank { null } }.toMutableSet()
+        } catch (_: Throwable) {
+            mutableSetOf()
+        }
         val current = load(context).toMutableMap()
         val today = LocalDate.now().toString()
         var changed = false
         for (id in earnedIDs) {
-            if (current[id] == null) {
+            if (current[id] == null && id !in seen) {
                 current[id] = today
                 changed = true
             }
+            seen.add(id)
         }
-        if (!changed) return
-        val json = JSONObject()
-        current.forEach { (id, date) -> json.put(id, date) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, json.toString()).apply()
+        val editor = prefs.edit()
+            .putString(seenKey, org.json.JSONArray(seen.toList()).toString())
+        if (changed) {
+            val json = JSONObject()
+            current.forEach { (id, date) -> json.put(id, date) }
+            editor.putString(KEY, json.toString())
+        }
+        editor.apply()
     }
 }
