@@ -2567,6 +2567,12 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             // restart as rows.
             let today = core.intents.day();
             book.restore_days(&saved, &today);
+            // The earned traits and the friendship ledger travel in the same
+            // summary. Each restore filters to the shapes the core could have
+            // written: a known trait word, a stable LAN id, a real or unknown
+            // day — never a sentence or a made-up date.
+            book.restore_traits(&saved);
+            book.restore_friends(&saved);
             core.intents.set_life(core.runtime.book());
             json!({ "ok": true })
         }
@@ -3853,7 +3859,13 @@ fn dispatch_pad_event(core: &mut DuckCore, event: &crate::pad::PadButtonEvent) -
 /// has no runtime and cannot know which official emotions this build loaded.
 /// An unknown name drops the whole gift — no event, no book note, nothing
 /// invented — exactly as the wire contract says.
-fn apply_gift(core: &mut DuckCore, from: String, name: String, gift: GiftKind, value: String) {
+fn apply_gift(
+    core: &mut DuckCore,
+    from: String,
+    name: String,
+    gift: GiftKind,
+    value: String,
+) -> bool {
     let value = if gift == GiftKind::Emotion {
         value
     } else {
@@ -3865,7 +3877,7 @@ fn apply_gift(core: &mut DuckCore, from: String, name: String, gift: GiftKind, v
             .iter()
             .any(|loaded| loaded == &value)
     {
-        return;
+        return false;
     }
     let mut ok = false;
     on_active(core, |runtime| {
@@ -3893,6 +3905,7 @@ fn apply_gift(core: &mut DuckCore, from: String, name: String, gift: GiftKind, v
         "tick": tick,
         "ok": ok,
     }));
+    ok
 }
 
 fn publish_state(core: &DuckCore) {
@@ -3905,6 +3918,10 @@ fn publish_state(core: &DuckCore) {
     let chorus = active.chorus_summary();
     core.intents.set_chorus(chorus.clone());
     let checkpoints: Vec<u64> = core.timeline.iter().map(|saved| saved.tick).collect();
+    // The original duck's totals are the second half of every paired
+    // comparison: a branch shows what it did since its own fork, and the
+    // trunk shows what the original did over the same interval.
+    let original = &core.runtime.book().life;
     let branches: Vec<serde_json::Value> = core
         .branches
         .iter()
@@ -4181,6 +4198,13 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
                 }
             });
         }
+        // Earned traits are the same kind of history: the first day is
+        // dated once, and one event marks the moment. The bond is the care
+        // layer's own 0..1 value, read from the frame above.
+        let bond = values["care"]["bond"].as_f64().unwrap_or(0.0);
+        on_active(core, |runtime| {
+            runtime.book_mut().note_traits(&quest_day, bond);
+        });
         core.intents.set_quests(core.quests.summary(&values));
     }
     // Other ducks on the LAN: greetings are social events, and the peer list
@@ -4190,6 +4214,34 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
         None => (Vec::new(), None),
     };
     if let Some(snapshot) = peer_snapshot {
+        // The friendship ledger records the stable id the first time it is
+        // seen, even before a gift or a song. Hearing the room is not acting
+        // in it, so this runs while frozen too.
+        let seen: Vec<(String, String)> = snapshot
+            .get("peers")
+            .and_then(serde_json::Value::as_array)
+            .map(|peers| {
+                peers
+                    .iter()
+                    .filter_map(|peer| {
+                        let id = peer.get("id")?.as_str()?.to_owned();
+                        let name = peer
+                            .get("name")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_owned();
+                        Some((id, name))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !seen.is_empty() {
+            on_active(core, |runtime| {
+                for (id, name) in &seen {
+                    runtime.book_mut().note_peer_seen(id, name, &quest_day);
+                }
+            });
+        }
         core.intents.set_peers(snapshot);
     }
     // A paused duck listens but does not perform: greetings, gifts, choruses
@@ -4215,7 +4267,12 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
             } => gifts.push((from, name, gift, value)),
             // A chorus is a room-wide performance, applied after the gifts;
             // the runtime dedupes by id and the one-at-a-time rule.
-            crate::lan::PeerEvent::Chorus { id, moves, .. } => choruses.push((id, moves)),
+            crate::lan::PeerEvent::Chorus {
+                from,
+                name,
+                id,
+                moves,
+            } => choruses.push((from, name, id, moves)),
             crate::lan::PeerEvent::Ensemble {
                 id,
                 role,
@@ -4237,16 +4294,24 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
     // Gifts feed the duck or play one of its official emotions, with the same
     // verdicts the API path gives.
     for (from, name, gift, value) in gifts {
-        apply_gift(core, from, name, gift, value);
+        let accepted = apply_gift(core, from.clone(), name.clone(), gift, value);
+        // The ledger counts gifts the duck actually took, not packets that
+        // arrived and were refused.
+        if accepted {
+            on_active(core, |runtime| {
+                runtime.book_mut().note_gift(&from, &name, &quest_day);
+            });
+        }
     }
-    for (id, moves) in choruses {
+    for (from, name, id, moves) in choruses {
         if active_runtime(core).chorus_active() {
             // One song at a time: a second lead heard mid-chorus is noise.
             continue;
         }
         let peers = core.lan.as_ref().map_or(0, crate::lan::Lan::peer_count);
         on_active(core, |runtime| {
-            runtime.start_chorus("join", moves, peers, Some(id))
+            runtime.start_chorus("join", moves, peers, Some(id));
+            runtime.book_mut().note_chorus(&from, &name, &quest_day);
         });
     }
     for queued in core.intents.drain() {

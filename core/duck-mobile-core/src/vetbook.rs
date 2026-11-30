@@ -73,10 +73,43 @@ pub struct Life {
     /// been backfilled (once) with an unknown date.
     #[serde(default)]
     pub unlocks_backfilled: bool,
+    /// The first day each earned trait was recognised, keyed by the trait's
+    /// id (`explorer`, `performer`, …). The empty string means the trait was
+    /// already true when the record was added: the collection shows "—"
+    /// rather than inventing a day. The thresholds live in
+    /// [`earned_traits`], one place for both ends.
+    #[serde(default)]
+    pub traits: BTreeMap<String, String>,
+    /// Whether the traits that already existed when the record was added
+    /// have been backfilled (once) with an unknown day.
+    #[serde(default)]
+    pub traits_backfilled: bool,
+    /// The neighbours this duck has met, keyed by their stable LAN id. A
+    /// greeting or a gift is a real event; this is its ledger, so the page
+    /// can say "met on the 18th, three treats, two songs" instead of
+    /// forgetting the room every launch. Older saves did not carry it.
+    #[serde(default)]
+    pub friends: BTreeMap<String, Friend>,
     /// Metres walked, from the contact odometry.
     pub metres: f64,
     /// Sit-then-power-off sequences that ran to the end.
     pub power_offs: u64,
+}
+
+/// What the book remembers about one other duck, under its stable LAN id.
+/// The counts are accepted gifts and joined choruses — a packet that was
+/// refused (unknown emotion, one-song limit) is not a gift the duck got.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Friend {
+    /// The name the peer last announced. A new name updates this; the id is
+    /// the identity, the name is a label.
+    pub name: String,
+    /// The day this id was first seen, or "" when it was met before the
+    /// shell posted a calendar day. It never moves once written.
+    pub first_day: String,
+    pub gifts: u64,
+    pub choruses: u64,
 }
 
 /// What the loop saw this tick, and what it adds to the book.
@@ -106,6 +139,11 @@ pub struct Book {
     /// The day the current deltas are counted against.
     #[serde(default)]
     pub day_started: DayStarted,
+    /// The parent's view, one row per calendar month, summed from the day
+    /// rows as they roll over. The day list is capped at 30, so the month
+    /// buckets are what keep a longer history. Capped at 12 months.
+    #[serde(default)]
+    pub months: Vec<MonthRecord>,
 }
 
 /// One calendar day's honest deltas, snapshotted at the rollover. The eight
@@ -131,6 +169,10 @@ pub struct DayRecord {
     /// Falls that day.
     #[serde(default)]
     pub falls: u64,
+    /// Falls the limp-fall sequence rode down that day: the recovery line
+    /// beside the falls line, so a hard day can still show a soft landing.
+    #[serde(default)]
+    pub soft_landings: u64,
     /// Breadcrumb feeds that day.
     #[serde(default)]
     pub fed: u64,
@@ -148,6 +190,70 @@ pub struct DayRecord {
     pub sit_downs: u64,
 }
 
+/// One calendar month, summed from the day rows as they roll over. Same
+/// fields as a day row, one level up: a pure sum, no new sensing.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MonthRecord {
+    /// `YYYY-MM`.
+    pub month: String,
+    pub metres: f64,
+    pub powered_s: f64,
+    pub rolls: u64,
+    #[serde(default)]
+    pub pets: u64,
+    #[serde(default)]
+    pub pickups: u64,
+    #[serde(default)]
+    pub falls: u64,
+    #[serde(default)]
+    pub soft_landings: u64,
+    #[serde(default)]
+    pub fed: u64,
+    #[serde(default)]
+    pub claps: u64,
+    #[serde(default)]
+    pub whistles: u64,
+    #[serde(default)]
+    pub ground_picks: u64,
+    #[serde(default)]
+    pub sit_downs: u64,
+}
+
+impl MonthRecord {
+    fn from_day(month: &str, row: &DayRecord) -> Self {
+        Self {
+            month: month.to_owned(),
+            metres: row.metres,
+            powered_s: row.powered_s,
+            rolls: row.rolls,
+            pets: row.pets,
+            pickups: row.pickups,
+            falls: row.falls,
+            soft_landings: row.soft_landings,
+            fed: row.fed,
+            claps: row.claps,
+            whistles: row.whistles,
+            ground_picks: row.ground_picks,
+            sit_downs: row.sit_downs,
+        }
+    }
+
+    fn add_day(&mut self, row: &DayRecord) {
+        self.metres = ((self.metres + row.metres) * 10.0).round() / 10.0;
+        self.powered_s = ((self.powered_s + row.powered_s) * 10.0).round() / 10.0;
+        self.rolls += row.rolls;
+        self.pets += row.pets;
+        self.pickups += row.pickups;
+        self.falls += row.falls;
+        self.soft_landings += row.soft_landings;
+        self.fed += row.fed;
+        self.claps += row.claps;
+        self.whistles += row.whistles;
+        self.ground_picks += row.ground_picks;
+        self.sit_downs += row.sit_downs;
+    }
+}
+
 /// Where the current day's counters started. Values the duck already had
 /// when the day began are never claimed by it.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -162,6 +268,8 @@ pub struct DayStarted {
     pub pickups: u64,
     #[serde(default)]
     pub falls: u64,
+    #[serde(default)]
+    pub soft_landings: u64,
     #[serde(default)]
     pub fed: u64,
     #[serde(default)]
@@ -206,9 +314,9 @@ pub fn is_known_event(event: &str) -> bool {
     if WORDS.contains(&event) {
         return true;
     }
-    // `emotion:<name>`, `gift:emotion:<name>`, `skill:<name>` and
-    // `quest:<id>`: a prefix and a name, with no sentence in either half.
-    for prefix in ["emotion:", "gift:emotion:", "skill:", "quest:"] {
+    // `emotion:<name>`, `gift:emotion:<name>`, `skill:<name>`, `quest:<id>`
+    // and `trait:<id>`: a prefix and a name, with no sentence in either half.
+    for prefix in ["emotion:", "gift:emotion:", "skill:", "quest:", "trait:"] {
         if let Some(name) = event.strip_prefix(prefix) {
             return !name.is_empty()
                 && name.len() <= 48
@@ -268,6 +376,60 @@ pub fn is_unlock_day(value: &str) -> bool {
     value.is_empty() || is_calendar_day(value)
 }
 
+/// Whether `month` is a real calendar month a book can hold: `YYYY-MM`.
+pub fn is_calendar_month(month: &str) -> bool {
+    if month.len() != 7 || !month.is_ascii() || month.as_bytes()[4] != b'-' {
+        return false;
+    }
+    let mut day = String::with_capacity(10);
+    day.push_str(month);
+    day.push_str("-01");
+    is_calendar_day(&day)
+}
+
+/// The traits a duck can earn. The words are ids, not sentences: the shells
+/// translate each one through their own copy table.
+pub const TRAIT_IDS: [&str; 5] = ["explorer", "performer", "gatherer", "cuddler", "bonded"];
+
+/// The traits this life has earned right now, in the collection's order.
+/// Thresholds mirror the two shells' old local rules exactly — moved here so
+/// the core is the one place a trait is decided, and the shells only render.
+/// `bond` is the care layer's 0..1 value.
+pub fn earned_traits(life: &Life, bond: f64) -> Vec<&'static str> {
+    let mut earned = Vec::new();
+    if life.metres >= 20.0 {
+        earned.push("explorer");
+    }
+    if life.skills.get("roulade").copied().unwrap_or(0) >= 10 {
+        earned.push("performer");
+    }
+    if life.pickups >= 10 {
+        earned.push("gatherer");
+    }
+    if life.pets >= 20 {
+        earned.push("cuddler");
+    }
+    if bond >= 0.8 {
+        earned.push("bonded");
+    }
+    earned
+}
+
+/// Whether `id` is one of the trait words above.
+pub fn is_trait(id: &str) -> bool {
+    TRAIT_IDS.contains(&id)
+}
+
+/// Whether `id` is the shape a stable LAN id has: 8–16 lowercase hex digits.
+/// The friendship ledger is keyed by it, so a restore cannot key a neighbour
+/// by a sentence.
+pub fn is_peer_id(id: &str) -> bool {
+    (8..=16).contains(&id.len())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
 impl Book {
     /// One day's honest deltas against the day_started baseline — the single
     /// arithmetic both readers share: [`Book::roll_day`] writes it as a
@@ -297,6 +459,10 @@ impl Book {
             pets: self.life.pets.saturating_sub(self.day_started.pets),
             pickups: self.life.pickups.saturating_sub(self.day_started.pickups),
             falls: self.life.falls.saturating_sub(self.day_started.falls),
+            soft_landings: self
+                .life
+                .soft_landings
+                .saturating_sub(self.day_started.soft_landings),
             fed: self.life.fed.saturating_sub(self.day_started.fed),
             claps: self.life.claps.saturating_sub(self.day_started.claps),
             whistles: self.life.whistles.saturating_sub(self.day_started.whistles),
@@ -332,7 +498,7 @@ impl Book {
         }
         let mut metres = 0.0;
         let mut powered_s = 0.0;
-        let mut totals = [0u64; 9];
+        let mut totals = [0u64; 10];
         for row in &rows {
             metres += row.metres;
             powered_s += row.powered_s;
@@ -341,6 +507,7 @@ impl Book {
                 row.pets,
                 row.pickups,
                 row.falls,
+                row.soft_landings,
                 row.fed,
                 row.claps,
                 row.whistles,
@@ -355,6 +522,7 @@ impl Book {
             pets,
             pickups,
             falls,
+            soft_landings,
             fed,
             claps,
             whistles,
@@ -368,6 +536,7 @@ impl Book {
             "pets": pets,
             "pickups": pickups,
             "falls": falls,
+            "soft_landings": soft_landings,
             "fed": fed,
             "claps": claps,
             "whistles": whistles,
@@ -389,7 +558,48 @@ impl Book {
             report["today"] = serde_json::json!(today);
         }
         report["week"] = Self::week_totals(&self.days, today.as_ref());
+        report["months"] = serde_json::json!(self.month_rows(today.as_ref()));
         report
+    }
+
+    /// The month rows, with today's deltas folded into the month it belongs
+    /// to. The stored buckets carry completed days; today is the one day a
+    /// bucket cannot have yet. A month with neither a bucket nor a day is
+    /// simply absent — the book does not invent an empty month.
+    fn month_rows(&self, today: Option<&DayRecord>) -> Vec<MonthRecord> {
+        let mut rows = self.months.clone();
+        let Some(today) = today.filter(|row| row.day.len() >= 7) else {
+            return rows;
+        };
+        let month = &today.day[..7];
+        match rows.iter_mut().find(|row| row.month == month) {
+            Some(row) => row.add_day(today),
+            None => {
+                rows.push(MonthRecord::from_day(month, today));
+                if rows.len() > 12 {
+                    rows.remove(0);
+                }
+            }
+        }
+        rows
+    }
+
+    fn add_to_month(&mut self, row: &DayRecord) {
+        let Some(month) = row.day.get(..7) else {
+            return;
+        };
+        if !is_calendar_month(month) {
+            return;
+        }
+        match self.months.iter_mut().find(|bucket| bucket.month == month) {
+            Some(bucket) => bucket.add_day(row),
+            None => {
+                self.months.push(MonthRecord::from_day(month, row));
+                if self.months.len() > 12 {
+                    self.months.remove(0);
+                }
+            }
+        }
     }
 
     /// One tick's facts. The loop calls this every tick: no lock, no
@@ -402,6 +612,7 @@ impl Book {
         }
         if !self.day_started.day.is_empty() {
             let record = self.day_delta(&self.day_started.day);
+            self.add_to_month(&record);
             self.days.push(record);
             if self.days.len() > 30 {
                 self.days.remove(0);
@@ -424,6 +635,7 @@ impl Book {
             pets: self.life.pets,
             pickups: self.life.pickups,
             falls: self.life.falls,
+            soft_landings: self.life.soft_landings,
             fed: self.life.fed,
             claps: self.life.claps,
             whistles: self.life.whistles,
@@ -473,6 +685,7 @@ impl Book {
                 baseline.pets = baseline.pets.min(self.life.pets);
                 baseline.pickups = baseline.pickups.min(self.life.pickups);
                 baseline.falls = baseline.falls.min(self.life.falls);
+                baseline.soft_landings = baseline.soft_landings.min(self.life.soft_landings);
                 baseline.fed = baseline.fed.min(self.life.fed);
                 baseline.claps = baseline.claps.min(self.life.claps);
                 baseline.whistles = baseline.whistles.min(self.life.whistles);
@@ -488,6 +701,163 @@ impl Book {
                 baseline
             }
         };
+        if let Some(rows) = saved.get("months").and_then(serde_json::Value::as_array) {
+            self.months = rows
+                .iter()
+                .filter_map(|row| serde_json::from_value::<MonthRecord>(row.clone()).ok())
+                .filter(|row| {
+                    is_calendar_month(&row.month)
+                        && row.metres.is_finite()
+                        && row.powered_s.is_finite()
+                })
+                .collect();
+            let excess = self.months.len().saturating_sub(12);
+            if excess > 0 {
+                self.months.drain(0..excess);
+            }
+        }
+    }
+
+    /// Restore the collection's earned traits from a saved `/life` summary.
+    /// A trait word must be one the core defined, and its day must be an
+    /// unknown day or a real calendar day. The thresholds are re-derived
+    /// every tick, so a forged word cannot make the card say something the
+    /// counters do not earn; the day is the only thing the save carries.
+    pub fn restore_traits(&mut self, saved: &serde_json::Value) {
+        let mut traits = BTreeMap::new();
+        if let Some(map) = saved.get("traits").and_then(serde_json::Value::as_object) {
+            for (key, value) in map {
+                let Some(day) = value.as_str() else {
+                    continue;
+                };
+                if is_trait(key) && is_unlock_day(day) {
+                    traits.insert(key.clone(), day.to_owned());
+                }
+            }
+        }
+        self.life.traits = traits;
+        self.life.traits_backfilled = saved
+            .get("traits_backfilled")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+    }
+
+    /// Restore the friendship ledger. The id is the identity, so it must be
+    /// the stable LAN shape; the name is a label, capped; the first day is
+    /// an unknown day or a real calendar day. Counts are honest totals and
+    /// are kept as written.
+    pub fn restore_friends(&mut self, saved: &serde_json::Value) {
+        let mut friends = BTreeMap::new();
+        if let Some(map) = saved.get("friends").and_then(serde_json::Value::as_object) {
+            for (id, value) in map {
+                if !is_peer_id(id) {
+                    continue;
+                }
+                let name = value
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .chars()
+                    .take(48)
+                    .collect::<String>();
+                let first_day = value
+                    .get("first_day")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("");
+                if !is_unlock_day(first_day) {
+                    continue;
+                }
+                friends.insert(
+                    id.clone(),
+                    Friend {
+                        name,
+                        first_day: first_day.to_owned(),
+                        gifts: value
+                            .get("gifts")
+                            .and_then(serde_json::Value::as_u64)
+                            .unwrap_or(0),
+                        choruses: value
+                            .get("choruses")
+                            .and_then(serde_json::Value::as_u64)
+                            .unwrap_or(0),
+                    },
+                );
+            }
+        }
+        self.life.friends = friends;
+    }
+
+    /// Record the first day each earned trait happened and write one event
+    /// the first time it is earned — the same mechanism as `unlocks`, with
+    /// the same honesty rule: traits already true when the record was added
+    /// are backfilled once with an unknown day and no invented date.
+    pub fn note_traits(&mut self, day: &str, bond: f64) {
+        let earned = earned_traits(&self.life, bond);
+        if !self.life.traits_backfilled {
+            for name in &earned {
+                self.life.traits.entry((*name).to_owned()).or_default();
+            }
+            self.life.traits_backfilled = true;
+            return;
+        }
+        if !is_calendar_day(day) {
+            return;
+        }
+        for name in earned {
+            if !self.life.traits.contains_key(name) {
+                self.life.traits.insert(name.to_owned(), day.to_owned());
+                self.note(format!("trait:{name}"));
+            }
+        }
+    }
+
+    /// The friendship entry for `id`, created on first sight. The first day
+    /// is written only when the shell has posted a real calendar day; a
+    /// first meeting before that stays unknown rather than being dated later.
+    fn friend_entry<'a>(&'a mut self, id: &str, name: &str, day: &str) -> Option<&'a mut Friend> {
+        if !is_peer_id(id) {
+            return None;
+        }
+        let label: String = name.chars().take(48).collect();
+        let first_day = if is_calendar_day(day) {
+            day.to_owned()
+        } else {
+            String::new()
+        };
+        let friend = self
+            .life
+            .friends
+            .entry(id.to_owned())
+            .or_insert_with(|| Friend {
+                name: String::new(),
+                first_day,
+                gifts: 0,
+                choruses: 0,
+            });
+        if !label.is_empty() {
+            friend.name = label;
+        }
+        Some(friend)
+    }
+
+    /// A neighbour was visible this tick: remember the id, its latest name,
+    /// and the first day it was seen.
+    pub fn note_peer_seen(&mut self, id: &str, name: &str, day: &str) {
+        let _ = self.friend_entry(id, name, day);
+    }
+
+    /// A gift this duck actually accepted.
+    pub fn note_gift(&mut self, id: &str, name: &str, day: &str) {
+        if let Some(friend) = self.friend_entry(id, name, day) {
+            friend.gifts = friend.gifts.saturating_add(1);
+        }
+    }
+
+    /// A chorus this duck actually joined.
+    pub fn note_chorus(&mut self, id: &str, name: &str, day: &str) {
+        if let Some(friend) = self.friend_entry(id, name, day) {
+            friend.choruses = friend.choruses.saturating_add(1);
+        }
     }
 
     pub fn tick(&mut self, facts: Facts) {
@@ -608,6 +978,9 @@ impl Book {
             // reads it): a baseline that never left the process would make
             // today start from zero after every restart.
             "day_started": self.day_started,
+            // The month buckets the day rows roll into. Served so the shell's
+            // save can hand them back; they outlive the 30-day window.
+            "months": self.months,
             "sit_downs": self.life.sit_downs,
             "stand_ups": self.life.stand_ups,
             "wake_ups": self.life.wake_ups,
@@ -625,6 +998,12 @@ impl Book {
             "emotions": self.life.emotions,
             "unlocks": self.life.unlocks,
             "unlocks_backfilled": self.life.unlocks_backfilled,
+            // The earned traits and the day each was recognised, plus the
+            // neighbours met and what passed between them. Both are the
+            // duck's own history and travel with the same save.
+            "traits": self.life.traits,
+            "traits_backfilled": self.life.traits_backfilled,
+            "friends": self.life.friends,
             "events": self.events,
         })
     }
@@ -1285,5 +1664,190 @@ mod tests {
         assert_eq!(today.metres, 5.0);
         assert_eq!(today.pets, 0);
         assert_eq!(today.powered_s, 0.0);
+    }
+
+    /// A soft landing is a real daily counter beside the falls: the day row
+    /// and the month bucket both carry it, and the week sums it.
+    #[test]
+    fn soft_landings_ride_beside_falls_in_days_and_months() {
+        let mut book = Book::default();
+        book.roll_day("2026-11-18");
+        book.life.falls = 2;
+        book.life.soft_landings = 1;
+        book.life.metres = 3.0;
+        book.life.powered_s = 5.0;
+        book.roll_day("2026-11-19");
+
+        let row = &book.days[0];
+        assert_eq!(row.falls, 2);
+        assert_eq!(row.soft_landings, 1);
+
+        let report = book.days_report("2026-11-19");
+        assert_eq!(report["months"][0]["month"], "2026-11");
+        assert_eq!(report["months"][0]["falls"], 2);
+        assert_eq!(report["months"][0]["soft_landings"], 1);
+        assert_eq!(report["week"]["soft_landings"], 1);
+    }
+
+    /// The month bucket is a pure sum: completed days plus the day still
+    /// being counted, so the parent can see the month as it happens.
+    #[test]
+    fn the_month_row_sums_completed_days_and_today() {
+        let mut book = Book::default();
+        book.roll_day("2026-11-18");
+        book.life.metres = 3.0;
+        book.life.falls = 1;
+        book.roll_day("2026-11-19");
+        book.life.metres = 4.5;
+        book.life.falls = 3;
+
+        let report = book.days_report("2026-11-19");
+        assert_eq!(report["months"][0]["metres"], 4.5);
+        assert_eq!(report["months"][0]["falls"], 3);
+        assert_eq!(report["months"].as_array().expect("rows").len(), 1);
+    }
+
+    /// The month list is capped like the day list: a year of buckets, not
+    /// everything forever.
+    #[test]
+    fn the_month_list_keeps_a_year() {
+        let mut book = Book::default();
+        for (year, months) in [(2025, 12), (2026, 3)] {
+            for month in 1..=months {
+                let month = format!("{year}-{month:02}");
+                let row = DayRecord {
+                    day: format!("{month}-01"),
+                    metres: 1.0,
+                    powered_s: 1.0,
+                    rolls: 0,
+                    pets: 0,
+                    pickups: 0,
+                    falls: 0,
+                    soft_landings: 0,
+                    fed: 0,
+                    claps: 0,
+                    whistles: 0,
+                    ground_picks: 0,
+                    sit_downs: 0,
+                };
+                book.add_to_month(&row);
+            }
+        }
+        assert_eq!(book.months.len(), 12);
+        assert_eq!(book.months.first().expect("first").month, "2025-04");
+        assert_eq!(book.months.last().expect("last").month, "2026-03");
+    }
+
+    /// A trait is dated once, written once, and a later day never moves it.
+    #[test]
+    fn a_trait_is_dated_once_and_written_once() {
+        let mut book = Book::default();
+        book.note_traits("2026-11-17", 0.0);
+        assert!(book.life.traits_backfilled);
+
+        book.life.metres = 20.0;
+        book.note_traits("2026-11-18", 0.0);
+        assert_eq!(
+            book.life.traits.get("explorer").map(String::as_str),
+            Some("2026-11-18")
+        );
+        assert_eq!(
+            book.events.last().map(String::as_str),
+            Some("trait:explorer")
+        );
+
+        book.note_traits("2026-11-19", 0.0);
+        assert_eq!(book.life.traits["explorer"], "2026-11-18");
+        assert_eq!(
+            book.events
+                .iter()
+                .filter(|event| *event == "trait:explorer")
+                .count(),
+            1
+        );
+    }
+
+    /// Traits already true when the record was added are history: unknown
+    /// day, no invented date and no event. A trait earned afterwards is
+    /// dated and written.
+    #[test]
+    fn traits_already_earned_are_backfilled_unknown_without_events() {
+        let mut book = Book::default();
+        book.life.metres = 25.0;
+        book.life.pickups = 12;
+        book.note_traits("2026-11-18", 1.0);
+        assert_eq!(book.life.traits["explorer"], "");
+        assert_eq!(book.life.traits["gatherer"], "");
+        assert_eq!(book.life.traits["bonded"], "");
+        assert!(!book.events.iter().any(|event| event.starts_with("trait:")));
+
+        book.life.pets = 20;
+        book.note_traits("2026-11-19", 1.0);
+        assert_eq!(book.life.traits["cuddler"], "2026-11-19");
+        assert!(book.events.iter().any(|event| event == "trait:cuddler"));
+    }
+
+    /// The friendship ledger is keyed by the stable LAN id; a sentence is
+    /// not an id. The first day is written once, names may change, and the
+    /// counts are only what the core was told happened.
+    #[test]
+    fn the_friendship_ledger_keys_by_stable_id_and_dates_first_sight() {
+        let mut book = Book::default();
+        book.note_peer_seen("0123abcd", "Sunny", "2026-11-18");
+        book.note_gift("0123abcd", "Sunny", "2026-11-18");
+        book.note_gift("0123abcd", "Sunny", "2026-11-19");
+        book.note_chorus("0123abcd", "Sunny", "2026-11-19");
+
+        let friend = &book.life.friends["0123abcd"];
+        assert_eq!(friend.name, "Sunny");
+        assert_eq!(friend.first_day, "2026-11-18");
+        assert_eq!(friend.gifts, 2);
+        assert_eq!(friend.choruses, 1);
+
+        book.note_gift("Sunny", "Sunny", "2026-11-19");
+        assert_eq!(book.life.friends.len(), 1, "a name is not an identity");
+
+        book.note_peer_seen("0123abcd", "Sunny II", "2026-11-20");
+        assert_eq!(book.life.friends["0123abcd"].first_day, "2026-11-18");
+        assert_eq!(book.life.friends["0123abcd"].name, "Sunny II");
+    }
+
+    /// A restore keeps only the ledger shapes the core could have written.
+    #[test]
+    fn a_saved_ledger_is_filtered_to_what_the_core_could_have_written() {
+        let mut book = Book::default();
+        book.restore_traits(&serde_json::json!({
+            "traits": {
+                "explorer": "2026-11-18",
+                "bonded": "",
+                "wizard": "2026-11-18",
+                "performer": "yesterday"
+            },
+            "traits_backfilled": true
+        }));
+        assert_eq!(book.life.traits.len(), 2);
+        assert_eq!(book.life.traits["explorer"], "2026-11-18");
+        assert_eq!(book.life.traits["bonded"], "");
+        assert!(book.life.traits_backfilled);
+
+        book.restore_friends(&serde_json::json!({
+            "friends": {
+                "0123abcd": {"name": "Sunny", "first_day": "2026-11-18", "gifts": 3, "choruses": 2},
+                "not an id": {"name": "Mallory", "first_day": "2026-11-18"},
+                "89abcdef": {"name": "Rain", "first_day": "not a day"}
+            }
+        }));
+        assert_eq!(book.life.friends.len(), 1);
+        assert_eq!(book.life.friends["0123abcd"].gifts, 3);
+    }
+
+    /// The restore filter accepts the two new event families and still
+    /// refuses a sentence.
+    #[test]
+    fn quest_and_trait_events_are_known_words() {
+        assert!(is_known_event("quest:walk"));
+        assert!(is_known_event("trait:explorer"));
+        assert!(!is_known_event("quest:do the thing"));
+        assert!(!is_known_event("trait:"));
     }
 }
