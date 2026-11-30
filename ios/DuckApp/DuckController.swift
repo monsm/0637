@@ -491,6 +491,30 @@ final class DuckController: ObservableObject {
     @Published var sleepy = false
     /// The core's lifetime skill book, for the self-play practice beat.
     @Published private(set) var lifeSkillCounts: [String: Int] = [:]
+    /// The duck's real portrait, handed to the model with every question so
+    /// it speaks as someone with a history rather than a stranger holding a
+    /// single /state snapshot. Every line comes from a real counter or day.
+    var aiPortrait: String {
+        var lines: [String] = []
+        let stage = bondStage(careBond)
+        lines.append("bond: \(bondStageName(stage)) (\(Int((careBond * 100).rounded()))%)")
+        if !diaryLines.isEmpty {
+            lines.append("today: " + diaryLines.prefix(6).joined(separator: "; "))
+        }
+        if !quests.isEmpty {
+            lines.append("today's goals: " + quests.map {
+                "\($0.title) \($0.current)/\($0.target)"
+            }.joined(separator: ", "))
+        }
+        if !lifeSkillCounts.isEmpty {
+            let top = lifeSkillCounts.sorted { $0.value > $1.value }.prefix(3)
+                .map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+            lines.append("most-practised: \(top)")
+        }
+        return lines.joined(separator: "\n")
+    }
+    /// The core's lifetime emotion book, for the self-play practice choice.
+    @Published private(set) var lifeEmotionCounts: [String: Int] = [:]
     private var lifeFedKnown = false
     private var feedGate = FeedGate()
     /// The flashlight's colour while lit, nil when off. A toggle publishes the
@@ -2920,6 +2944,7 @@ final class DuckController: ObservableObject {
                         let emotions = life["emotions"] as? [String: Any] ?? [:]
                         let skills = life["skills"] as? [String: Any] ?? [:]
                         self.lifeSkillCounts = skills.compactMapValues { $0 as? Int }
+                        self.lifeEmotionCounts = emotions.compactMapValues { $0 as? Int }
                         self.lastEvents = life["events"] as? [String] ?? self.lastEvents
                         self.updateDex(skills: skills, emotions: emotions)
                         self.vetbookMetres = life["metres"] as? Double ?? 0
@@ -3190,7 +3215,12 @@ final class DuckController: ObservableObject {
             }
             return
         }
-        let prop = selfPlayProp(fingerprint: fingerprint, tick: cues.tick)
+        let prop = selfPlayPropByPractice(
+            skills: lifeSkillCounts,
+            emotions: lifeEmotionCounts,
+            fingerprint: fingerprint,
+            tick: cues.tick
+        )
         let side: Double
         switch prop {
         case .ball, .hoop: side = -1

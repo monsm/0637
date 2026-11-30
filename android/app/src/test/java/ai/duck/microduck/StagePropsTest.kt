@@ -15,6 +15,29 @@ import org.junit.Test
  */
 class StagePropsTest {
     @Test
+    fun selfPlayPractisesTheLeastUsedProp() {
+        val skills = mapOf(
+            "kick_left" to 5, "kick_right" to 3, "roulade" to 9,
+            "ground_pick" to 1, "sit" to 4,
+        )
+        assertEquals(
+            StageProp.Block,
+            selfPlayPropByPractice(skills, mapOf("curious" to 10), "duck", 7),
+        )
+        // The mirror counts the curious emotion; with no curious yet it is
+        // the least-practised and wins over a used prop.
+        assertEquals(
+            StageProp.Mirror,
+            selfPlayPropByPractice(
+                mapOf("kick_left" to 1, "roulade" to 1, "ground_pick" to 1, "sit" to 1),
+                emptyMap(),
+                "duck",
+                7,
+            ),
+        )
+    }
+
+    @Test
     fun bodyZoneNeverHitsAProp() {
         // The duck's body keeps its own taps: x 0.25–0.75, y 0.33–0.68.
         for (x in listOf(0.26f, 0.50f, 0.74f)) {

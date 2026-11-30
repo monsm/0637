@@ -514,6 +514,37 @@ func selfPlayProp(fingerprint: String, tick: Int) -> StagePropHit {
     return list[Int(hash % UInt64(list.count))]
 }
 
+/// The prop the duck practises when left alone: the one it has really used
+/// least. Counts are the core's lifetime books (life.skills + the curious
+/// emotion); a tie goes to the fingerprint/tick hash so two ducks differ.
+func selfPlayPropByPractice(
+    skills: [String: Int],
+    emotions: [String: Int],
+    fingerprint: String,
+    tick: Int
+) -> StagePropHit {
+    func count(_ names: String...) -> Int {
+        names.reduce(0) { $0 + (skills[$1] ?? 0) }
+    }
+    let practice: [StagePropHit: Int] = [
+        .ball: count("kick_left", "kick_right"),
+        .hoop: count("roulade"),
+        .block: count("ground_pick"),
+        .cushion: count("sit"),
+        .mirror: emotions["curious"] ?? 0,
+    ]
+    let least = practice.values.min() ?? 0
+    let candidates = [StagePropHit.ball, .hoop, .block, .mirror, .cushion]
+        .filter { practice[$0] == least }
+    var hash: UInt64 = 0xcbf29ce484222325
+    for byte in fingerprint.utf8 {
+        hash ^= UInt64(byte)
+        hash = hash &* 0x100000001b3
+    }
+    hash ^= UInt64(bitPattern: Int64(tick / selfPlayCooldownTicks))
+    return candidates[Int(hash % UInt64(candidates.count))]
+}
+
 /// The chip that asks for self-play. Off by default; the choice persists so
 /// a child's duck keeps its habit across launches.
 struct SelfPlayChip: View {

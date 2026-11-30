@@ -86,7 +86,9 @@ fun PostcardsSheet(onClose: () -> Unit, onOpenDirector: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
                     ) {
                         Text(
-                            "${route.day} · ${route.points.size}",
+                            "${route.day} · " + Copy.routeSummary(
+                                route.points.size, route.metres, route.falls,
+                            ),
                             color = Color.White.copy(alpha = 0.8f),
                             fontSize = DuckTheme.Type.Caption,
                             modifier = Modifier.weight(1f).testTag("route-${route.id}"),

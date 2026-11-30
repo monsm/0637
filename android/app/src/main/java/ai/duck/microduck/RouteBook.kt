@@ -10,6 +10,10 @@ internal data class RouteCard(
     val id: String,
     val day: String,
     val points: List<List<Double>>,
+    /** The real metres this walk added (life.metres delta). */
+    val metres: Double = 0.0,
+    /** The real falls during this walk (life.falls delta). */
+    val falls: Int = 0,
 )
 
 /**
@@ -40,18 +44,27 @@ internal object RouteBook {
                 item.optString("id", ""),
                 item.optString("day", ""),
                 points,
+                metres = item.optDouble("metres", 0.0),
+                falls = item.optInt("falls", 0),
             )
         }
     } catch (_: Throwable) {
         emptyList()
     }
 
-    fun add(context: Context, points: List<List<Double>>) {
+    fun add(
+        context: Context,
+        points: List<List<Double>>,
+        metres: Double = 0.0,
+        falls: Int = 0,
+    ) {
         if (points.size < 2) return
         val card = RouteCard(
             id = System.currentTimeMillis().toString(36),
             day = LocalDate.now().toString(),
             points = points.takeLast(64),
+            metres = metres.coerceAtLeast(0.0),
+            falls = falls.coerceAtLeast(0),
         )
         val next = (listOf(card) + load(context)).take(MAX)
         save(context, next)
@@ -72,7 +85,9 @@ internal object RouteBook {
                         card.points.forEach { pair ->
                             put(JSONArray(listOf(pair[0], pair[1])))
                         }
-                    }),
+                    })
+                    .put("metres", card.metres)
+                    .put("falls", card.falls),
             )
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

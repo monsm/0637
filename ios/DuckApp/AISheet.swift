@@ -43,7 +43,12 @@ final class ChatStore: ObservableObject {
     /// Fetch the duck's real state, let the model answer in plain words,
     /// then let ChatBrain read the reply aloud. Nothing here reaches the
     /// core beyond the same /state numbers the companion already sends.
-    func ask(config: AIConfig, question: String, language: Copy.Language) {
+    func ask(
+        config: AIConfig,
+        question: String,
+        language: Copy.Language,
+        portrait: String = ""
+    ) {
         guard !busy else { return }
         let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -78,6 +83,7 @@ final class ChatStore: ObservableObject {
                     state: state,
                     language: language,
                     history: history,
+                    portrait: portrait,
                     validate: { reply in
                         // The answer may only quote the facts it was given;
                         // an invented number is never spoken or stored.
@@ -375,7 +381,8 @@ struct AISheet: View {
         chat.ask(
             config: controller.aiConfig,
             question: question,
-            language: Copy.language
+            language: Copy.language,
+            portrait: controller.aiPortrait
         )
     }
 

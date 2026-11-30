@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.roundToInt
 
 /**
  * The companion layer's shell side.
@@ -81,6 +82,21 @@ fun fetchRules(): List<RuleUi>? = try {
 }
 
 /** The `rules.rules` array of a GET /rules answer, timer periods included. */
+/** The duck's real portrait for the model: bond, today's numbers and the
+ *  most-practised skills. Only values the core already publishes. */
+fun aiPortrait(care: CareUi?, life: LifeUi?): String = buildString {
+    care?.let {
+        append("bond ${(it.bond * 100).roundToInt()}%\n")
+    }
+    life?.let { l ->
+        append("today: metres ${"%.1f".format(l.metres)}, pets ${l.pets}, fed ${l.fed}\n")
+        val top = l.skills.entries.sortedByDescending { it.value }.take(3)
+        if (top.isNotEmpty()) {
+            append("most-practised: " + top.joinToString { "${it.key} ${it.value}" })
+        }
+    }
+}.trim()
+
 /** One document carries every creation: named dances plus the block program. */
 internal fun exportCreations(studio: DanceStudio, rules: List<RuleUi>): String {
     val dances = JSONArray()
@@ -428,6 +444,8 @@ data class LifeUi(
     val fed: Int = 0,
     /** Hands that really touched the duck, from /state.life.pets. */
     val pets: Int = 0,
+    /** Lifetime falls, from /state.life.falls. */
+    val falls: Int = 0,
     /** Strokes the microphone classifier heard, from /state.life.sound_pets.
      *  A different sense from a hand: the two counters are never merged. */
     val soundPets: Int = 0,
@@ -463,6 +481,7 @@ fun parseLifeFromState(text: String): LifeUi? = try {
         pickups = life.optInt("pickups", 0),
         fed = life.optInt("fed", 0),
         pets = life.optInt("pets", 0),
+        falls = life.optInt("falls", 0),
         soundPets = life.optInt("sound_pets", 0),
         skills = counts(life.optJSONObject("skills")),
         emotions = counts(life.optJSONObject("emotions")),

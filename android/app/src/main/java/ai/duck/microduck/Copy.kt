@@ -759,6 +759,10 @@ val quack get() = pick("Quack", "叫一声")
     fun echoBest(n: Int) = pick("Echo best: $n sounds", "回声最佳：$n 声")
     fun rpsBest(n: Int) = pick("Rock-paper-scissors best: $n wins", "猜拳最佳：$n 胜")
     val routeShelf get() = pick("Remembered walks", "走过的路")
+    fun routeSummary(points: Int, metres: Double, falls: Int) = pick(
+        "%d pts · %.1f m · %d falls".format(points, metres, falls),
+        "%d 点 · %.1f 米 · 摔 %d 次".format(points, metres, falls),
+    )
     val routeWalkAgain get() = pick("Walk it again", "再走一次")
     val growthBook get() = pick("Growth book", "成长手册")
     val growthWeek get() = pick("Last 7 days", "最近 7 天")

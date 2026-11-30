@@ -1016,6 +1016,10 @@ enum Copy {
         pick("Rock-paper-scissors best: \(n) wins", "猜拳最佳：\(n) 胜")
     }
     static var routeShelf: String { pick("Remembered walks", "走过的路") }
+    static func routeSummary(_ points: Int, _ metres: Double, _ falls: Int) -> String {
+        String(format: pick("%d pts · %.1f m · %d falls", "%d 点 · %.1f 米 · 摔 %d 次"),
+               points, metres, falls)
+    }
     static var routeWalkAgain: String { pick("Walk it again", "再走一次") }
     static var growthBook: String { pick("Growth book", "成长手册") }
     static var growthWeek: String { pick("Last 7 days", "最近 7 天") }

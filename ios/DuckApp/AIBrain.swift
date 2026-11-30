@@ -355,7 +355,8 @@ final class AIBrain {
         question: String,
         state: [String: Any],
         language: Copy.Language,
-        history: [ChatLine] = []
+        history: [ChatLine] = [],
+        portrait: String = ""
     ) -> URLRequest? {
         guard var endpoint = Self.usableEndpoint(config.endpoint) else { return nil }
         if !endpoint.path.contains("chat/completions") {
@@ -384,6 +385,11 @@ final class AIBrain {
         let extra = config.persona.trimmingCharacters(in: .whitespacesAndNewlines)
         if !extra.isEmpty {
             system += "\nThe person asks you to behave like: \(extra)"
+        }
+        // The duck's own real portrait, so the model speaks as someone with
+        // a history instead of a stranger holding one /state snapshot.
+        if !portrait.isEmpty {
+            system += "\nWhat is true about this duck right now:\n\(portrait)"
         }
         // The previous turns are the model's memory; only the current user
         // turn carries the duck's state, so the prompt stays one snapshot.
@@ -473,6 +479,7 @@ final class ChatBrain {
         state: [String: Any],
         language: Copy.Language,
         history: [ChatLine] = [],
+        portrait: String = "",
         validate: ((String) -> String?)? = nil,
         completion: @escaping (String?, String?) -> Void
     ) {
@@ -491,7 +498,8 @@ final class ChatBrain {
             question: trimmed,
             state: state,
             language: language,
-            history: history
+            history: history,
+            portrait: portrait
         ) else {
             completion(nil, Copy.chatNoModel)
             return

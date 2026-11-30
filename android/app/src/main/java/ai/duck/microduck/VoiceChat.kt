@@ -268,6 +268,7 @@ internal fun VoiceChatSection(config: AIConfig) {
                             message = verdict.prompt,
                             chinese = chinese,
                             history = history,
+                            portrait = aiPortrait(fetchCare(), fetchLifeRecord()),
                         )
                         Triple(snapshot, lastHeard, reply)
                     }
