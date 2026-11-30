@@ -1,5 +1,5 @@
-run=46339128174
-sha=799b98f3a2dd2fe5ae67f4c1d52913f963840de5
+run=46383511024
+sha=b1d9837ec1f3a09d7a34d8c63b06fe42c90cec87
 checkout=success
 upstream=success
 toolchain=success
@@ -10,7 +10,7 @@ rustcore=success
 xcodegen=success
 xcodebuild=success
 simsmoke=success
-uitest=success
+uitest=failure
 mujocodev=success
 rustdevice=success
 xcodebuilddev=success
