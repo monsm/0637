@@ -1123,6 +1123,25 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **验证**：Android 全量单测绿（含新增 Quest 1.6/2.0 与 ModelGuard 子串用例）；11 道门禁绿；iOS 新增「拒绝答案不出声」单测，Swift 本机无编译器，交 CI。核心零改动。
 
+### 四之五十九、地毯式审计：性能、边界与并发（2026-11-30）
+
+出处：老板要求「继续全维度地毯式审计 bug、性能」。8 路审计（Android/iOS/Core 运行时、I/O 网络、并发、边界、双端一致性、无障碍/持久化）+ 4 路产品脑暴，24 条性能候选、22 条 bug 候选、16 条新点子，总编去重排名。确认的 high/medium bug 已修：
+
+1. **创作架导入可能清空孩子的积木程序**（high，Android）：导入发生在 `GET /rules` 尚未返回（或失败）时，`rules` 还是空表，合并后会把「只有导入项」甚至空程序 POST 给核心。现在与粘贴路径同一道 `rulesLoaded` 闸门；只有舞、没有规则时也不触碰程序。
+2. **创作架规则在 Android 上永远导不进来**（high）：`importCreations` 构造 `{"rules":[array]}`，而 `parseRules` 要 `{"rules":{"rules":[…]}}`。补上外层包装。
+3. **/state 失败被当成「路走完了」**（high，Android）：失败回包被强转 `PathUi(active=false)`，中途存下残缺路线、庆祝，真正走完再存第二张。现在失败就不推进路线状态。
+4. **iOS 取消步行会被记成完成**：`parsePath` 在每个 active 回包清掉 `pathCancelRequested`，一个取消前的旧回包就能让下一次 inactive 记成完成。现在只在真正 inactive 时清。
+5. **邻居礼物可能替本地喂食记账**：礼物 treat 与本地 `/feed` 同增 `life.fed`；礼物事件到达时取消已上膛的 feed 闸门，两端一致。
+6. **徽章日期给旧徽章补了今天**：新增一次性的「首见基线」，首见时已解锁的徽章保持无日期，之后真正跨过的才写当天。
+7. **iOS 被拒的规则恢复拖垮整段照护恢复**：被拒 `/rules` 原被并进 `delivered`，导致 `companionRestored` 永久关闭、本次会话不再保存 care/life，还显示了核心没在跑的程序。现在规则失败单独报 `rulesError`，不再安装该程序，也不影响 care/life。
+8. **清空聊天的竞态**：清空后，在途回答仍会追加、朗读并落盘。两端加 generation/token，过期回答直接丢弃。
+
+**性能审计结论（未改，登记）**：核心 `publish_ipc` 在无订阅者时仍每 tick 重建 `robot.*` 快照与整帧 clone；Android 仪表 sheet 的 1 Hz 循环在主线程做 7 个阻塞 HTTP；`DuckRenderer.onDrawFrame` 每帧分配 FloatArray 并取核心锁；`ProgressStore` 每个事件同步整账写盘；iOS 1 Hz 回调在主线程无条件重赋大量 `@Published`。这些是下一批性能工作的入口。
+
+**新点子（脑暴 16 条，总编取 9）**：把完成的目标写进终身账本、自娱按最不熟的道具选择、30 天以上的月账、路线挂上真实里程/摔倒记录、摔倒康复曲线、AI 带真实画像、核心持久化特质、邻居友谊簿、平行日子分支对比、可移植性门禁。
+
+**验证**：Android 全量单测绿、门禁绿（棘轮 4367 已写理由）；iOS 交 CI。核心零改动。
+
 ---
 
 ## 八、仓库与复现

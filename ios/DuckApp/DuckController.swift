@@ -1460,6 +1460,7 @@ final class DuckController: ObservableObject {
                 }
                 delivered = delivered && ok
             }
+            var rulesOK = true
             if let rulesPayload {
                 var attempts = 0
                 var ok = false
@@ -1468,11 +1469,16 @@ final class DuckController: ObservableObject {
                     ok = Self.postSyncData("/rules", rulesPayload)
                     if !ok { Thread.sleep(forTimeInterval: 0.25) }
                 }
-                delivered = delivered && ok
+                // A refused program is not part of the care/life verdict:
+                // folding it in would close companionRestored forever and
+                // stop saving care for the rest of the session, and showing
+                // it would claim blocks the core is not running.
+                rulesOK = ok
             }
             DispatchQueue.main.async {
                 guard let self else { return }
-                if !savedRules.isEmpty { self.rules = savedRules }
+                if rulesOK, !savedRules.isEmpty { self.rules = savedRules }
+                if !rulesOK { self.rulesError = Copy.rulesRefusedText }
                 self.companionRestored = delivered
                 // The override is read by a load; the boot set was
                 // resolved before this replay. Re-resolve it only when it
@@ -2864,6 +2870,12 @@ final class DuckController: ObservableObject {
                        let tick = event["tick"] as? Int {
                         if tick != self.lastGiftTick {
                             self.lastGiftTick = tick
+                            // A neighbour's treat increments the same life.fed
+                            // counter a local feed does. If one lands while a
+                            // local tap is armed, the rise is not proof our
+                            // peck happened; drop the gate rather than credit
+                            // a refused tap.
+                            self.feedGate.cancel()
                             let name = event["from_name"] as? String ?? "Duck"
                             // A mood the duck was too busy to play still
                             // arrived: say what happened, not what did not.
@@ -3262,7 +3274,9 @@ final class DuckController: ObservableObject {
             return
         }
         pathWasActive = true
-        pathCancelRequested = false
+        // Do NOT clear a Stop press here: a /state publish generated before
+        // the cancel landed can still say active, and clearing it would let
+        // the next inactive publish record the cancelled walk as finished.
         pathActive = true
         pathReached = path["reached"] as? Int ?? 0
         pathTotal = path["total"] as? Int ?? 0

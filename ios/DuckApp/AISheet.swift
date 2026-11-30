@@ -27,6 +27,9 @@ final class ChatStore: ObservableObject {
     @Published private(set) var busy = false
     private let brain: ChatBrain
     private let defaults: UserDefaults
+    /// Clear bumps this; an answer that arrives after a Clear belongs to a
+    /// conversation that no longer exists and must not be appended or saved.
+    private var generation = 0
 
     init(
         speak: @escaping (String) -> Void,
@@ -53,6 +56,7 @@ final class ChatStore: ObservableObject {
         // The transcript before this question is the model's memory; the new
         // sentence reaches it with the fresh state in the current user turn.
         let history = ChatHistoryStore.trimmed(lines)
+        let gen = generation
         lines.append(ChatLine(fromDuck: false, text: trimmed))
         guard let url = URL(string: "http://127.0.0.1:8765/state") else {
             busy = false
@@ -82,6 +86,9 @@ final class ChatStore: ObservableObject {
                 ) { [weak self] reply, error in
                     guard let self else { return }
                     self.busy = false
+                    // A Clear during the request empties the transcript; the
+                    // old answer must not reappear in it or on disk.
+                    guard gen == self.generation else { return }
                     if let error {
                         self.error = error
                         return
@@ -98,6 +105,7 @@ final class ChatStore: ObservableObject {
 
     /// Empty both the transcript and its local copy.
     func clear() {
+        generation &+= 1
         lines = []
         error = nil
         ChatHistoryStore.clear(defaults: defaults)
