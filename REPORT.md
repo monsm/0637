@@ -1157,7 +1157,7 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **本机测试环境（供复现，不入库）**：Windows 无 MSVC C++ 工具链，GNU 工具链缺 `as.exe`。用 MSYS2 binutils 的 `as.exe` + `libintl-8/libz-1/libzstd/libiconv-2` 放入 `work/binutils/asm/` 并置于 PATH（raw-dylib 需要它），设 `ORT_DYLIB_PATH=work/ort-win/onnxruntime-win-x64-1.24.2/lib/onnxruntime.dll`；脚本 `work/run-core-test.sh`。
 
-**遗留/受阻**：`ffi` 模块（含新增的两条分支增量测试）由 `--features mujoco` 门控，本机无 C++ 编译器无法编译该特性，交 Linux CI 验证；iOS/Android 单测同样交 CI，两端解析器均有真实计数夹具（Android `IntentClientTest`、iOS `BranchCompareTests`）。
+**遗留/受阻**：`ffi` 模块（含新增的两条分支增量测试）由 `--features mujoco` 门控，本机无 C++ 编译器无法真实构建/运行；已用桩 C++ 编译器 + GNU `ar` 完成 `cargo check --features mujoco --tests` 类型检查（通过，ffi 与两条新测试均编译），测试本体交 Linux CI 运行。iOS/Android 单测同样交 CI，两端解析器均有真实计数夹具（Android `IntentClientTest`、iOS `BranchCompareTests`）。
 
 ---
 
