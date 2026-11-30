@@ -325,14 +325,19 @@ fun Shell(
                 val decision = result.first
                 val error = result.second
                 if (decision != null) {
-                    // The duck's answer first: `say` is spoken in the shell's
-                    // language, the body follows the action. The speaker is
-                    // the same possession-mode channel the diary reads with;
-                    // it renders through the duck's own playback session.
-                    if (decision.say.isNotEmpty()) {
+                    // The duck's answer first, but only after the same trust
+                    // guard as the chat sheet: an invented number is never
+                    // spoken. A rejected sentence still lets a real body
+                    // action run; the sentence itself is dropped.
+                    val safeSay = decision.say.takeIf { it.isNotEmpty() }
+                        ?.let { ModelGuard.check(it, (state ?: "") + "\n" + heard) }
+                    if (decision.say.isNotEmpty() && safeSay == null) {
+                        aiError = Copy.chatGuard
+                    }
+                    if (safeSay != null) {
                         withContext(Dispatchers.Main) {
                             speaker.speak(
-                                decision.say,
+                                safeSay,
                                 if (Copy.language == Copy.Language.Chinese) {
                                     java.util.Locale.SIMPLIFIED_CHINESE
                                 } else {
@@ -341,7 +346,7 @@ fun Shell(
                             )
                         }
                     }
-                    aiDecision = executeAIDecision(decision)
+                    aiDecision = executeAIDecision(decision, safeSay)
                     soundLine = aiDecision
                     aiStatus = if (config.enabled) Copy.aiOn else Copy.aiOff
                 }
@@ -508,6 +513,9 @@ fun Shell(
         )
         val duck = core
         if (duck != null) duck.queueSound(tag) else quack?.invoke()
+        // Parity with iOS: a bell rung while a recording is open is a real
+        // sound step, with the tag the duck actually answered.
+        dance.record("sound", tag, tag)
         soundLine = Copy.heardSound(tag)
     }
     // The core's own life book: the meal gate and the record layer both read
@@ -4070,7 +4078,15 @@ private fun InstrumentSheet(
                     ) { onFlashlight() }
                 }
             }
-            DuckChipWrap {
+            // Seven 48 dp swatches do not fit a 320 dp phone in a plain Row;
+            // the palette scrolls horizontally so the last colour is always
+            // reachable, never clipped behind the sheet edge.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm),
+            ) {
                 for (name in LED_COLORS) {
                     LedSwatch(name, onLedColor)
                 }

@@ -209,6 +209,7 @@ val quack get() = pick("Quack", "叫一声")
     val lightRed get() = pick("Red!", "红灯！")
     val fastTitle get() = pick("Fast-forward the clock", "快进照护时钟")
     val fastOn get() = pick("60× running", "60× 运行中")
+    val fastStart get() = pick("Start 60×", "开始 60×")
     val fastOff get() = pick("Fast-forward off", "快进 · 关")
     val fastNote get() = pick("60× · stops itself after 20 s", "60× · 20 秒后自动停")
     fun fastResult(h0: Double, h1: Double, m0: Double, m1: Double) = pick(

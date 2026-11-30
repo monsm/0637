@@ -171,6 +171,31 @@ final class AIBrainChatTests: XCTestCase {
         wait(for: [done], timeout: 1)
     }
 
+    func testARejectedAnswerIsNotSpoken() {
+        let payload = #"{"choices":[{"message":{"content":"You gave me 12 treats"}}]}"#
+        let transport = FakeTransport()
+        transport.data = Data(payload.utf8)
+        var spoken: [String] = []
+        let brain = ChatBrain(
+            transport: transport,
+            speak: { spoken.append($0) }
+        )
+        let done = expectation(description: "guard")
+        brain.ask(
+            config: makeConfig(),
+            question: "how many treats?",
+            state: ["tick": 42],
+            language: .english,
+            validate: { _ in nil }
+        ) { reply, error in
+            XCTAssertNil(reply)
+            XCTAssertEqual(error, Copy.chatGuard)
+            XCTAssertTrue(spoken.isEmpty, "a rejected answer must never be spoken")
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 1)
+    }
+
     func testHTTPFailureIsAnErrorAndSpeaksNothing() {
         let transport = FakeTransport()
         transport.response = HTTPURLResponse(

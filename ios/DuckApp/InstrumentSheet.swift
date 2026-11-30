@@ -728,21 +728,25 @@ struct InstrumentSheet: View {
     /// rule and a dance use. The row above reads /state.leds.color, so a
     /// clap->blue rule lights the swatch without any tap here.
     private var flashlightPalette: some View {
-        HStack(spacing: DuckSpace.xxs) {
-            ForEach(Self.ledColours, id: \.self) { color in
-                Button {
-                    controller.setFlashlight(color: color)
-                } label: {
-                    Circle()
-                        .fill(Color.duckLed(color))
-                        .frame(width: 30, height: 30)
-                        .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+        // Seven 44 pt targets do not fit a 320 pt phone; the strip scrolls so
+        // the last colour is reachable instead of clipped.
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DuckSpace.xxs) {
+                ForEach(Self.ledColours, id: \.self) { color in
+                    Button {
+                        controller.setFlashlight(color: color)
+                    } label: {
+                        Circle()
+                            .fill(Color.duckLed(color))
+                            .frame(width: 30, height: 30)
+                            .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Copy.lightColour(color))
+                    .accessibilityIdentifier("flashlight-colour-\(color)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Copy.lightColour(color))
-                .accessibilityIdentifier("flashlight-colour-\(color)")
             }
         }
     }

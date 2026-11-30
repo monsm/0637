@@ -21,11 +21,11 @@ enum RouteBook {
 
     static func add(_ points: [[Double]], defaults: UserDefaults = .standard) {
         guard points.count >= 2 else { return }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
         let card = RouteCard(
             id: UUID().uuidString,
-            day: formatter.string(from: Date()),
+            day: DuckDate.dayKey(),
+            // The core caps an accepted route at 64 points and omits the
+            // origin, so this is the whole route, not a truncated tail.
             points: Array(points.suffix(64))
         )
         let cards = ([card] + load(defaults: defaults).filter { $0.id != card.id }).prefix(10)

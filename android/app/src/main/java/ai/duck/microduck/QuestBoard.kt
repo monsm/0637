@@ -15,7 +15,10 @@ data class QuestUi(
     /** The real count behind the core's fraction, never a phone-side guess. */
     val current: Int
         get() = if (target > 0) {
-            minOf(target, kotlin.math.round(progress * target).toInt())
+            // Floor, not round: a fractional metre at 1.6/2.0 must not read
+            // "2/2" while the core still says not done.
+            val raw = kotlin.math.floor(progress * target).toInt()
+            if (done) target else raw.coerceIn(0, (target - 1).coerceAtLeast(0))
         } else {
             if (done) 1 else 0
         }

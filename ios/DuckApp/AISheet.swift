@@ -73,7 +73,12 @@ final class ChatStore: ObservableObject {
                     question: trimmed,
                     state: state,
                     language: language,
-                    history: history
+                    history: history,
+                    validate: { reply in
+                        // The answer may only quote the facts it was given;
+                        // an invented number is never spoken or stored.
+                        ModelGuard.check(reply, facts: stateFacts + "\n" + trimmed)
+                    }
                 ) { [weak self] reply, error in
                     guard let self else { return }
                     self.busy = false
@@ -82,16 +87,7 @@ final class ChatStore: ObservableObject {
                         return
                     }
                     if let reply {
-                        // The answer may only quote the facts it was given;
-                        // an invented number is never spoken or stored.
-                        guard let safe = ModelGuard.check(
-                            reply,
-                            facts: stateFacts + "\n" + trimmed
-                        ) else {
-                            self.error = Copy.chatGuard
-                            return
-                        }
-                        self.lines.append(ChatLine(fromDuck: true, text: safe))
+                        self.lines.append(ChatLine(fromDuck: true, text: reply))
                         self.lines = ChatHistoryStore.trimmed(self.lines)
                         ChatHistoryStore.save(self.lines, defaults: self.defaults)
                     }

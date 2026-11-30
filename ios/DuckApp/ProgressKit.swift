@@ -168,6 +168,10 @@ final class ProgressStore: ObservableObject {
     private var coreSoundPets = 0
     private var coreMetres = 0
     private var coreFed = 0
+    /// The first /state read only establishes the lifetime baselines; it
+    /// never unlocks a badge or fires the launch celebration. Real changes
+    /// after it are what the wall may credit.
+    private var lifeBaselineReady = false
 
     /// Injectable for the unit tests: they pass a throwaway directory so
     /// one test's facts never leak into another's wall.
@@ -256,9 +260,20 @@ final class ProgressStore: ObservableObject {
         let skills = max(0, skillsTotal)
         let petCount = max(0, pets)
         let soundPetCount = max(0, soundPets)
-        let metreCount = max(0, Int(metres.rounded()))
+        let metreCount = max(0, Int(metres.rounded(.down)))
         let mealCount = max(0, fed)
         queue.async {
+            if !self.lifeBaselineReady {
+                self.lifeBaselineReady = true
+                self.coreSkillsTotal = skills
+                self.corePets = petCount
+                self.coreSoundPets = soundPetCount
+                self.coreMetres = metreCount
+                self.coreFed = mealCount
+                let snapshot = self.makeSnapshot()
+                DispatchQueue.main.async { self.apply(snapshot) }
+                return
+            }
             guard skills != self.coreSkillsTotal
                 || petCount != self.corePets
                 || soundPetCount != self.coreSoundPets

@@ -149,7 +149,7 @@ final class DuckController: ObservableObject {
     struct CreationsDoc: Codable {
         var format: String
         var dances: [SavedDance]
-        var rules: String
+        var rules: [DuckRule]
     }
     @Published var rules: [DuckRule] = []
     /// Why the core refused the last program, if it did. Empty otherwise.
@@ -167,7 +167,11 @@ final class DuckController: ObservableObject {
         /// own fraction and target — never a phone-side guess.
         var current: Int {
             guard target > 0 else { return done ? 1 : 0 }
-            return min(target, Int((progress * Double(target)).rounded()))
+            // Floor, not round: a fractional metre at 1.6/2.0 must not read
+            // "2/2" while the core still says not done. A not-done row can
+            // never claim the target.
+            let raw = Int((progress * Double(target)).rounded(.down))
+            return done ? target : min(max(raw, 0), max(target - 1, 0))
         }
     }
     @Published var quests: [QuestCard] = []
@@ -1520,12 +1524,7 @@ final class DuckController: ObservableObject {
     /// The phone's calendar day in ISO form. The core measures quests; the
     /// shell owns what "today" means.
     private static func isoDay() -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
+        DuckDate.dayKey()
     }
 
     /// Tell the core whose calendar day it is — but only when it changed.
@@ -1726,31 +1725,39 @@ final class DuckController: ObservableObject {
                 }
                 guard let decision else { return }
                 self.aiStatus = Copy.aiOn
-                self.executeAI(decision)
+                let stateFacts = (try? JSONSerialization.data(withJSONObject: state))
+                    .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                self.executeAI(decision, facts: stateFacts + "\n" + heard)
             }
         }
     }
 
-    private func executeAI(_ decision: AIDecision) {
+    private func executeAI(_ decision: AIDecision, facts: String) {
         // The duck's answer comes first: `say` is the conversation, the
-        // action is the body following it. A talk-only turn executes
-        // nothing and just speaks. The system voice reads it in the
-        // language the app is showing; the jaw follows through the
-        // speaker's onChange, exactly as the diary reading does.
-        if !decision.say.isEmpty {
+        // action is the body following it. The words pass the same trust
+        // guard as the chat sheet BEFORE they are spoken: an invented
+        // number is never voiced. A rejected sentence still lets a real
+        // body action run, but the sentence itself is dropped.
+        let safeSay = decision.say.isEmpty
+            ? nil
+            : ModelGuard.check(decision.say, facts: facts)
+        if !decision.say.isEmpty, safeSay == nil {
+            aiError = Copy.chatGuard
+        }
+        if let safeSay {
             speaker.updateLanguage(Copy.language)
-            speaker.speak(decision.say)
+            speaker.speak(safeSay)
         }
         guard decision.action != "talk" else {
-            aiDecision = decision.say
+            aiDecision = safeSay ?? ""
             return
         }
         // The model answers with wire names (`kick_left`). The stage says
         // what a person calls them; the instrument/API keep the wire.
         // When the duck also said something, the pill shows the sentence —
         // the words are the conversation, the action is the footnote.
-        if !decision.say.isEmpty {
-            aiDecision = decision.say
+        if let safeSay {
+            aiDecision = safeSay
         } else {
             let shownValue = decision.action == "skill" || decision.action == "emotion"
                 ? SkillLabel.of(decision.value)
@@ -2341,9 +2348,7 @@ final class DuckController: ObservableObject {
     private var diaryLoaded = false
 
     private static func diaryTodayKey(_ now: Date = Date()) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: now)
+        DuckDate.dayKey(now)
     }
 
     /// Load the diary's facts from the duck's own day row; ask the configured
@@ -3284,7 +3289,7 @@ final class DuckController: ObservableObject {
     /// programs — in a format both phones read. It travels as text, exactly
     /// like a dance or a rule program already does.
     func creationsExportText() -> String? {
-        let doc = CreationsDoc(format: "microduck-creations/1", dances: dance.shelf, rules: rulesShareText)
+        let doc = CreationsDoc(format: "microduck-creations/1", dances: dance.shelf, rules: rules)
         guard let data = try? JSONEncoder().encode(doc) else { return nil }
         return String(data: data, encoding: .utf8)
     }
@@ -3295,7 +3300,13 @@ final class DuckController: ObservableObject {
               doc.format == "microduck-creations/1"
         else { return false }
         for saved in doc.dances { dance.importSavedDance(saved) }
-        if !doc.rules.isEmpty { _ = importRules(from: doc.rules) }
+        // Rules merge by identity, capped at the editor's eight-block budget;
+        // the same format Android writes (an array of rule objects).
+        var merged = rules
+        for rule in doc.rules where !merged.contains(rule) {
+            if merged.count < 8 { merged.append(rule) }
+        }
+        if merged != rules { saveRules(merged) }
         return true
     }
 

@@ -19,6 +19,14 @@ final class ModelGuardTests: XCTestCase {
         XCTAssertNil(ModelGuard.check("See https://example.test", facts: facts))
     }
 
+    func testANumberInsideAnotherNumberIsRejected() {
+        XCTAssertNil(ModelGuard.check("you did 3 tricks", facts: #"{"bond":0.3,"battery":73}"#))
+    }
+
+    func testAnExactValuePassesWithADifferentTrailingZero() {
+        XCTAssertEqual(ModelGuard.check("73%", facts: #"{"battery":73}"#), "73%")
+    }
+
     func testEmptyOrRunawayIsRejected() {
         XCTAssertNil(ModelGuard.check("   ", facts: facts))
         XCTAssertNil(ModelGuard.check(String(repeating: "x", count: ModelGuard.maxChars + 1), facts: facts))
