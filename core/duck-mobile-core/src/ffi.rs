@@ -236,6 +236,43 @@ struct Branch {
     label: String,
     runtime: crate::runtime::DuckRuntime<MujocoIo>,
     tick: u64,
+    /// The life counters at the instant the fork was taken. A branch
+    /// inherits the duck's whole lifetime; comparing branches means
+    /// comparing what each did since its own fork, so the inherited totals
+    /// are subtracted here rather than attributed to the branch.
+    base: LifeBaseline,
+}
+
+/// Four lifetime counters, copied at a fork. Metres and powered seconds keep
+/// the same 0.1 rounding the day rows use.
+#[derive(Debug, Clone, Copy)]
+struct LifeBaseline {
+    metres: f64,
+    powered_s: f64,
+    falls: u64,
+    rolls: u64,
+}
+
+impl LifeBaseline {
+    fn of(life: &crate::vetbook::Life) -> Self {
+        Self {
+            metres: life.metres,
+            powered_s: life.powered_s,
+            falls: life.falls,
+            rolls: life.skills.get("roulade").copied().unwrap_or(0),
+        }
+    }
+
+    fn delta(&self, life: &crate::vetbook::Life) -> serde_json::Value {
+        let rounded = |now: f64, base: f64| ((now - base) * 10.0).round().max(0.0) / 10.0;
+        let rolls = life.skills.get("roulade").copied().unwrap_or(0);
+        json!({
+            "metres": rounded(life.metres, self.metres),
+            "powered_s": rounded(life.powered_s, self.powered_s),
+            "falls": life.falls.saturating_sub(self.falls),
+            "rolls": rolls.saturating_sub(self.rolls),
+        })
+    }
 }
 
 /// The `robot.*` protocol's handler side, wired to the core's own execution
@@ -3155,6 +3192,7 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                         core.branches.push(Branch {
                             label: label.clone(),
                             tick,
+                            base: LifeBaseline::of(&core.runtime.book().life),
                             runtime: fork,
                         });
                         json!({ "ok": true, "label": label, "tick": tick })
@@ -3879,6 +3917,11 @@ fn publish_state(core: &DuckCore) {
                 "trunk": branch.runtime.io().trunk(),
                 "gravity": branch.runtime.io().gravity(),
                 "label_state": branch.runtime.bringup().label(),
+                // Real deltas from the fork instant, one row per branch:
+                // metres walked, falls, rolls, and powered seconds. Nothing
+                // here is a score; it is what each timeline actually did.
+                "life_delta": branch.base.delta(&branch.runtime.book().life),
+                "trunk_delta": branch.base.delta(original),
             })
         })
         .collect();
@@ -5176,6 +5219,7 @@ pub unsafe extern "C" fn duck_core_fork(core: *mut DuckCore, label: *const c_cha
     core.branches.push(Branch {
         label,
         tick: fork.clock().tick,
+        base: LifeBaseline::of(&core.runtime.book().life),
         runtime: fork,
     });
     0
