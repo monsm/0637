@@ -3280,8 +3280,8 @@ sleep 1
 # sheet, then swipe its scroll and try the tap each round. The emulator is
 # 320x640 — every coordinate stays on-screen.
 HANDOVER_OK=0
-for _ in $(seq 1 12); do
-  adb shell input swipe 160 560 160 140 300 > /dev/null 2>&1 || true
+for _ in $(seq 1 20); do
+  adb shell input swipe 160 520 160 200 500 > /dev/null 2>&1 || true
   sleep 0.6
   if tap_text "明信片" > /dev/null 2>&1 || tap_text "Postcards" > /dev/null 2>&1; then
     HANDOVER_OK=1
