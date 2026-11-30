@@ -13,12 +13,14 @@ final class VetbookCardTests: XCTestCase {
         highlights: [String: Any] = [:],
         care: [String: Any] = [:],
         life: [String: Any] = [:],
-        fingerprint: String = ""
+        fingerprint: String = "",
+        traits: [String: Any] = [:]
     ) -> [String: Any] {
         var json: [String: Any] = ["format": "microduck-vetbook/1"]
         if !highlights.isEmpty { json["highlights"] = highlights }
         if !care.isEmpty { json["care"] = care }
         if !life.isEmpty { json["life"] = life }
+        if !traits.isEmpty { json["traits"] = traits }
         if !fingerprint.isEmpty { json["build"] = ["fingerprint": fingerprint] }
         return json
     }
@@ -111,22 +113,41 @@ final class VetbookCardTests: XCTestCase {
         XCTAssertEqual(clamped.bond, 100)
     }
 
-    /// A real lifetime counter earns its trait; an empty life is not a list
-    /// of earned words.
-    func testTraitsComeOnlyFromRealCounters() {
-        var model = VetbookCardModel()
-        model.metres = 21
-        model.rolls = 12
-        model.pets = 25
-        model.bond = 80
-        let traits = VetbookTraits.earned(model)
-        XCTAssertTrue(traits.contains(Copy.traitExplorer))
-        XCTAssertTrue(traits.contains(Copy.traitPerformer))
-        XCTAssertTrue(traits.contains(Copy.traitCuddler))
-        XCTAssertTrue(traits.contains(Copy.traitBonded))
-        XCTAssertFalse(traits.contains(Copy.traitGatherer))
+    /// The traits are the core's own verdicts: the card translates the ids
+    /// it finds and never derives a trait from the card's own numbers.
+    func testTraitsComeFromTheCoreVerdicts() {
+        let model = VetbookCardParser.parse(document(
+            highlights: ["metres": 21, "rolls": 12, "pets": 25, "bond": 80],
+            traits: ["explorer": "2026-11-18", "performer": "2026-11-19", "bonded": ""]
+        ))
+        XCTAssertEqual(
+            VetbookTraits.earned(model),
+            [Copy.traitExplorer, Copy.traitPerformer, Copy.traitBonded]
+        )
 
-        let empty = VetbookTraits.earned(VetbookCardModel())
-        XCTAssertEqual(empty, [Copy.traitNone])
+        // Numbers over the old thresholds with no core verdict earn nothing:
+        // the collection is the one place a trait is decided.
+        let undeclared = VetbookCardParser.parse(document(highlights: ["metres": 21, "rolls": 12]))
+        XCTAssertEqual(VetbookTraits.earned(undeclared), [Copy.traitNone])
+
+        // An id the collection does not define is not a word.
+        let unknown = VetbookCardParser.parse(document(
+            traits: ["explorer": "2026-11-18", "wizard": "2026-11-18"]
+        ))
+        XCTAssertEqual(VetbookTraits.earned(unknown), [Copy.traitExplorer])
+    }
+
+    /// A soft landing is a fact beside the falls, and a document from
+    /// before it keeps it absent rather than inventing a zero.
+    func testSoftLandingsRideBesideFalls() {
+        let model = VetbookCardParser.parse(document(
+            highlights: ["falls": 2, "soft_landings": 1]
+        ))
+        XCTAssertEqual(model.falls, 2)
+        XCTAssertEqual(model.softLandings, 1)
+
+        let before = VetbookCardParser.parse(document(highlights: ["falls": 2]))
+        XCTAssertEqual(before.falls, 2)
+        XCTAssertNil(before.softLandings)
     }
 }

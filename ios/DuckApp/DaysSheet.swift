@@ -19,6 +19,7 @@ struct DaysDay: Equatable {
     let pets: Int
     let pickups: Int
     let falls: Int
+    let softLandings: Int
     let fed: Int
     let claps: Int
     let whistles: Int
@@ -42,6 +43,16 @@ struct DaysDay: Equatable {
         totals(json, day: "")
     }
 
+    /// The one day-row date: kept verbatim, edges trimmed. A month row has
+    /// the same counters under `month`, parsed here so the board reads
+    /// month buckets from the same key list.
+    static func parseMonth(_ json: [String: Any]) -> DaysDay? {
+        guard let raw = json["month"] as? String else { return nil }
+        let month = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !month.isEmpty else { return nil }
+        return totals(json, day: month)
+    }
+
     private static func totals(_ json: [String: Any], day: String) -> DaysDay {
         DaysDay(
             day: day,
@@ -51,6 +62,7 @@ struct DaysDay: Equatable {
             pets: json["pets"] as? Int ?? 0,
             pickups: json["pickups"] as? Int ?? 0,
             falls: json["falls"] as? Int ?? 0,
+            softLandings: json["soft_landings"] as? Int ?? 0,
             fed: json["fed"] as? Int ?? 0,
             claps: json["claps"] as? Int ?? 0,
             whistles: json["whistles"] as? Int ?? 0,
@@ -70,6 +82,7 @@ struct DaysDay: Equatable {
             DaysLine(label: Copy.daysPets, value: "\(pets)"),
             DaysLine(label: Copy.daysPickups, value: "\(pickups)"),
             DaysLine(label: Copy.daysFalls, value: "\(falls)"),
+            DaysLine(label: Copy.daysSoftLandings, value: "\(softLandings)"),
             DaysLine(label: Copy.daysFed, value: "\(fed)"),
             DaysLine(label: Copy.daysClaps, value: "\(claps)"),
             DaysLine(label: Copy.daysWhistles, value: "\(whistles)"),
@@ -104,6 +117,10 @@ struct DaysBoard: Equatable {
     let days: [DaysDay]
     let today: DaysDay?
     let week: DaysDay?
+    /// Month buckets the core summed from the day rows. Each carries a
+    /// `month` label and the same counters; an absent or broken months
+    /// array reads as no month card, exactly like the week card.
+    let months: [DaysDay]
 
     /// Parse the whole document. Broken JSON or a shape without a `days`
     /// array returns nil — the sheet then shows nothing rather than a
@@ -123,7 +140,10 @@ struct DaysBoard: Equatable {
         let days = rows.compactMap { DaysDay.parse($0) }
         let today = (root["today"] as? [String: Any]).flatMap { DaysDay.parse($0) }
         let week = (root["week"] as? [String: Any]).map { DaysDay.totals($0) }
-        return DaysBoard(days: days, today: today, week: week)
+        let months = (root["months"] as? [[String: Any]] ?? []).compactMap {
+            DaysDay.parseMonth($0)
+        }
+        return DaysBoard(days: days, today: today, week: week, months: months)
     }
 
     /// The board is empty when the core sent no finished day and no today.
@@ -158,6 +178,12 @@ struct DaysBoard: Equatable {
         if let week {
             out.append(Copy.daysWeek)
             for line in week.lines {
+                out.append("\(line.label): \(line.value)")
+            }
+        }
+        for month in months {
+            out.append(month.day)
+            for line in month.lines {
                 out.append("\(line.label): \(line.value)")
             }
         }
@@ -261,6 +287,9 @@ struct DaysSheet: View {
                     if let week = board.week {
                         weekCard(week)
                     }
+                    if !board.months.isEmpty {
+                        monthCard(board.months)
+                    }
                     if let today = board.today {
                         dayRow(today, title: Copy.daysToday)
                     }
@@ -322,8 +351,22 @@ struct DaysSheet: View {
         .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: DuckRadius.control))
     }
 
+    /// The month buckets the core summed, each row the same counters as a
+    /// day. They share the day-row rendering; only the title differs.
+    private func monthCard(_ months: [DaysDay]) -> some View {
+        VStack(alignment: .leading, spacing: DuckSpace.xs) {
+            Text(Copy.daysMonths)
+                .font(.duckBody.weight(.semibold))
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("days-months")
+            ForEach(months, id: \.day) { month in
+                dayRow(month, title: month.day)
+            }
+        }
+    }
+
     /// One day: the date (or the Today word for the core's running row) and
-    /// all nine counters, the same set and order as the week card and the
+    /// all ten counters, the same set and order as the week card and the
     /// share document (and Android's day rows). A row exists only when the
     /// core sent it; the shell never lays out a zero day.
     private func dayRow(_ day: DaysDay, title: String) -> some View {

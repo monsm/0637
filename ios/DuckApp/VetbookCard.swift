@@ -32,6 +32,7 @@ struct VetbookCardModel: Equatable {
     var rolls: Int?
     var pickups: Int?
     var falls: Int?
+    var softLandings: Int?
     var pets: Int?
     var fed: Int?
     var claps: Int?
@@ -43,6 +44,9 @@ struct VetbookCardModel: Equatable {
     var fullness: Int?
     var mood: Int?
     var bond: Int?
+    /// The trait ids the core says this life has earned. The shell only
+    /// translates them; it never decides a trait from the numbers.
+    var traits: [String] = []
     /// The build's provenance hash, cut to the first eight digits.
     var fingerprint: String?
 
@@ -57,18 +61,27 @@ struct VetbookCardModel: Equatable {
     }
 }
 
-/// The earned traits: a real lifetime counter earns its word. An empty life
-/// is still becoming itself — never a blank.
+/// The earned traits: the core decides which words this life has earned.
+/// An empty life is still becoming itself — never a blank.
 enum VetbookTraits {
+    /// The trait ids, in the order the collection decides them.
+    static let order = ["explorer", "performer", "gatherer", "cuddler", "bonded"]
+
+    /// The words the core's verdicts translate into. The shell never
+    /// derives a trait from the card's own numbers; that is the core's
+    /// bookkeeping, written once, with its first day.
     static func earned(_ model: VetbookCardModel) -> [String] {
-        var traits: [String] = []
-        if (model.metres ?? 0) >= 20 { traits.append(Copy.traitExplorer) }
-        if (model.rolls ?? 0) >= 10 { traits.append(Copy.traitPerformer) }
-        if (model.pickups ?? 0) >= 10 { traits.append(Copy.traitGatherer) }
-        if (model.pets ?? 0) >= 20 { traits.append(Copy.traitCuddler) }
-        if (model.bond ?? 0) >= 80 { traits.append(Copy.traitBonded) }
-        if model.isEmpty { traits.append(Copy.traitNone) }
-        return Array(Set(traits)).sorted()
+        let words = order.compactMap { id -> String? in
+            guard model.traits.contains(id) else { return nil }
+            switch id {
+            case "explorer": return Copy.traitExplorer
+            case "performer": return Copy.traitPerformer
+            case "gatherer": return Copy.traitGatherer
+            case "cuddler": return Copy.traitCuddler
+            default: return Copy.traitBonded
+            }
+        }
+        return words.isEmpty ? [Copy.traitNone] : words
     }
 }
 
@@ -83,6 +96,7 @@ enum VetbookCardParser {
             model.rolls = highlights["rolls"] as? Int
             model.pickups = highlights["pickups"] as? Int
             model.falls = highlights["falls"] as? Int
+            model.softLandings = highlights["soft_landings"] as? Int
             model.pets = highlights["pets"] as? Int
             model.fed = highlights["fed"] as? Int
             model.claps = highlights["claps"] as? Int
@@ -91,6 +105,11 @@ enum VetbookCardParser {
         if let life = json["life"] as? [String: Any],
            let powered = life["powered_s"] as? Double {
             model.poweredHours = powered / 3600.0
+        }
+        // The core's own trait verdicts, keyed by id with the first day as
+        // the value. The shell keeps the ids it knows and translates them.
+        if let traits = json["traits"] as? [String: Any] {
+            model.traits = VetbookTraits.order.filter { traits[$0] != nil }
         }
         if let care = json["care"] as? [String: Any] {
             // The same three percentages the core's own Markdown page
@@ -216,6 +235,7 @@ struct VetbookCardContent: View {
         if let rolls = model.rolls { cells.append(VetbookCell(value: "\(rolls)", label: Copy.rolls)) }
         if let pickups = model.pickups { cells.append(VetbookCell(value: "\(pickups)", label: Copy.pickups)) }
         if let falls = model.falls { cells.append(VetbookCell(value: "\(falls)", label: Copy.vetbookFalls)) }
+        if let soft = model.softLandings { cells.append(VetbookCell(value: "\(soft)", label: Copy.vetbookSoftLandings)) }
         if let pets = model.pets { cells.append(VetbookCell(value: "\(pets)", label: Copy.vetbookPets)) }
         if let fed = model.fed { cells.append(VetbookCell(value: "\(fed)", label: Copy.vetbookFed)) }
         if let claps = model.claps { cells.append(VetbookCell(value: "\(claps)", label: Copy.vetbookClaps)) }

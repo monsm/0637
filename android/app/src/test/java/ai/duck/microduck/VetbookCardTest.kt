@@ -19,11 +19,18 @@ import org.junit.Test
 class VetbookCardTest {
 
     /** A document the core could have written, with only the given blocks. */
-    private fun doc(highlights: String = "", life: String = "", care: String = "", fingerprint: String = ""): String {
+    private fun doc(
+        highlights: String = "",
+        life: String = "",
+        care: String = "",
+        fingerprint: String = "",
+        traits: String = "",
+    ): String {
         val build = if (fingerprint.isEmpty()) "" else """, "build": {"fingerprint": "$fingerprint"}"""
         val lifeBlock = if (life.isEmpty()) "" else """, "life": {$life}"""
         val careBlock = if (care.isEmpty()) "" else """, "care": {$care}"""
-        return """{"format": "microduck-vetbook/1", "highlights": {$highlights}$build$lifeBlock$careBlock}"""
+        val traitBlock = if (traits.isEmpty()) "" else """, "traits": {$traits}"""
+        return """{"format": "microduck-vetbook/1", "highlights": {$highlights}$build$lifeBlock$careBlock$traitBlock}"""
     }
 
     /** Fail with the document in the message, so a red test says what broke. */
@@ -151,25 +158,56 @@ class VetbookCardTest {
     }
 
     @Test
-    fun `a real lifetime counter earns its trait`() {
-        val model = VetbookCardModel(
-            metres = 21.0,
-            rolls = 12,
-            pickups = 0,
-            pets = 25,
-            bond = 80,
+    fun `the core's trait verdicts translate to the card's words`() {
+        val model = parsed(
+            doc(
+                highlights = """"metres":21.0,"rolls":12,"pickups":0,"pets":25,"bond":80""",
+                traits = """"explorer":"2026-11-18","performer":"2026-11-19","bonded":"""",
+            ),
         )
         val traits = earnedTraits(model)
-        assertTrue(Copy.traitExplorer in traits)
-        assertTrue(Copy.traitPerformer in traits)
-        assertTrue(Copy.traitCuddler in traits)
-        assertTrue(Copy.traitBonded in traits)
-        assertTrue(Copy.traitGatherer !in traits)
+        assertEquals(
+            listOf(Copy.traitExplorer, Copy.traitPerformer, Copy.traitBonded),
+            traits,
+        )
     }
 
     @Test
     fun `an empty life is not a list of earned words`() {
         val traits = earnedTraits(VetbookCardModel())
         assertEquals(1, traits.size) // the honest "still becoming itself"
+    }
+
+    @Test
+    fun `a trait the document did not carry is not earned from the numbers`() {
+        // 21 m and 12 rolls are over the old thresholds: the core decided
+        // neither trait, so the card must not reinvent them from the tiles.
+        val model = parsed(doc(highlights = """"metres":21.0,"rolls":12"""))
+        assertEquals(listOf(Copy.traitNone), earnedTraits(model))
+    }
+
+    @Test
+    fun `an unknown trait word is not translated into a word`() {
+        val model = parsed(doc(traits = """"explorer":"2026-11-18","wizard":"2026-11-18""""))
+        assertEquals(listOf(Copy.traitExplorer), earnedTraits(model))
+    }
+
+    @Test
+    fun `a soft landing is a fact beside the falls`() {
+        val model = parsed(doc(highlights = """"falls":2,"soft_landings":1"""))
+        assertEquals(2, model.falls)
+        assertEquals(1, model.softLandings)
+        val tiles = vetbookTiles(model)
+        assertEquals(
+            listOf("2" to Copy.vetbookFalls, "1" to Copy.vetbookSoftLandings),
+            tiles,
+        )
+    }
+
+    @Test
+    fun `a document that predates soft landings leaves it absent, not zero`() {
+        val model = parsed(doc(highlights = """"falls":2"""))
+        assertEquals(2, model.falls)
+        assertNull(model.softLandings)
     }
 }

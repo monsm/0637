@@ -620,6 +620,7 @@ enum Copy {
     static var vetbookCardNone: String { pick("No records yet", "还没有记录") }
     static var vetbookCardPowered: String { pick("time together", "陪伴时长") }
     static var vetbookFalls: String { pick("falls", "摔倒") }
+    static var vetbookSoftLandings: String { pick("soft landings", "稳稳落地") }
     static var vetbookPets: String { pick("petted", "被摸") }
     static var vetbookFed: String { pick("fed", "被喂") }
     static var vetbookClaps: String { pick("claps", "拍手") }
@@ -823,6 +824,7 @@ enum Copy {
     // core's. Key parity with Android is checked by check-copy-keys.py.
     static var daysTitle: String { pick("Days", "日子") }
     static var daysWeek: String { pick("This week", "这一周") }
+    static var daysMonths: String { pick("Months", "这一月") }
     static var daysToday: String { pick("Today", "今天") }
     static var daysEmpty: String { pick("No full days yet", "还没有一整天的记录") }
     static var daysShare: String { pick("Share", "分享") }
@@ -832,6 +834,7 @@ enum Copy {
     static var daysPets: String { pick("Pets", "被摸") }
     static var daysPickups: String { pick("Picked up", "被抱起") }
     static var daysFalls: String { pick("Falls", "摔倒") }
+    static var daysSoftLandings: String { pick("Soft landings", "稳稳落地") }
     static var daysFed: String { pick("Fed", "被喂") }
     static var daysClaps: String { pick("Claps", "拍手") }
     static var daysWhistles: String { pick("Whistles", "口哨") }
