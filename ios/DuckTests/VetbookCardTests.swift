@@ -151,3 +151,37 @@ final class VetbookCardTests: XCTestCase {
         XCTAssertNil(before.softLandings)
     }
 }
+
+/// The parallel-days comparison reads only what the core published: each
+/// branch's `life_delta` and `trunk_delta` from GET /branches. A branch
+/// missing either side is dropped rather than shown with invented zeros.
+final class BranchCompareTests: XCTestCase {
+    private func data(_ json: String) -> Data { Data(json.utf8) }
+
+    func testEachBranchReadsBothSidesOfTheFork() {
+        let json = """
+        {"branches":[{"label":"branch-b",
+          "life_delta":{"metres":3.3,"powered_s":5.5,"falls":1,"rolls":2},
+          "trunk_delta":{"metres":1.2,"powered_s":9.0,"falls":0,"rolls":0}}],
+         "selected":"branch-b"}
+        """
+        let rows = BranchCompareParser.parse(data(json))
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows[0].label, "branch-b")
+        XCTAssertEqual(rows[0].life.metres, 3.3, accuracy: 0.0001)
+        XCTAssertEqual(rows[0].life.poweredS, 5.5, accuracy: 0.0001)
+        XCTAssertEqual(rows[0].life.falls, 1)
+        XCTAssertEqual(rows[0].life.rolls, 2)
+        XCTAssertEqual(rows[0].trunk.metres, 1.2, accuracy: 0.0001)
+        XCTAssertEqual(rows[0].trunk.falls, 0)
+    }
+
+    func testABranchWithoutItsTrunkSideIsDropped() {
+        let json = """
+        {"branches":[{"label":"branch-b",
+          "life_delta":{"metres":3.3,"powered_s":5.5,"falls":1,"rolls":2}}]}
+        """
+        XCTAssertTrue(BranchCompareParser.parse(data(json)).isEmpty)
+        XCTAssertTrue(BranchCompareParser.parse(data("{\"tick\":3}")).isEmpty)
+    }
+}

@@ -49,9 +49,9 @@
   "note": "2026-11-29: +17 for the depth upgrade — the stage dot's core colour and the visible tuck-in button on the sleep cue. Earlier: 2026-11-25 +10 self-play chip."
  },
  "controller_published": {
-  "count": 124,
+  "count": 125,
   "direction": "max",
-  "note": "2026-11-29: +14 for the depth upgrade — the feed gate's life.fed, the skill/emotion books, the quest best streak, the health gate (verdict/reasons/limited_by/notice), the sound-pet counter, the sleepiness cue, the parent-used seconds, the remembered pair code, the rule journal and the last accepted route points. All read the core's own /state or a local secret; none invents a value. Earlier: 2026-11-25 +1 propCues; 2026-11-24 +1 isSpeaking. +1 for lifeEmotionCounts (self-play practice)."
+  "note": "2026-11-29: +14 for the depth upgrade — the feed gate's life.fed, the skill/emotion books, the quest best streak, the health gate (verdict/reasons/limited_by/notice), the sound-pet counter, the sleepiness cue, the parent-used seconds, the remembered pair code, the rule journal and the last accepted route points. All read the core's own /state or a local secret; none invents a value. 2026-12-01: +1 branchRows — each branch's real life_delta/trunk_delta from GET /branches, for the parallel-days board. Earlier: 2026-11-25 +1 propCues; 2026-11-24 +1 isSpeaking. +1 for lifeEmotionCounts (self-play practice)."
  },
  "haptics_sites": {
   "count": 12,
@@ -94,8 +94,8 @@
   "direction": "min"
  },
  "shell_kt_lines": {
-  "count": 4404,
+  "count": 4444,
   "direction": "max",
-  "note": "2026-11-29: +326 for the depth upgrade — the feed truth gate, one daily board (current/target), achievements from real life counters, the stage LED and seven-colour palette, three body zones + one pet ledger, the bell's state-aware answer, health reasons/limited_by/notice, the sleep cue's tuck-in, bond stages and dated milestones, fast-forward's bounded card, the big-button care line, the stable LAN id + remembered pair code, the rule journal with timer-period/chain, the honest try-it hint, the creation shelf (dances + block program in one text), the game bests, and the remembered walks. Earlier: 2026-11-26 +20 one-duck show; +1 scaled sleep cue; +15 settling sounds; +29 block prop group; +16 dance prop recording; +44 lifelike autonomy. 2026-11-30: +13 for the bug-fix round — guarded autonomous AI speech and the horizontally scrollable LED palette. 2026-11-30: +16 for the carpet-audit fixes — creations-import guard, failed-/state path guard, chat clear race, gift-vs-feed gate. 2026-11-30: +37 for the new-idea batch — self-play by least-practised prop, AI portrait and route metres/falls."
+  "note": "2026-11-29: +326 for the depth upgrade — the feed truth gate, one daily board (current/target), achievements from real life counters, the stage LED and seven-colour palette, three body zones + one pet ledger, the bell's state-aware answer, health reasons/limited_by/notice, the sleep cue's tuck-in, bond stages and dated milestones, fast-forward's bounded card, the big-button care line, the stable LAN id + remembered pair code, the rule journal with timer-period/chain, the honest try-it hint, the creation shelf (dances + block program in one text), the game bests, and the remembered walks. Earlier: 2026-11-26 +20 one-duck show; +1 scaled sleep cue; +15 settling sounds; +29 block prop group; +16 dance prop recording; +44 lifelike autonomy. 2026-11-30: +13 for the bug-fix round — guarded autonomous AI speech and the horizontally scrollable LED palette. 2026-11-30: +16 for the carpet-audit fixes — creations-import guard, failed-/state path guard, chat clear race, gift-vs-feed gate. 2026-11-30: +37 for the new-idea batch — self-play by least-practised prop, AI portrait and route metres/falls. 2026-12-01: +40 for the parallel-days board — each branch's life_delta and trunk_delta since its own fork, with the trunk's over the same interval."
  }
 }

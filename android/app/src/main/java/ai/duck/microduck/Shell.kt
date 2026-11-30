@@ -3708,6 +3708,9 @@ private fun InstrumentSheet(
     }
     var speed by remember { mutableStateOf(core.speed()) }
     var branches by remember { mutableStateOf(0) }
+    // Each branch's real work since its fork, beside the trunk's over the
+    // same interval. Read from GET /branches; a failed read keeps the last.
+    var branchCompare by remember { mutableStateOf(emptyList<BranchCompare>()) }
     // The duck's own state, sampled while the sheet is up: /state publishes the
     // same numbers for a client, so what the sheet shows is what the API says.
     var status by remember { mutableStateOf(core.status()) }
@@ -3784,6 +3787,7 @@ private fun InstrumentSheet(
             night = withContext(Dispatchers.IO) { fetchNight() } ?: night
             fetchLifeRecord()?.let { lifeRecord = it }
             branches = withContext(Dispatchers.IO) { fetchBranchCount() }
+            branchCompare = withContext(Dispatchers.IO) { fetchBranchCompare() }
             delay(1000)
         }
     }
@@ -4184,6 +4188,7 @@ private fun InstrumentSheet(
                         // The JNI call gives no verdict; the count is the truth.
                         scope.launch {
                             branches = withContext(Dispatchers.IO) { fetchBranchCount() }
+                            branchCompare = withContext(Dispatchers.IO) { fetchBranchCompare() }
                         }
                     }
                 }
@@ -4212,6 +4217,41 @@ private fun InstrumentSheet(
                     ButtonChip(if (option == 1.0) "1×" else "${option}×") {
                         speed = option
                         core.setSpeed(option)
+                    }
+                }
+            }
+            if (branchCompare.isNotEmpty()) {
+                // Parallel days, compared for real: each branch's metres,
+                // falls, rolls and powered seconds since its own fork, with
+                // the trunk's over the same interval beside it.
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("branch-compare"),
+                    verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
+                ) {
+                    Text(
+                        Copy.branchCompare,
+                        color = Color.White,
+                        fontSize = DuckTheme.Type.Body,
+                    )
+                    branchCompare.forEach { row ->
+                        Text(
+                            "${row.label} · ${Copy.branchThis} " + Copy.branchLine(
+                                row.life.metres, row.life.falls,
+                                row.life.rolls, row.life.poweredS,
+                            ),
+                            color = Color.White.copy(alpha = 0.75f),
+                            fontSize = DuckTheme.Type.Caption,
+                        )
+                        Text(
+                            "${row.label} · ${Copy.branchTrunk} " + Copy.branchLine(
+                                row.trunk.metres, row.trunk.falls,
+                                row.trunk.rolls, row.trunk.poweredS,
+                            ),
+                            color = Color.White.copy(alpha = 0.6f),
+                            fontSize = DuckTheme.Type.Caption,
+                        )
                     }
                 }
             }

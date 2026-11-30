@@ -63,6 +63,51 @@ struct WalkPolicyStore {
     }
 }
 
+/// One timeline's real work since the fork: the same four counters the core
+/// publishes under `life_delta` / `trunk_delta`.
+struct BranchCounters: Equatable {
+    let metres: Double
+    let poweredS: Double
+    let falls: Int
+    let rolls: Int
+}
+
+/// A branch and the trunk, each measured from the same fork instant. The
+/// label is the branch's own; the trunk's interval is the same one.
+struct BranchCompare: Equatable, Identifiable {
+    let label: String
+    let life: BranchCounters
+    let trunk: BranchCounters
+    var id: String { label }
+}
+
+/// Reads GET /branches into the comparison rows. A branch missing either
+/// side of the pair is dropped rather than shown with invented zeros.
+enum BranchCompareParser {
+    static func parse(_ data: Data) -> [BranchCompare] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let branches = root["branches"] as? [[String: Any]]
+        else { return [] }
+        return branches.compactMap { branch in
+            guard let label = branch["label"] as? String, !label.isEmpty,
+                  let life = counters(branch["life_delta"]),
+                  let trunk = counters(branch["trunk_delta"])
+            else { return nil }
+            return BranchCompare(label: label, life: life, trunk: trunk)
+        }
+    }
+
+    static func counters(_ value: Any?) -> BranchCounters? {
+        guard let row = value as? [String: Any] else { return nil }
+        return BranchCounters(
+            metres: (row["metres"] as? NSNumber)?.doubleValue ?? 0,
+            poweredS: (row["powered_s"] as? NSNumber)?.doubleValue ?? 0,
+            falls: (row["falls"] as? NSNumber)?.intValue ?? 0,
+            rolls: (row["rolls"] as? NSNumber)?.intValue ?? 0
+        )
+    }
+}
+
 /// Owns the Rust core and ticks it at 50 Hz on the main run loop.
 ///
 /// The renderer and the core share the main thread, so Metal never reads
@@ -258,6 +303,9 @@ final class DuckController: ObservableObject {
     @Published var paused = false
     @Published var speed = 1.0
     @Published var branchCount = 0
+    /// Each branch's real work since its fork, beside the trunk's over the
+    /// same interval, from GET /branches. Empty while there are no branches.
+    @Published var branchRows: [BranchCompare] = []
     @Published var fingerprint = ""
     /// The token a tool on another machine has to send to the duck's
     /// API. The apps never need it — they reach the duck over the
@@ -1913,6 +1961,19 @@ final class DuckController: ObservableObject {
     }
 
     // MARK: - The time machine's thirds
+
+    /// Read each branch's real deltas from GET /branches. The sheet polls
+    /// this while it is up; a failed read keeps the last rows.
+    func refreshBranches() {
+        guard let url = URL(string: "http://127.0.0.1:8765/branches") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 1.5
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            guard let data else { return }
+            let rows = BranchCompareParser.parse(data)
+            DispatchQueue.main.async { self.branchRows = rows }
+        }.resume()
+    }
 
     /// Push & compare: checkpoint, fork, then shove branch B. The rewind
     /// machine already keeps both branches; the shell only hands out the

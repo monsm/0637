@@ -48,6 +48,28 @@ class IntentClientTest {
     }
 
     @Test
+    fun `branch compare reads each side of the fork`() {
+        val text = """
+            {"branches":[
+              {"label":"branch-b",
+               "life_delta":{"metres":3.3,"powered_s":5.5,"falls":1,"rolls":2},
+               "trunk_delta":{"metres":1.2,"powered_s":9.0,"falls":0,"rolls":0}},
+              {"label":"branch-c","life_delta":{"metres":0.0,"powered_s":1.0,"falls":0,"rolls":0}}
+            ],"selected":"branch-b"}
+        """.trimIndent()
+        val rows = parseBranchCompare(text)
+        assertEquals(1, rows.size)
+        assertEquals("branch-b", rows[0].label)
+        assertEquals(3.3, rows[0].life.metres, 0.0001)
+        assertEquals(5.5, rows[0].life.poweredS, 0.0001)
+        assertEquals(1, rows[0].life.falls)
+        assertEquals(2, rows[0].life.rolls)
+        assertEquals(1.2, rows[0].trunk.metres, 0.0001)
+        assertEquals(0, rows[0].trunk.falls)
+        assertTrue(parseBranchCompare("""{"tick":3}""").isEmpty())
+    }
+
+    @Test
     fun `face reads the leds block and ignores the pack battery`() {
         val text = """
             {"pack":{"battery_percent":5},
