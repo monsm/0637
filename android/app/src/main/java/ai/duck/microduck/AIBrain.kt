@@ -143,7 +143,11 @@ object AIBrain {
         return json.optJSONObject("message")?.optString("content")
     }
 
-    private fun systemPrompt(persona: String, skills: List<String>): String = buildString {
+    private fun systemPrompt(
+        persona: String,
+        skills: List<String>,
+        portrait: String = "",
+    ): String = buildString {
         append("You are the brain of MicroDuck, a small two-legged robot duck living in a phone. ")
         append("The person talks to you; answer them and decide one action at a time from the duck's real state. ")
         append("Available skills: ${skills.joinToString(", ")}. ")
@@ -155,6 +159,11 @@ object AIBrain {
         append("look aims the head at x/y/z in the duck's own frame. sit/stand/stop need no value. ")
         append("Be gentle: never move for more than two seconds without looking again.")
         if (persona.isNotBlank()) append(" The person asks you to behave like: $persona")
+        // The duck's own real portrait: history, not just one snapshot.
+        if (portrait.isNotBlank()) {
+            append("\nWhat is true about this duck right now:\n")
+            append(portrait)
+        }
     }
 
     /**
@@ -167,6 +176,7 @@ object AIBrain {
         stateJson: String,
         skills: List<String>,
         heard: String,
+        portrait: String = "",
     ): Pair<AIDecision?, String?> {
         val endpointText = config.endpoint.trim()
         if (endpointText.isEmpty()) return null to "Set a model endpoint first"
@@ -181,7 +191,7 @@ object AIBrain {
                     .put(
                         JSONObject()
                             .put("role", "system")
-                            .put("content", systemPrompt(config.persona, skills))
+                            .put("content", systemPrompt(config.persona, skills, portrait))
                     )
                     .put(
                         JSONObject()
@@ -258,6 +268,7 @@ object AIBrain {
         message: String,
         chinese: Boolean,
         history: List<ChatLine> = emptyList(),
+        portrait: String = "",
     ): Pair<String?, String?> {
         val endpointText = config.endpoint.trim()
         if (endpointText.isEmpty()) return null to "Set a model endpoint first"
@@ -271,6 +282,10 @@ object AIBrain {
             append("Do not return JSON, markdown, lists or code - just the sentence or two the duck says. ")
             append(if (chinese) "Write in Chinese." else "Write in English.")
             if (config.persona.isNotBlank()) append(" The person asks you to behave like: ${config.persona}")
+            if (portrait.isNotBlank()) {
+                append("\nWhat is true about this duck right now:\n")
+                append(portrait)
+            }
         }
         val user = "Current duck state: ${compactState(stateJson, heard)}\n" +
             "Last words it heard: ${heard.ifBlank { "none" }}\n" +

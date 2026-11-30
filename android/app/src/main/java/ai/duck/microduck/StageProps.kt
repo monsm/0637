@@ -164,6 +164,38 @@ fun selfPlayProp(fingerprint: String, tick: Long): StageProp {
 }
 
 /**
+ * The prop the duck practises when left alone: the one it has really used
+ * least. Counts are the core's own lifetime books (life.skills and the
+ * curious emotion); a tie goes to the fingerprint/tick hash so two ducks
+ * still differ. This is the second layer of the same "practise the weakest
+ * trick" mechanic the show already closes with.
+ */
+fun selfPlayPropByPractice(
+    skills: Map<String, Int>,
+    emotions: Map<String, Int>,
+    fingerprint: String,
+    tick: Long,
+): StageProp {
+    fun count(vararg names: String): Int = names.sumOf { skills[it] ?: 0 }
+    val practice = mapOf(
+        StageProp.Ball to count("kick_left", "kick_right"),
+        StageProp.Hoop to count("roulade"),
+        StageProp.Block to count("ground_pick"),
+        StageProp.Cushion to count("sit"),
+        StageProp.Mirror to (emotions["curious"] ?: 0),
+    )
+    val least = practice.values.min()
+    val candidates = StageProp.entries.filter { practice[it] == least }
+    var hash = -3750763034362895579L
+    for (byte in fingerprint.toByteArray(Charsets.UTF_8)) {
+        hash = hash xor byte.toLong()
+        hash *= 0x100000001b3L
+    }
+    hash = hash xor (tick / SELF_PLAY_COOLDOWN_TICKS)
+    return candidates[hash.mod(candidates.size.toLong()).toInt()]
+}
+
+/**
  * Whether the duck may go off to play now. Every input is a real /state
  * field: it must be awake, unfrozen, not carried, not in an emotion,
  * genuinely idle (the core's own look-around owns the head), left alone for

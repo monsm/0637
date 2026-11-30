@@ -305,6 +305,8 @@ fun Shell(
     // The one-line pill above the rail: care by default, a room sound, a
     // block or the model's decision for a moment.
     var soundLine by remember { mutableStateOf<String?>(null) }
+    // The duck's real portrait for the model, refreshed with the same poll.
+    var aiPortraitText by remember { mutableStateOf("") }
 
     // One decision: fetch what the duck sees, ask the endpoint, execute the
     // validated answer. The core never talks to the network.
@@ -320,7 +322,13 @@ fun Shell(
                 val heard = withContext(Dispatchers.IO) { fetchLastHeard() } ?: ""
                 val result: Pair<AIDecision?, String?> = withContext(Dispatchers.IO) {
                     if (state == null) null to "the duck did not answer /state"
-                    else AIBrain.think(config, state, skills, heard)
+                    else AIBrain.think(
+                        config,
+                        state,
+                        skills,
+                        heard,
+                        aiPortraitText,
+                    )
                 }
                 val decision = result.first
                 val error = result.second
@@ -370,6 +378,10 @@ fun Shell(
     // "path" object of /state: active, the reached/total counts and the
     // accepted body-frame waypoints as posted.
     var pathActive by remember { mutableStateOf(false) }
+    // This walk's real baseline: life.metres/falls at the moment it started,
+    // so the remembered route can say what this walk actually did.
+    var pathStartMetres by remember { mutableStateOf<Double?>(null) }
+    var pathStartFalls by remember { mutableStateOf(0) }
     // A route just ran its whole course: offer to keep the moment as a
     // postcard for a few seconds (the shutter is the same capture Director
     // uses; the core has already fired its excited celebration).
@@ -674,7 +686,14 @@ fun Shell(
                             input.wz = 0.0
                         }
                     } else {
-                        val prop = selfPlayProp(duck.fingerprint(), propCues.tick)
+                        val prop = lifeUi?.let { life ->
+                            selfPlayPropByPractice(
+                                life.skills,
+                                life.emotions,
+                                duck.fingerprint(),
+                                propCues.tick,
+                            )
+                        } ?: selfPlayProp(duck.fingerprint(), propCues.tick)
                         val side = prop.side()
                         input.vx = 0.35
                         input.wz = -side * 0.5
@@ -742,6 +761,7 @@ fun Shell(
             val lifeNow = stateText?.let(::parseLifeFromState)
             if (lifeNow != null) {
                 lifeUi = lifeNow
+                aiPortraitText = aiPortrait(careUi, lifeNow)
                 // The meal gate: only a real rise in life.fed credits the
                 // day and the recording. The first read of an early tap only
                 // establishes its baseline.
@@ -824,6 +844,12 @@ fun Shell(
             // route, celebrate, then save a second card at the real finish.
             val pathNow = stateText?.let(::parsePathFromState)
             if (pathNow != null) {
+                // The first active publish of a route sets this walk's real
+                // baseline; only the deltas since then belong to the card.
+                if (pathNow.active && !pathActive) {
+                    pathStartMetres = lifeUi?.metres
+                    pathStartFalls = lifeUi?.falls ?: 0
+                }
                 // The duck's own excited mood is the real celebration; the
                 // pill names it when a walk ended without the child's Stop.
                 if (!pathNow.active && pathActive && !pathCancelRequested) {
@@ -831,7 +857,14 @@ fun Shell(
                     // The walk just finished with these really-accepted
                     // waypoints still in hand: keep the route so "walk it
                     // again" is real.
-                    RouteBook.add(context, pathActivePoints)
+                    val startMetres = pathStartMetres
+                    val walked = if (startMetres != null && lifeUi != null) {
+                        (lifeUi!!.metres - startMetres).coerceAtLeast(0.0)
+                    } else {
+                        0.0
+                    }
+                    val fell = ((lifeUi?.falls ?: 0) - pathStartFalls).coerceAtLeast(0)
+                    RouteBook.add(context, pathActivePoints, walked, fell)
                     // The child's own remembered choice: keep the moment
                     // without asking. Off by default.
                     if (context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE)
@@ -843,7 +876,11 @@ fun Shell(
                     }
                     DuckHaptics.success(hapticView)
                 }
-                if (!pathNow.active) pathCancelRequested = false
+                if (!pathNow.active) {
+                    pathCancelRequested = false
+                    pathStartMetres = null
+                    pathStartFalls = 0
+                }
                 pathProgress = pathNow.reached to pathNow.total
                 pathActive = pathNow.active
                 pathActivePoints = pathNow.points
