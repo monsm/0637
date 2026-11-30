@@ -206,9 +206,9 @@ pub fn is_known_event(event: &str) -> bool {
     if WORDS.contains(&event) {
         return true;
     }
-    // `emotion:<name>`, `gift:emotion:<name>` and `skill:<name>`: a prefix
-    // and a name, with no sentence in either half.
-    for prefix in ["emotion:", "gift:emotion:", "skill:"] {
+    // `emotion:<name>`, `gift:emotion:<name>`, `skill:<name>` and
+    // `quest:<id>`: a prefix and a name, with no sentence in either half.
+    for prefix in ["emotion:", "gift:emotion:", "skill:", "quest:"] {
         if let Some(name) = event.strip_prefix(prefix) {
             return !name.is_empty()
                 && name.len() <= 48

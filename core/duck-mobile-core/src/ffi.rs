@@ -4171,6 +4171,16 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
                 let _ = runtime.celebrate_emotion("excited");
             });
         }
+        // A finished quest is part of the duck's history, not only today's
+        // board: one line in the same capped event ring the diary and the
+        // model read. The fact happened whether or not the duck was frozen.
+        if !finished.is_empty() {
+            on_active(core, |runtime| {
+                for id in &finished {
+                    runtime.book_mut().note(format!("quest:{id}"));
+                }
+            });
+        }
         core.intents.set_quests(core.quests.summary(&values));
     }
     // Other ducks on the LAN: greetings are social events, and the peer list
