@@ -23,6 +23,9 @@ pub enum Metric {
     Skills,
     GroundPicks,
     Bond,
+    /// Falls the limp-fall sequence rode down — the recovery line beside
+    /// falls, so a tumble can be a goal instead of only a bad day.
+    SoftLandings,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -91,6 +94,13 @@ const BLUEPRINTS: &[(&str, Metric, f64, &str, &str)] = &[
     ("skills", Metric::Skills, 2.0, "Do 2 moves", "做 2 个动作"),
     ("peck", Metric::GroundPicks, 2.0, "Peck twice", "贴地啄两次"),
     ("bond", Metric::Bond, 0.05, "Grow the bond", "亲密值涨一点"),
+    (
+        "soft_land",
+        Metric::SoftLandings,
+        1.0,
+        "Land softly once",
+        "稳稳落地一次",
+    ),
 ];
 
 impl QuestBoard {
@@ -380,6 +390,7 @@ fn metric_value(metric: Metric, values: &Value) -> f64 {
         Metric::Emotions => emotions(),
         Metric::Skills => skills(),
         Metric::GroundPicks => number("ground_picks"),
+        Metric::SoftLandings => number("soft_landings"),
         Metric::Bond => values
             .get("care")
             .and_then(|c| c.get("bond"))

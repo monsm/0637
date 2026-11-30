@@ -60,6 +60,7 @@ data class VetbookCardModel(
     var rolls: Int? = null,
     var pickups: Int? = null,
     var falls: Int? = null,
+    var softLandings: Int? = null,
     var pets: Int? = null,
     var fed: Int? = null,
     var claps: Int? = null,
@@ -70,6 +71,9 @@ data class VetbookCardModel(
     var fullness: Int? = null,
     var mood: Int? = null,
     var bond: Int? = null,
+    /** The trait ids the core says this life has earned. The shell only
+     *  translates them; it never decides a trait from the numbers. */
+    var traits: List<String> = emptyList(),
     /** The build's provenance hash, cut to the first eight digits. */
     var fingerprint: String? = null,
 ) {
@@ -103,6 +107,9 @@ fun parseVetbookCard(text: String): VetbookCardModel? = try {
         if (highlights.has("rolls")) model.rolls = highlights.optInt("rolls", 0)
         if (highlights.has("pickups")) model.pickups = highlights.optInt("pickups", 0)
         if (highlights.has("falls")) model.falls = highlights.optInt("falls", 0)
+        if (highlights.has("soft_landings")) {
+            model.softLandings = highlights.optInt("soft_landings", 0)
+        }
         if (highlights.has("pets")) model.pets = highlights.optInt("pets", 0)
         if (highlights.has("fed")) model.fed = highlights.optInt("fed", 0)
         if (highlights.has("claps")) model.claps = highlights.optInt("claps", 0)
@@ -126,6 +133,12 @@ fun parseVetbookCard(text: String): VetbookCardModel? = try {
         if (care.has("bond")) {
             model.bond = vetbookPercent(care.optDouble("bond", 0.0) * 100.0)
         }
+    }
+    // The core's own trait verdicts, keyed by id with the first day as the
+    // value. The shell keeps the ids it knows and translates them later.
+    val traits = root.optJSONObject("traits")
+    if (traits != null) {
+        model.traits = traits.keys().asSequence().filter { it in traitOrder }.toList()
     }
     val build = root.optJSONObject("build")
     val raw = build?.optString("fingerprint", "") ?: ""
@@ -160,16 +173,25 @@ fun fetchVetbookCard(): VetbookCardModel? = try {
  * same order the iOS grid runs. Pure, so the JVM tests pin which tiles
  * exist and which words they carry.
  */
-/** The earned traits: a real lifetime counter earns its word. A duck with
- *  no counter over its threshold is still becoming itself, never a blank. */
-internal fun earnedTraits(model: VetbookCardModel): List<String> = buildList {
-    if ((model.metres ?: 0.0) >= 20.0) add(Copy.traitExplorer)
-    if ((model.rolls ?: 0) >= 10) add(Copy.traitPerformer)
-    if ((model.pickups ?: 0) >= 10) add(Copy.traitGatherer)
-    if ((model.pets ?: 0) >= 20) add(Copy.traitCuddler)
-    if ((model.bond ?: 0) >= 80) add(Copy.traitBonded)
-    if (isEmpty()) add(Copy.traitNone)
-}.distinct()
+/** The collection's own order, so the card reads the same on both phones. */
+internal val traitOrder = listOf("explorer", "performer", "gatherer", "cuddler", "bonded")
+
+/** The earned traits, as the core decided them: the shell translates each
+ *  id through its copy table and never derives a trait from the numbers.
+ *  No trait yet is still becoming itself, never a blank. */
+internal fun earnedTraits(model: VetbookCardModel): List<String> {
+    val words = traitOrder.mapNotNull { id ->
+        if (id !in model.traits) return@mapNotNull null
+        when (id) {
+            "explorer" -> Copy.traitExplorer
+            "performer" -> Copy.traitPerformer
+            "gatherer" -> Copy.traitGatherer
+            "cuddler" -> Copy.traitCuddler
+            else -> Copy.traitBonded
+        }
+    }
+    return words.ifEmpty { listOf(Copy.traitNone) }
+}
 
 internal fun vetbookTiles(model: VetbookCardModel): List<Pair<String, String>> = buildList {
     val metres = model.metres
@@ -180,6 +202,8 @@ internal fun vetbookTiles(model: VetbookCardModel): List<Pair<String, String>> =
     if (pickups != null) add("$pickups" to Copy.pickups)
     val falls = model.falls
     if (falls != null) add("$falls" to Copy.vetbookFalls)
+    val soft = model.softLandings
+    if (soft != null) add("$soft" to Copy.vetbookSoftLandings)
     val pets = model.pets
     if (pets != null) add("$pets" to Copy.vetbookPets)
     val fed = model.fed

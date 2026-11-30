@@ -31,11 +31,17 @@ pub fn json(life: &Life, care: &Care, fingerprint: &str) -> serde_json::Value {
             "rolls": rolls(life),
             "pickups": life.pickups,
             "falls": life.falls,
+            "soft_landings": life.soft_landings,
             "pets": life.pets,
             "fed": life.fed,
             "claps": life.claps,
             "whistles": life.whistles,
         },
+        // The core's own verdicts: which traits this life has earned, on
+        // what day each was first recognised, and which neighbours it has
+        // met. The shells translate and render; they do not decide.
+        "traits": life.traits,
+        "friends": life.friends,
     })
 }
 
@@ -62,6 +68,10 @@ pub fn markdown(life: &Life, care: &Care, fingerprint: &str) -> String {
     out.push_str(&format!("| 启动 / launches | {} |\n", life.boots));
     out.push_str(&format!("| 摔倒 / falls | {} |\n", life.falls));
     out.push_str(&format!(
+        "| 稳稳落地 / soft landings | {} |\n",
+        life.soft_landings
+    ));
+    out.push_str(&format!(
         "| 贴地啄 / ground picks | {} |\n",
         life.ground_picks
     ));
@@ -86,6 +96,27 @@ pub fn markdown(life: &Life, care: &Care, fingerprint: &str) -> String {
         out.push_str("\n## 情绪 / emotions\n\n");
         for (name, count) in &life.emotions {
             out.push_str(&format!("- `{name}` × {count}\n"));
+        }
+    }
+    if !life.traits.is_empty() {
+        out.push_str("\n## 特质 / traits\n\n");
+        for (name, day) in &life.traits {
+            let day = if day.is_empty() { "—" } else { day.as_str() };
+            out.push_str(&format!("- `{name}` — {day}\n"));
+        }
+    }
+    if !life.friends.is_empty() {
+        out.push_str("\n## 邻居 / neighbours\n\n");
+        for (id, friend) in &life.friends {
+            let first = if friend.first_day.is_empty() {
+                "—"
+            } else {
+                friend.first_day.as_str()
+            };
+            out.push_str(&format!(
+                "- `{id}` {} — 礼物 / gifts × {} · 合唱 / choruses × {} · 初见 / first met {first}\n",
+                friend.name, friend.gifts, friend.choruses
+            ));
         }
     }
     out.push_str(&format!(

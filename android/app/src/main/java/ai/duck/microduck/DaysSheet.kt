@@ -60,6 +60,7 @@ internal data class DaysDay(
     val pets: Int,
     val pickups: Int,
     val falls: Int,
+    val softLandings: Int,
     val fed: Int,
     val claps: Int,
     val whistles: Int,
@@ -68,11 +69,13 @@ internal data class DaysDay(
 )
 
 /** The parsed `GET /days` document: finished days, today's running row (null
- *  when the core sent none) and the week's true totals (null when omitted). */
+ *  when the core sent none), the week's true totals and the month buckets
+ *  (null when omitted). */
 internal data class DaysBoard(
     val days: List<DaysDay>,
     val today: DaysDay?,
     val week: DaysDay?,
+    val months: List<DaysDay>,
 ) {
     /**
      * Empty when the core sent no finished day and no today: the page says so
@@ -94,6 +97,7 @@ private fun parseDaysStats(row: JSONObject): DaysDay = DaysDay(
     pets = row.optInt("pets", 0),
     pickups = row.optInt("pickups", 0),
     falls = row.optInt("falls", 0),
+    softLandings = row.optInt("soft_landings", 0),
     fed = row.optInt("fed", 0),
     claps = row.optInt("claps", 0),
     whistles = row.optInt("whistles", 0),
@@ -123,6 +127,18 @@ internal fun parseDaysRow(row: JSONObject): DaysDay? {
 internal fun parseDaysWeek(row: JSONObject): DaysDay = parseDaysStats(row)
 
 /**
+ * One month row, labelled by `month` (`YYYY-MM`) and parsed through the same
+ * counters. A row whose `month` is missing, blank or not a string is dropped
+ * rather than given a made-up month.
+ */
+internal fun monthRow(row: JSONObject?): DaysDay? {
+    val raw = row?.opt("month")
+    val month = if (raw is String) raw.trim() else ""
+    if (month.isEmpty()) return null
+    return parseDaysStats(row ?: return null).copy(day = month)
+}
+
+/**
  * The K1 contract:
  * `{"ok":true,"days":[...],"today":{...},"week":{...}}`.
  * Only `days` is required; `today` and `week` may be absent. Broken JSON, an
@@ -139,10 +155,19 @@ internal fun parseDaysBoard(text: String): DaysBoard? = try {
         val days = (0 until array.length()).mapNotNull { index ->
             array.optJSONObject(index)?.let { parseDaysRow(it) }
         }
+        val monthsArray = root.optJSONArray("months")
+        val months = if (monthsArray == null) {
+            emptyList()
+        } else {
+            (0 until monthsArray.length()).mapNotNull { index ->
+                monthRow(monthsArray.optJSONObject(index))
+            }
+        }
         DaysBoard(
             days = days,
             today = root.optJSONObject("today")?.let { parseDaysRow(it) },
             week = root.optJSONObject("week")?.let { parseDaysWeek(it) },
+            months = months,
         )
     }
 } catch (_: Throwable) {
@@ -175,6 +200,7 @@ internal fun daysLines(day: DaysDay): List<Pair<String, String>> = listOf(
     Copy.daysPets to "${day.pets}",
     Copy.daysPickups to "${day.pickups}",
     Copy.daysFalls to "${day.falls}",
+    Copy.daysSoftLandings to "${day.softLandings}",
     Copy.daysFed to "${day.fed}",
     Copy.daysClaps to "${day.claps}",
     Copy.daysWhistles to "${day.whistles}",
