@@ -185,6 +185,63 @@ internal fun fetchBranchCount(): Int {
 internal fun parseBranchCount(text: String): Int =
     org.json.JSONObject(text).optJSONArray("branches")?.length() ?: 0
 
+/** The four counters one timeline reports since the fork, from GET /branches. */
+internal data class BranchCounters(
+    val metres: Double,
+    val poweredS: Double,
+    val falls: Int,
+    val rolls: Int,
+)
+
+/** A branch and the trunk, each measured from the same fork instant. */
+internal data class BranchCompare(
+    val label: String,
+    val life: BranchCounters,
+    val trunk: BranchCounters,
+)
+
+private fun branchCounters(row: org.json.JSONObject?): BranchCounters? {
+    if (row == null) return null
+    return BranchCounters(
+        metres = row.optDouble("metres", 0.0),
+        poweredS = row.optDouble("powered_s", 0.0),
+        falls = row.optInt("falls", 0),
+        rolls = row.optInt("rolls", 0),
+    )
+}
+
+/** branches[] with both deltas. A row missing either side is dropped rather
+ *  than shown with invented zeros (fixture-tested). */
+internal fun parseBranchCompare(text: String): List<BranchCompare> = try {
+    val array = org.json.JSONObject(text).optJSONArray("branches") ?: org.json.JSONArray()
+    (0 until array.length()).mapNotNull { index ->
+        val branch = array.optJSONObject(index) ?: return@mapNotNull null
+        val label = branch.optString("label", "")
+        if (label.isEmpty()) return@mapNotNull null
+        val life = branchCounters(branch.optJSONObject("life_delta")) ?: return@mapNotNull null
+        val trunk = branchCounters(branch.optJSONObject("trunk_delta")) ?: return@mapNotNull null
+        BranchCompare(label = label, life = life, trunk = trunk)
+    }
+} catch (_: Exception) {
+    emptyList()
+}
+
+/** GET /branches as comparison rows; empty when the server is not up. */
+internal fun fetchBranchCompare(): List<BranchCompare> {
+    return try {
+        val connection = java.net.URL("http://127.0.0.1:8765/branches")
+            .openConnection() as java.net.HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 1500
+        connection.readTimeout = 1500
+        val text = connection.inputStream.bufferedReader().use { it.readText() }
+        connection.disconnect()
+        parseBranchCompare(text)
+    } catch (_: Exception) {
+        emptyList()
+    }
+}
+
 /** The trick book, from the same /state the sheet already polls. */
 internal fun fetchTrickBook(): String {
     return try {

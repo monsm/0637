@@ -535,9 +535,46 @@ struct InstrumentSheet: View {
                 Text("2×").tag(2.0)
             }
             .pickerStyle(.segmented)
+
+            if !controller.branchRows.isEmpty {
+                branchCompareCard
+            }
         }
         .padding(DuckSpace.md)
         .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: DuckRadius.control))
+        .task {
+            while !Task.isCancelled {
+                controller.refreshBranches()
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
+    }
+
+    /// Parallel days, compared for real: each branch's metres, falls, rolls
+    /// and powered seconds since its own fork, with the trunk's over the
+    /// same interval beside it. The core publishes both; the shell formats.
+    private var branchCompareCard: some View {
+        VStack(alignment: .leading, spacing: DuckSpace.xs) {
+            Text(Copy.branchCompare)
+                .font(.duckBody.weight(.semibold))
+                .foregroundStyle(.white)
+                .accessibilityIdentifier("branch-compare")
+            ForEach(controller.branchRows) { row in
+                VStack(alignment: .leading, spacing: DuckSpace.xs) {
+                    Text(row.label)
+                        .font(.duckCaption)
+                        .foregroundStyle(.secondary)
+                    Text("\(Copy.branchThis) · " + Copy.branchLine(
+                        row.life.metres, row.life.falls, row.life.rolls, row.life.poweredS
+                    ))
+                    .font(.duckCaption)
+                    Text("\(Copy.branchTrunk) · " + Copy.branchLine(
+                        row.trunk.metres, row.trunk.falls, row.trunk.rolls, row.trunk.poweredS
+                    ))
+                    .font(.duckCaption)
+                }
+            }
+        }
     }
 
     /// The case's brass rivet (design-demos/A-complete.html `.tm-case::before`).

@@ -7422,6 +7422,65 @@ mod tests {
         unsafe { duck_core_free(core) };
     }
 
+    /// Idea 9: a branch is compared against the trunk by what each did since
+    /// the fork, not by inherited lifetime. Right after a fork nothing has
+    /// happened on either side, so every published delta is a real zero; the
+    /// keys are the four the shell renders.
+    #[test]
+    fn a_forked_branch_publishes_its_deltas_from_the_fork() {
+        let (_guard, core) = new_core();
+        unsafe {
+            tick_until_ready(core);
+            let label = CString::new("delta-branch").unwrap();
+            assert_eq!(duck_core_fork(core, label.as_ptr()), 0, "the fork lands");
+            duck_core_tick(core);
+            let published: serde_json::Value =
+                serde_json::from_str(&(*core).intents.branches_json()).expect("/branches json");
+            let branch = &published["branches"][0];
+            assert_eq!(branch["label"], serde_json::json!("delta-branch"));
+            for key in ["life_delta", "trunk_delta"] {
+                let delta = &branch[key];
+                assert_eq!(delta["metres"], serde_json::json!(0.0), "{key} metres");
+                assert_eq!(
+                    delta["powered_s"],
+                    serde_json::json!(0.0),
+                    "{key} powered_s"
+                );
+                assert_eq!(delta["falls"], serde_json::json!(0), "{key} falls");
+                assert_eq!(delta["rolls"], serde_json::json!(0), "{key} rolls");
+            }
+        }
+        unsafe { duck_core_free(core) };
+    }
+
+    /// The delta arithmetic itself: four lifetime counters, the fork's values
+    /// subtracted, metres and seconds rounded to the 0.1 the day rows use, and
+    /// a counter that went backwards (a reset) never reads negative.
+    #[test]
+    fn a_branch_delta_is_what_happened_since_its_own_fork() {
+        let mut life = crate::vetbook::Life::default();
+        life.metres = 12.34;
+        life.powered_s = 40.0;
+        life.falls = 3;
+        life.skills.insert("roulade".to_owned(), 2);
+        let base = LifeBaseline::of(&life);
+        life.metres = 15.64;
+        life.powered_s = 45.5;
+        life.falls = 4;
+        life.skills.insert("roulade".to_owned(), 4);
+        let delta = base.delta(&life);
+        assert_eq!(delta["metres"], serde_json::json!(3.3));
+        assert_eq!(delta["powered_s"], serde_json::json!(5.5));
+        assert_eq!(delta["falls"], serde_json::json!(1));
+        assert_eq!(delta["rolls"], serde_json::json!(2));
+
+        life.metres = 2.0;
+        life.falls = 1;
+        let reset = base.delta(&life);
+        assert_eq!(reset["metres"], serde_json::json!(0.0));
+        assert_eq!(reset["falls"], serde_json::json!(0));
+    }
+
     /// Ticket P: a discrete pad button drives the duck the client is watching,
     /// not the original. Fork, select the branch, then feed pad frames through
     /// the same dispatch the live tick runs (`pad_apply_frame`, the core-facing

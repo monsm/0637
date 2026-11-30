@@ -312,6 +312,13 @@ val quack get() = pick("Quack", "叫一声")
     // phone's own sensors. Values copied verbatim so the two sides agree.
     val battery get() = pick("pack", "电池")
     val branches get() = pick("branches", "分叉数")
+    val branchCompare get() = pick("Branch vs trunk", "分支对比")
+    val branchThis get() = pick("this branch", "此分支")
+    val branchTrunk get() = pick("the trunk", "主干")
+    fun branchLine(metres: Double, falls: Int, rolls: Int, powered: Double) = pick(
+        "%.1f m · %d falls · %d rolls · %.1f s".format(metres, falls, rolls, powered),
+        "%.1f 米 · 摔 %d 次 · 翻滚 %d 次 · %.1f 秒".format(metres, falls, rolls, powered),
+    )
     val bringup get() = pick("bring-up", "启动阶段")
     val camera get() = pick("camera", "相机")
     val cameraUnavailable get() = pick("NO CAMERA", "无相机")

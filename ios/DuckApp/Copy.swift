@@ -143,6 +143,16 @@ enum Copy {
     static var mouth: String { pick("beak", "嘴") }
     static var battery: String { pick("pack", "电池") }
     static var branches: String { pick("branches", "分叉数") }
+    static var branchCompare: String { pick("Branch vs trunk", "分支对比") }
+    static var branchThis: String { pick("this branch", "此分支") }
+    static var branchTrunk: String { pick("the trunk", "主干") }
+    static func branchLine(
+        _ metres: Double, _ falls: Int, _ rolls: Int, _ powered: Double
+    ) -> String {
+        String(format: pick("%.1f m · %d falls · %d rolls · %.1f s",
+                            "%.1f 米 · 摔 %d 次 · 翻滚 %d 次 · %.1f 秒"),
+               metres, falls, rolls, powered)
+    }
     // The face: the virtual status LED, the four-light battery gauge and the
     // flashlight, as /state.leds publishes them. The wire names (Starting,
     // Two, white…) stay the protocol's; only these labels translate.
