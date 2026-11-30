@@ -1142,6 +1142,23 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **验证**：Android 全量单测绿、门禁绿（棘轮 4367 已写理由）；iOS 交 CI。核心零改动。
 
+### 四之六十、深度审计后九点子：剩余项落地（2026-12-01）
+
+出处：`docs/DEPTH_AUDIT_2026-11-29.md` 末尾排队的九个新点子。前批已提交（`2d71e0cc`：自娱按最不熟道具、AI 真实画像、路线记里程/摔倒；`bc52204d`：排队文档）。本批把核心侧剩余项做完并补壳：
+
+1. **目标完成进终身账本**（`fdabb665`）：目标完成时写一条 `quest:<id>` 进同一 40 条 events 环，`is_known_event` 接受 `quest:` 前缀；真实事件、无编造。
+2. **月账**（核心 `0554f162`、壳 `11a4b70a`）：`Book` 由 30 天日账聚合 `MonthRecord` 月桶，`/days` 增月行；iOS/Android 月卡读同一计数键。
+3. **摔倒/软着陆曲线**（同上）：`DayRecord`/`DayStarted` 按天记 `soft_landings`，周汇总与报告带上；目标板新增「稳稳落地一次」；图鉴卡软着陆格与日子行。
+4. **特质进核心账本带日期**（同上）：`Life.traits` 每个特质只写一次首日 + `trait:<id>` 事件；旧生命回填为未知而非补今天；壳只翻译核心裁决，不从数字自行判定。
+5. **邻居友谊簿**（同上）：以稳定 LAN id 为键，记初见日、被接受的礼物数、合唱数；听到房间不算行动。
+6. **平行日子真实对比**（核心 `0b628ee7`、壳 `6370ca8b`）：每个分支在分叉瞬间复制四个终身计数（米、通电秒、摔倒、翻滚），`/branches` 每行给出 `life_delta`（本分支自叉点）与 `trunk_delta`（主干同区间）；时间机器并排展示，缺任一侧的行丢弃而不是补零。
+
+**验证**：本机 `cargo test -p duck-mobile-core --lib` = **315 passed, 0 failed, 8 ignored**（8 个 ignored 均为「requires ONNX Runtime >= 1.23」的既有忽略）；9 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享、ui-baseline 棘轮 4444 已写理由、ui-entries 52 特性/100 锚点等）；四个核心文件 `rustfmt --edition 2024 --check` 干净。
+
+**本机测试环境（供复现，不入库）**：Windows 无 MSVC C++ 工具链，GNU 工具链缺 `as.exe`。用 MSYS2 binutils 的 `as.exe` + `libintl-8/libz-1/libzstd/libiconv-2` 放入 `work/binutils/asm/` 并置于 PATH（raw-dylib 需要它），设 `ORT_DYLIB_PATH=work/ort-win/onnxruntime-win-x64-1.24.2/lib/onnxruntime.dll`；脚本 `work/run-core-test.sh`。
+
+**遗留/受阻**：`ffi` 模块（含新增的两条分支增量测试）由 `--features mujoco` 门控，本机无 C++ 编译器无法编译该特性，交 Linux CI 验证；iOS/Android 单测同样交 CI，两端解析器均有真实计数夹具（Android `IntentClientTest`、iOS `BranchCompareTests`）。
+
 ---
 
 ## 八、仓库与复现
