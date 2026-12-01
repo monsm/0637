@@ -1344,38 +1344,92 @@ final class DuckUITests: XCTestCase {
         _ = waitForLabel(["walk", "stand"], timeout: 180)
         let chip = anyElement("stage-self-play")
         XCTAssertTrue(chip.waitForExistence(timeout: 10), "the self-play chip is missing")
-        XCTAssertEqual(chip.value as? String, "off", "the switch must start off")
-        chip.tap()
-
-        func waitForValue(_ want: String, timeout: TimeInterval) -> Bool {
-            let deadline = Date().addingTimeInterval(timeout)
-            while Date() < deadline {
-                if (chip.value as? String) == want { return true }
-                usleep(100_000)
-            }
-            return false
+        // Start from off: a reused simulator may carry a switch from a run
+        // that died before its own cleanup.
+        if (chip.value as? String) == "on" {
+            chip.tap()
+            XCTAssertTrue(waitForValue("off", timeout: 5), "the switch did not turn off")
         }
+        XCTAssertEqual(chip.value as? String, "off", "the switch must start off")
+
+        // The duck only plays on its own when it has really been left alone
+        // (a real /state idle: long enough and past the look-around's own
+        // takeover), and the core's own tick only reaches that on its own
+        // after minutes. The show test arms the same clock the same way:
+        // speed the care clock up and hand the idle span back, then prove the
+        // core really published the idle before the switch goes on.
+        func state() -> [String: Any]? {
+            guard let data = try? Data(contentsOf: URL(string: "http://127.0.0.1:8765/state")!)
+            else { return nil }
+            return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        }
+        func post(_ path: String, _ body: [String: Any]) {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:8765\(path)")!)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.timeoutInterval = 5
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            let done = DispatchSemaphore(value: 0)
+            URLSession.shared.dataTask(with: request) { _, _, _ in done.signal() }.resume()
+            _ = done.wait(timeout: .now() + 5)
+        }
+        post("/config", ["care_time_scale": 10])
+        // 1250 ticks back at 10x is 250 care-seconds: past the self-play
+        // idle and the look-around's own takeover, so the duck is alone.
+        var armed = false
+        for _ in 0..<40 {
+            guard let now = state()?["tick"] as? Int else {
+                usleep(400_000)
+                continue
+            }
+            post("/care", ["care": [
+                "hunger": 0.4, "mood": 0.3, "bond": 0.4,
+                "asleep": false, "last_touch": now - 1250,
+            ]])
+            let takeover = (state()?["idle"] as? [String: Any])?["takeover"] as? Double ?? 0
+            if takeover > 0.1 { armed = true; break }
+            usleep(500_000)
+        }
+        XCTAssertTrue(armed, "the duck never reached its own idle to play from")
+
+        chip.tap()
         XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
 
-        // Left alone for ten seconds, then a walk and a real verb; the
-        // verdict appears only when the core accepted it. (A leftover switch
-        // from a previous test run keeps its state — assert the play, not the
-        // initial value.)
+        // A walk and a real verb; the verdict appears only when the core
+        // accepted it. Hold the clock so a stray attention cannot un-arm the
+        // duck mid-wait (the care clock is the duck's own time).
         let verdict = app.staticTexts["duck-last-skill"]
         var played = false
         let deadline = Date().addingTimeInterval(90)
         while Date() < deadline {
             if verdict.exists, !verdict.label.isEmpty { played = true; break }
+            if let now = state()?["tick"] as? Int {
+                post("/care", ["care": [
+                    "hunger": 0.4, "mood": 0.3, "bond": 0.4,
+                    "asleep": false, "last_touch": now - 1250,
+                ]])
+            }
             usleep(200_000)
         }
 
-        // Leave the switch off: the choice persists, and the rest of the
-        // suite must see a still duck.
+        // Leave the switch off, the clock at its own speed and the duck
+        // touched: the rest of the suite must see a still duck at 1x.
         if (chip.value as? String) == "on" {
             chip.tap()
             XCTAssertTrue(waitForValue("off", timeout: 5), "the switch did not turn off")
         }
+        post("/config", ["care_time_scale": 1])
+        post("/pet", [:])
         XCTAssertTrue(played, "the duck never played on its own after the switch was on")
+    }
+
+    func waitForValue(_ want: String, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if (anyElement("stage-self-play").value as? String) == want { return true }
+            usleep(100_000)
+        }
+        return false
     }
 
     /// A composed postcard in Chinese, for B4 §6.5. It sorts last (Z) so the

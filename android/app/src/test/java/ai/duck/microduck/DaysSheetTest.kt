@@ -32,7 +32,7 @@ class DaysSheetTest {
         assertEquals(
             listOf(
                 DaysDay(
-                    "2026-11-18", 12.3, 600.0, 2, 5, 1, 0, 2, 3, 1, 0, 1,
+                    "2026-11-18", 12.3, 600.0, 2, 5, 1, 0, 0, 2, 3, 1, 0, 1,
                 ),
             ),
             board.days,
@@ -52,10 +52,57 @@ class DaysSheetTest {
         )!!
         assertEquals(
             DaysDay(
-                "2026-11-10", 2.5, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                "2026-11-10", 2.5, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             ),
             board.days.single(),
         )
+    }
+
+    @Test
+    fun `soft landings are a real counter beside the falls`() {
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[{"day":"2026-11-18","falls":2,"soft_landings":1}]}""",
+        )!!
+        assertEquals(2, board.days.single().falls)
+        assertEquals(1, board.days.single().softLandings)
+    }
+
+    @Test
+    fun `a day that predates soft landings leaves it a real zero, not a gap`() {
+        // An older save carries falls but no soft_landings: the board reads
+        // what is there as zero, the same rule as every other missing field.
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[{"day":"2026-11-18","falls":2}]}""",
+        )!!
+        assertEquals(2, board.days.single().falls)
+        assertEquals(0, board.days.single().softLandings)
+    }
+
+    @Test
+    fun `month rows are parsed by their own month label`() {
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[],
+                "months":[{"month":"2026-11","metres":12.3,"rolls":2},
+                          {"metres":5.0},
+                          {"month":"","metres":1.0}]}""",
+        )!!
+        // Only the labelled month is a row: a monthless row is dropped,
+        // never given an invented month.
+        assertEquals(
+            listOf(
+                DaysDay("2026-11", 12.3, 0.0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                ),
+            ),
+            board.months,
+        )
+    }
+
+    @Test
+    fun `a document without month rows keeps the months empty`() {
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[{"day":"2026-11-18","metres":1.0}]}""",
+        )!!
+        assertEquals(emptyList<DaysDay>(), board.months)
     }
 
     @Test

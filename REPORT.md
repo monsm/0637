@@ -1181,6 +1181,23 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 - **两个未跟踪文档入库**：`docs/PRODUCT_LINES_2026-11-13.md`（五条产品线与验收红线）、`docs/ROBOT_HARDWARE.md`（真机硬件事实与孪生对照）——描述的是现役产品边界，不是桌面遗留，改为跟踪。
 - 误删过一次已跟踪的 `.qa2-results.json`（`rm -f` 通配命中），已 `git checkout --` 还原，复查 `git status` 无任何已跟踪文件删除。
 
+### 四之六十二、双端 CI 红灯定位与修复（2026-12-01）
+
+`6370ca8b` 上 iOS/Android 双红，都是 `11a4b70a`/`6370ca8b` 功能批次留下的，与归档提交无关。两条都按证据定位，未用放宽断言掩盖。
+
+**Android · Unit tests（run `46479133638`，job `142061336432`）**
+- 病根：`11a4b70a` 在 `DaysDay` 里插入了 `softLandings`（第 8 位），但 `DaysSheetTest.kt` 两处 `DaysDay(...)` 构造仍传 12 个参数；数据类要 13 个，Kotlin 编译失败，整个 testDebugUnitTest 直接红。
+- 修复：两处构造补 `0`；补测试——`soft_landings` 是真计数、老存档缺该字段读作 0 而非空洞、月行按 `month` 标签解析且无标签行被丢弃、无 `months` 块时月列表为空。
+- 顺带修结构病：`Unit tests` 步骤原本无输出重定向，失败时 `ci-logs` 里只有 APK 步骤写的 `android-gradle.log`（结尾 BUILD SUCCESSFUL），单测堆栈根本没落盘。现改为 `> android-unit.log 2>&1`，失败时 tail 到 step summary 并把 `android-unit.log` 一并发布到 `ci-logs`。
+
+**iOS · UI test（run `46479133641`，job `142061338758`）**
+- 病根：`testTheDuckPlaysOnItsOwnWhenAsked` 只把开关拨到 on，然后干等 90 秒。但自玩的前置是真实 idle——`selfPlayDue` 要求 `idleTakeover > 0.1` 且 `idleS >= 10`。测试自带的 `SHOW-DIAG` 打出 `idle=0.02 scale=1 takeover=0`：鸭子一直在走/踢，idle 从未成立，`maybeSelfPlay` 一次都没进。相邻的 `testTheDuckPutsOnAShow` 之所以能过，是它用 `care_time_scale: 10` + 回填 `last_touch` 显式把 idle 武装起来。
+- 修复：同一套武装手法——置 `care_time_scale=10`，循环回填 `last_touch = now - 1250`（10x 下 = 250 care 秒），并轮询 `/state.idle.takeover > 0.1` 证明核心真的发布了 idle，再拨开关；等待期间持续回填时钟，防止一次 stray attention 把鸭子唤醒；结尾复位 `care_time_scale=1` 并 `/pet`，保证后续用例看到 1x 的静止鸭子。开关置 on 前先归零，避免复用模拟器带着上次的状态。
+
+**门禁**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享、ui-baseline 4444、ui-entries 52/100、routes、components 11、contrast、parity、hit-targets 68 Swift/63 Kotlin、ui-features、ui-scope 0/0）；`scripts/check-frame.py` 需图片参数，本步不适用，此前用真实截图单独跑过返回 0。
+
+**待 CI 验证**：iOS UI 测试与 Android 单测的本体只能在 CI 跑（本机无 Xcode 模拟器；Android 侧 `work/android/sdk` 只有 cmdline-tools，缺 platforms/build-tools）。本次推送后跟三条 workflow 出结论。
+
 ---
 
 ## 八、仓库与复现
