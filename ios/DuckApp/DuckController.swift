@@ -3206,35 +3206,51 @@ final class DuckController: ObservableObject {
 
     /// The show's beats, each waiting for the previous to finish. The core's
     /// own timeline is the clock for the mood beat; the one-shots get a
-    /// child-friendly beat. A refused beat is skipped, not retried, so the
-    /// show never claims a move the core did not take.
+    /// child-friendly beat. A refused beat is retried after a breath — the
+    /// duck may still be finishing its last move — and only a persistent
+    /// refusal is skipped, so the show never claims a move the core did not
+    /// take.
     private func playShow() {
-        let beats = showBeats
-        func beat(_ index: Int) {
-            guard index < beats.count else { return }
-            // No dance.record here: the show is the duck's own, not the
-            // child's choreography, even if a recording is open.
-            showBeat(beats[index])
-            let wait: TimeInterval = beats[index] == "curious" ? 3.2 : 1.6
-            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
-                beat(index + 1)
-            }
-        }
-        beat(0)
+        showBeatAt(0, attempts: 0)
         // The show closes with a real fourth beat: the loaded skill this duck
         // has run least, through the same non-recording skill door. If the
-        // core refuses (busy, asleep), the practice is simply skipped.
+        // core refuses persistently (busy, asleep), the practice is skipped.
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) { [weak self] in
             guard let self, let name = practiceSkill(self.lifeSkillCounts) else { return }
-            self.showBeat(name)
+            if !self.showBeat(name) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                    _ = self?.showBeat(name)
+                }
+            }
+        }
+    }
+
+    /// One beat of the show, retried after a short breath when the core says
+    /// the body is still busy. Two refusals in a row skip the beat: the show
+    /// degrades rather than stalling.
+    private func showBeatAt(_ index: Int, attempts: Int) {
+        guard index < showBeats.count else { return }
+        let landed = showBeat(showBeats[index])
+        // No dance.record here: the show is the duck's own, not the child's
+        // choreography, even if a recording is open.
+        if landed || attempts >= 2 {
+            let wait: TimeInterval = showBeats[index] == "curious" ? 3.2 : 1.6
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.showBeatAt(index + 1, attempts: 0)
+            }
+        } else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.showBeatAt(index, attempts: attempts + 1)
+            }
         }
     }
 
     /// One show beat through the core's own skill door, deliberately without
-    /// the dance recorder trigger() carries.
-    private func showBeat(_ name: String) {
-        guard let core else { return }
-        _ = name.withCString { duck_core_trigger_skill(core, $0) }
+    /// the dance recorder trigger() carries. Answers whether the core took it.
+    @discardableResult
+    private func showBeat(_ name: String) -> Bool {
+        guard let core else { return false }
+        return name.withCString { duck_core_trigger_skill(core, $0) } != 0
     }
 
     /// With the switch on, an idle duck walks to a prop and plays with it.
@@ -3870,6 +3886,17 @@ final class DuckController: ObservableObject {
     @discardableResult
     func trigger(_ name: String) -> Bool {
         dance.record("skill", value: name, label: SkillLabel.of(name))
+        guard let core else { return false }
+        let started = name.withCString { duck_core_trigger_skill(core, $0) }
+        if started != 0 { lastSkill = name }
+        return started != 0
+    }
+
+    /// Try a verb without recording a dance step: a refused attempt is not a
+    /// move, so retrying one must not leave phantom steps in an open
+    /// recording. `lastSkill` still names what the core really took.
+    @discardableResult
+    func trySilently(_ name: String) -> Bool {
         guard let core else { return false }
         let started = name.withCString { duck_core_trigger_skill(core, $0) }
         if started != 0 { lastSkill = name }

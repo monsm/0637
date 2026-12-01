@@ -180,16 +180,27 @@ struct MoodCharade: View {
         let others = officialMoods.filter { $0 != answer }.shuffled()
         choices = (Array(others.prefix(3)) + [answer]).shuffled()
         outcome = ""
-        guard controller.trigger(answer) else {
-            phase = 0
-            outcome = Copy.charadesWrong
-            return
-        }
         phase = 1
-        // The guess opens when the mood's own timeline ends; the published
-        // durations are the honest clock (polling /state can lag under load
-        // and leave the chips disabled after the player already saw idle).
+        // A duck still finishing its last move is not a wrong guess: wait
+        // for a free body instead of reporting Copy.charadesWrong, which
+        // would be a lie about the child. The round opens only when the
+        // core really took the mood; if it never does, the round stays
+        // closed rather than claiming an answer that was never given.
         Task { @MainActor in
+            var started = false
+            for _ in 0..<24 {
+                // A refused try must not leave a step in an open recording.
+                if controller.trySilently(answer) { started = true; break }
+                try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+            }
+            guard started else {
+                phase = 0
+                return
+            }
+            // The guess opens when the mood's own timeline ends; the
+            // published durations are the honest clock (polling /state can
+            // lag under load and leave the chips disabled after the player
+            // already saw idle).
             try? await Task.sleep(nanoseconds: UInt64(moodDurationMs(answer) + 300) * 1_000_000)
             phase = 2
         }
