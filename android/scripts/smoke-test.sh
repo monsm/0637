@@ -2607,12 +2607,15 @@ echo "games: little ledger showed today's real facts and the duck nodded"
 for _ in $(seq 1 40); do emotion_idle && break; sleep 0.4; done
 
 # 传悄悄话: the duck queues one real tag; the child names it from last_sound.
-# Each attempt listens again and answers that attempt's own tag.
+# Each attempt listens again and answers that attempt's own tag. The listen
+# button reads 悄悄说给我听 before a round and 再听一次 after one, so a retry
+# has to reach it under whichever label it carries now.
 W_OK=0
 for _attempt in 1 2 3; do
   for _ in $(seq 1 40); do emotion_idle && break; sleep 0.4; done
   W_YES0=$(emotion_count yes); W_NO0=$(emotion_count no)
-  tap_games_control "传悄悄话" "悄悄说给我听" > /dev/null 2>&1 || break
+  tap_games_control "传悄悄话" "悄悄说给我听" > /dev/null 2>&1 \
+    || tap_games_control "传悄悄话" "再听一次" > /dev/null 2>&1 || break
   WTAG=""
   for _ in $(seq 1 20); do
     WTAG=$(curl -sf --max-time 3 http://127.0.0.1:8765/state | python3 -c "
@@ -2630,7 +2633,10 @@ print({"chirp":"叽","coo":"咕咕","inquire":"嗯?","peck":"嗒"}[sys.argv[1]])
 PYX
 )
   tap_games_control "传悄悄话" "$WTAG_ZH" > /dev/null 2>&1 || continue
-  for _ in $(seq 1 25); do
+  # The verdict waits out a mood of the duck's own (the game retries for up
+  # to ten seconds), so the poll outlasts that window instead of answering
+  # "never" while the nod is still coming.
+  for _ in $(seq 1 45); do
     if [ "$(emotion_count yes)" -gt "$W_YES0" ] 2>/dev/null; then W_OK=1; W_WHAT=yes; break 2; fi
     if [ "$(emotion_count no)" -gt "$W_NO0" ] 2>/dev/null; then W_OK=1; W_WHAT=no; break 2; fi
     sleep 0.3
@@ -2640,6 +2646,18 @@ if [ "$W_OK" = "1" ]; then
   echo "games: whisper game queued $WTAG and the guess earned a real $W_WHAT"
 else
   adb exec-out screencap -p > games-screen.png 2>/dev/null || true
+  # Name the cause: the core's own label says why a verb was refused.
+  curl -sf --max-time 3 http://127.0.0.1:8765/state | python3 -c "
+import json,sys
+try:
+    s = json.load(sys.stdin)
+    print('::warning::whisper state:', {k: s.get(k) for k in ('label', 'notice', 'last_sound', 'emotion', 'paused', 'carrying')})
+    print('::warning::whisper counters: yes=%s no=%s' % (
+        s.get('life', {}).get('emotions', {}).get('yes'),
+        s.get('life', {}).get('emotions', {}).get('no')))
+except Exception as e:
+    print('::warning::whisper state unreadable:', e)
+" 2>/dev/null || true
   echo "::error::the right whisper answer never earned a yes"
   exit 1
 fi

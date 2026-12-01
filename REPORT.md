@@ -1219,6 +1219,20 @@ run `46585632565`（`e149b571`）仍是 iOS 红，三条 UI 测试各暴露同�
 
 **门禁**：11 道静态门禁全绿（copy-keys、copy-values、ui-baseline、ui-entries、routes、components、contrast、parity、hit-targets、ui-features、ui-scope 0 保护文件）。`ui-scope` 报 0 个受保护文件被改动——61 维观测与安全层未被触碰。
 
+### 四之六十四、Android 冒烟：哑剧的判词被拒绝当成「没发生」（2026-12-01）
+
+run `46615590269`（`e1d1f234`）Android 绿了构建与单测，红在模拟器冒烟的「传悄悄话」：`::error::the right whisper answer never earned a yes`。失败截图里「传悄悄话」的状态已经是「猜对了！」、四个声音键已禁用——**答案是对的、卡片也说了对，但鸭子始终没点头**：`life.emotions.yes` 一次都没涨。
+
+**病根**：判词 `yes`/`no` 是真实情绪。核心在控制器忙、坐着、或已有情绪在播时拒绝新情绪（`runtime.play_emotion`，`runtime.rs:2262-2290`），而鸭子自己的空闲仪式每 30 秒就会播一个情绪。壳层把这次拒绝直接丢掉，于是卡片替鸭子宣布了一个它没做的动作——和 iOS 那三处同一类错：**核心说「此刻不行」，壳层读成了「孩子答错/没发生」**。
+
+**修复（同一扇门，双端）**
+
+- Android：新增 `startWhenFree(core, name)` / `pickWhenFree(core)`（`PlayMoreGames.kt`），250 ms 一次、最多 24 次（判词 40 次，覆盖鸭子自己的长情绪）。踢腿、哑剧的起势与判词、木头人、反向指令、照我做、找一找、它今天有没有、小账本、传悄悄话的判词全部改走这扇门；**回合照常前进，动作等身体空出来再真的做**，拒绝不再被当成错答。
+- iOS：`DuckController.startWhenFree(_:tries:)` / `pickWhenFree(tries:)` 用已有的非录制门 `trySilently` 实现（被拒的尝试不写舞步），同一批游戏同样接入。
+- 冒烟脚本：传悄悄话的重试现在认得听声键的两种文案（「悄悄说给我听」/「再听一次」）；判词轮询从 7.5 s 放宽到 13.5 s，盖住应用侧 10 s 的重试窗；失败时打印核心自己的 `label`、`notice`、`last_sound`、`emotion` 与 yes/no 计数，下一次红自己说出原因。
+
+**验证**：本地 `compileDebugKotlin` rc=0；`bash -n`（LF 规范化后）通过；11 道静态门禁全绿，`ui-scope` 报 4 个 UI 文件、0 个受保护文件。Android 单测与模拟器冒烟的本体只能在 CI 跑。
+
 ---
 
 ## 八、仓库与复现

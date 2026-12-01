@@ -115,13 +115,18 @@ struct KickRally: View {
             notice = Copy.rallyWrong
             return
         }
-        guard controller.trigger(left ? "kick_left" : "kick_right") else {
-            notice = Copy.rallyWrong
-            return
-        }
+        // The child's foot is right; the kick itself may wait for the body to
+        // be free. The round moves on, and the kick is asked for until taken —
+        // a refusal is the duck finishing its last move, not a wrong foot.
         notice = ""
         step += 1
-        if step >= 6 { controller.trigger("excited") }
+        let verb = left ? "kick_left" : "kick_right"
+        let last = step >= 6
+        Task { @MainActor in
+            if await controller.startWhenFree(verb), last {
+                await controller.startWhenFree("excited")
+            }
+        }
     }
 
     var body: some View {
@@ -209,9 +214,12 @@ struct MoodCharade: View {
     private func guess(_ mood: String) {
         guard phase == 2 else { return }
         let right = mood == answer
-        controller.trigger(right ? "yes" : "no")
         outcome = right ? Copy.charadesRight : Copy.charadesWrong
         phase = 3
+        // The nod is the duck's own verdict and a busy body may refuse it for
+        // a moment; ask again until it really plays.
+        let verdict = right ? "yes" : "no"
+        Task { @MainActor in await controller.startWhenFree(verdict) }
     }
 
     var body: some View {
@@ -271,7 +279,9 @@ struct MoodFreeze: View {
             // schedule.
             for mood in sequence {
                 banner = mood == "excited" ? Copy.freezeMove : Copy.freezeStop
-                _ = controller.trigger(mood)
+                // Each mood really plays before its clock runs: the banner
+                // must not call a round the duck never performed.
+                await controller.startWhenFree(mood)
                 let ms: UInt64 = mood == "excited" ? 3600 : (mood == "angry" ? 2800 : 2000)
                 try? await Task.sleep(nanoseconds: ms * 1_000_000)
             }
@@ -311,7 +321,7 @@ struct DidItHappenToday: View {
             let base = started?[field] as? Double ?? 0
             let delta = max(today - base, 0)
             let yes = delta > 0
-            controller.trigger(yes ? "yes" : "no")
+            await controller.startWhenFree(yes ? "yes" : "no")
             let word = yes ? Copy.todayYes : Copy.todayNo
             fact = word + " · " +
                 (field == "metres" ? Copy.todayMetres(delta) : Copy.todayCount(Int(delta)))
@@ -417,12 +427,11 @@ struct ReverseCommand: View {
             notice = Copy.reverseWrong
             return
         }
-        guard controller.trigger(mood) else {
-            notice = Copy.reverseWrong
-            return
-        }
+        // The right mood may wait for the body to be free; the round still
+        // moves on and the mood is asked for until taken.
         notice = ""
         round += 1
+        Task { @MainActor in await controller.startWhenFree(mood) }
     }
 
     var body: some View {
@@ -466,13 +475,17 @@ struct PostureMirror: View {
             notice = Copy.reverseWrong
             return
         }
-        let started = name == "ground_pick" ? controller.groundPick() : controller.trigger(name)
-        guard started else {
-            notice = Copy.reverseWrong
-            return
-        }
+        // The right pose may wait for the body to settle; the round moves on
+        // and the pose is asked for until the core takes it.
         notice = ""
         round += 1
+        Task { @MainActor in
+            if name == "ground_pick" {
+                await controller.pickWhenFree()
+            } else {
+                await controller.startWhenFree(name)
+            }
+        }
     }
 
     var body: some View {
@@ -651,13 +664,13 @@ struct FindIt: View {
             notice = Copy.reverseWrong
             return
         }
-        switch part {
-        case "head": controller.trigger("curious")
-        case "belly": controller.pet()
-        default: controller.trigger("kick_left")
-        }
         notice = ""
         round += 1
+        switch part {
+        case "head": Task { @MainActor in await controller.startWhenFree("curious") }
+        case "belly": controller.pet()
+        default: Task { @MainActor in await controller.startWhenFree("kick_left") }
+        }
     }
 
     var body: some View {
@@ -710,7 +723,7 @@ struct LittleLedger: View {
                 Copy.ledgerFed + " " + Copy.todayCount(Int(delta("fed"))),
                 Copy.ledgerSkills + " " + Copy.todayCount(tricks),
             ]
-            controller.trigger("yes")
+            await controller.startWhenFree("yes")
         }
     }
 
@@ -750,9 +763,17 @@ struct WhisperGame: View {
     private func guess(_ tag: String) {
         guard phase == 1 else { return }
         let right = tag == target
-        controller.trigger(right ? "yes" : "no")
         notice = right ? Copy.charadesRight : Copy.charadesWrong
         phase = 2
+        // The verdict is a real yes or no: the duck nods or shakes its head
+        // with it. A busy body refuses for a moment — a move finishing, or a
+        // mood of its own still playing — and that refusal is not the child's
+        // answer, so retry until the core really performs the verdict. The
+        // retries go through the non-recording door: a refused try is not a
+        // dance step. A mood of the duck's own can run for several seconds;
+        // the verdict waits it out rather than being dropped.
+        let verdict = right ? "yes" : "no"
+        Task { @MainActor in await controller.startWhenFree(verdict, tries: 40) }
     }
 
     var body: some View {
