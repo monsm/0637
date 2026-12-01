@@ -1243,6 +1243,19 @@ run `46670243779`（`216e9381`）Android 在「情绪哑剧」红：`moods tried
 
 **验证**：`bash -n`（LF 规范化后）通过；脚本无空白错误；应用侧本轮未改（上一提交的重试门保留）。
 
+### 四之六十六、iOS 演出第一拍被鸭子自己的情绪占住（2026-12-02）
+
+run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 测试红在 `testTheDuckPutsOnAShow`：`roulade=false curious=true kick=true`——第一拍 `roulade` 被拒，后两拍正常。同日两次更早的 iOS run（`46670243214`、`46677050839`）是被运行器队列取消（15 分钟拿不到 macOS 运行器，`runner_name` 为空、零 step），不是代码失败；第三次 dispatch 拿到运行器后才暴露这一拍。
+
+**病根**：和 Android 游戏区同一个不速之客——鸭子自己的空闲仪式每 30 秒播一个情绪，核心在已有情绪时拒绝新情绪（`runtime.play_emotion`）。演出第一拍正好落在仪式的窗口里，而壳层只重试两次（1.2 秒），撑不过一个 2.5–8.5 秒的情绪。
+
+**修复**
+
+- `DuckController.showBeatAt`：被拒后每 0.6 秒重试、最多 16 次（约 10 秒），盖过最长的官方情绪；只有持续拒绝才跳过该拍——演出降级而不是卡死，也绝不宣称核心没做的动作。结尾的练习拍改用同一份耐心的新入口 `showBeatWhenFree`。
+- `testTheDuckPutsOnAShow`：开关打开后用客户端自己的 `/config {"idle_ritual_s": 0}` 静音仪式、结束恢复 30 秒（仪式在自玩测试里已单独验证）；`SHOW-DIAG` 本来就会打印 `label`/`emotion`，下一次红自己说出原因。
+
+**验证**：11 道静态门禁全绿；iOS 侧只能在 CI 编译运行，本次推送后跟三条 workflow。
+
 ---
 
 ## 八、仓库与复现

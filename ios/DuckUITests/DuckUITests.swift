@@ -1237,6 +1237,12 @@ final class DuckUITests: XCTestCase {
 
         chip.tap()
         XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on for the show")
+        // The duck's own idle ritual plays a mood every 30 s, and the core
+        // refuses a new mood while one plays: a ritual mood landing on the
+        // first beat is the show's one flake. The ritual is a real client
+        // knob ("liveliness"); it is silenced for this window and restored
+        // with the clock below.
+        post("/config", ["idle_ritual_s": 0])
         let ro0 = skill("roulade"), cu0 = emotion("curious"), kl0 = skill("kick_left")
         var ro = false, cu = false, kl = false
         var roAt = 0, cuAt = 0, klAt = 0, step = 0
@@ -1267,6 +1273,7 @@ final class DuckUITests: XCTestCase {
         }
         if (chip.value as? String) == "on" { chip.tap() }
         post("/config", ["care_time_scale": 1])
+        post("/config", ["idle_ritual_s": 30])
         post("/pet", [:])
         let missedWhy = { () -> String in
             guard let s = state() else { return "state unreadable" }
