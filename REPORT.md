@@ -1142,6 +1142,62 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **验证**：Android 全量单测绿、门禁绿（棘轮 4367 已写理由）；iOS 交 CI。核心零改动。
 
+### 四之六十、深度审计后九点子：剩余项落地（2026-12-01）
+
+出处：`docs/DEPTH_AUDIT_2026-11-29.md` 末尾排队的九个新点子。前批已提交（`2d71e0cc`：自娱按最不熟道具、AI 真实画像、路线记里程/摔倒；`bc52204d`：排队文档）。本批把核心侧剩余项做完并补壳：
+
+1. **目标完成进终身账本**（`fdabb665`）：目标完成时写一条 `quest:<id>` 进同一 40 条 events 环，`is_known_event` 接受 `quest:` 前缀；真实事件、无编造。
+2. **月账**（核心 `0554f162`、壳 `11a4b70a`）：`Book` 由 30 天日账聚合 `MonthRecord` 月桶，`/days` 增月行；iOS/Android 月卡读同一计数键。
+3. **摔倒/软着陆曲线**（同上）：`DayRecord`/`DayStarted` 按天记 `soft_landings`，周汇总与报告带上；目标板新增「稳稳落地一次」；图鉴卡软着陆格与日子行。
+4. **特质进核心账本带日期**（同上）：`Life.traits` 每个特质只写一次首日 + `trait:<id>` 事件；旧生命回填为未知而非补今天；壳只翻译核心裁决，不从数字自行判定。
+5. **邻居友谊簿**（同上）：以稳定 LAN id 为键，记初见日、被接受的礼物数、合唱数；听到房间不算行动。
+6. **平行日子真实对比**（核心 `0b628ee7`、壳 `6370ca8b`）：每个分支在分叉瞬间复制四个终身计数（米、通电秒、摔倒、翻滚），`/branches` 每行给出 `life_delta`（本分支自叉点）与 `trunk_delta`（主干同区间）；时间机器并排展示，缺任一侧的行丢弃而不是补零。
+
+**验证**：本机 `cargo test -p duck-mobile-core --lib` = **315 passed, 0 failed, 8 ignored**（8 个 ignored 均为「requires ONNX Runtime >= 1.23」的既有忽略）；9 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享、ui-baseline 棘轮 4444 已写理由、ui-entries 52 特性/100 锚点等）；四个核心文件 `rustfmt --edition 2024 --check` 干净。
+
+**本机测试环境（供复现，不入库）**：Windows 无 MSVC C++ 工具链，GNU 工具链缺 `as.exe`。用 MSYS2 binutils 的 `as.exe` + `libintl-8/libz-1/libzstd/libiconv-2` 放入 `work/binutils/asm/` 并置于 PATH（raw-dylib 需要它），设 `ORT_DYLIB_PATH=work/ort-win/onnxruntime-win-x64-1.24.2/lib/onnxruntime.dll`；脚本 `work/run-core-test.sh`。
+
+**遗留/受阻**：`ffi` 模块（含新增的两条分支增量测试）由 `--features mujoco` 门控，本机无 C++ 编译器无法真实构建/运行；已用桩 C++ 编译器 + GNU `ar` 完成 `cargo check --features mujoco --tests` 类型检查（通过，ffi 与两条新测试均编译），测试本体交 Linux CI 运行。iOS/Android 单测同样交 CI，两端解析器均有真实计数夹具（Android `IntentClientTest`、iOS `BranchCompareTests`）。
+
+### 四之六十一、桌面端代码归档（2026-12-01）
+
+用户要求把仓库里的桌面端代码全部归档，只保留 iOS 与 Android 产品分支。桌面 sim harness 的代码此前已随桌面版移除，本次清走的是残留的三类桌面工具与资产——146 个文件全部由 git 识别为纯重命名（`R100`），内容零改动：
+
+- `scripts/reference-render.py` → `_archive/desktop-m1/archive/reference-render.py`：MuJoCo 离线参考渲染脚本，不在任何 CI、门禁或测试路径中。
+- `work/audit_fp/` → `_archive/desktop-m1/archive/audit_fp/`：MuJoCo / STL / XML 桌面资产审计资料 139 件（约 69 MB）。
+- `work/verify_odom_roller/` → `_archive/desktop-m1/archive/verify_odom_roller/`：MuJoCo 里程计与滚筒验证脚本、CSV 6 件（约 358 KB）。
+
+**明确保留、不属于桌面产品代码**：`work/macho-tool/`（iOS Mach-O 检视）、`work/measure_frame.py`、`work/measure_region.py`、`work/ci-shot-1/`（移动端截图测量），以及 `work/mingw-binutils|binutils|ort-win|shim|mujoco-lib|.venv|.cargo|.rustup|cargo-test-gnu`（本机 Rust 核心测试回路）。`scripts/fetch-ort-linux.sh` 由 Linux core CI 使用，保留。移动端/共享工具曾一度误移入归档，已全部还原到 `work/`。
+
+**文档**：`_archive/README.md` 重写归档清单与「仍在用」清单；`README.md` 目录说明补一句。四之三十七里「`verify_odom_roller`/`audit_fp` 是仍跟踪的官方语义验证件」按当时事实保留，由本节澄清现状。
+
+**验证**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享 + 3 冻结项、ui-baseline 棘轮 4444 ≤ 4444、ui-entries 52 特性/100 锚点、routes、components 11 件、contrast、parity 3 带/5 平台事实、hit-targets 68 Swift + 63 Kotlin、ui-features、ui-scope 0/0）。本次只改文档 + 纯重命名，核心与 UI 代码零改动。
+
+**本机清理（同日，老板逐项确认后执行）**：仓库从 **12G 降到 5.2G**，回收 6.8G，全部是被 `.gitignore` 忽略、从未入库的本机数据。
+
+- **桌面时代专属 3.38G 全删**：`_archive/builds/`（target-mj-r2/3/4 三个桌面 sim target 共 3.25G，加 scratch、mujoco-grep、refrender、mujoco-cmake、gittest、audit-backlash、dlltest 等）与 `_archive/desktop-m1/scripts/`（jaw_* MuJoCo 渲染试验 9.8M）。删前逐项确认 `git ls-files` 计数为 0。
+- **移动端 CI/QA 解包残留 3.25G 全删**：`work/perf406/`（1.8G、92 个 artifact 解包子目录、无任何脚本或文档引用）、`work/ci-android-a*|ci-ios-a*|ci-depth*|ci-smoke/`（863M）、根目录 `.ci5`–`.ci26`（352M）、`work/android-fix/`、`work/ipa-inspect-1/`、`logs/`、根目录草稿（`a.zip` 实为 128B 的 GitHub 404 JSON、`runs_now.json`、`gh_cv.*`、`ddg*.html`、`lpg.json`、`o*.swift`、`osu_*.swift`、`regress.log`、空目录 `unstripped/`）。
+- **保留**：`work/` 下的核心测试回路（`.rustup` 1.7G、`cargo-test-gnu`、`mingw-binutils`、`binutils`、`ort-win`、`shim`、`.cargo`、`.venv`、`mujoco-lib`、`tmp/dlls`）与双端本地编译依赖（`android/` jdk17+SDK、`ort-ios/`、`shellcheck-dl`），以及移动端工具 `work/macho-tool/`、`measure_frame.py`、`measure_region.py`、`ci-shot-1/`、`run-core-test.sh`。删后 `du` 实测 5.2G。
+- **两个未跟踪文档入库**：`docs/PRODUCT_LINES_2026-11-13.md`（五条产品线与验收红线）、`docs/ROBOT_HARDWARE.md`（真机硬件事实与孪生对照）——描述的是现役产品边界，不是桌面遗留，改为跟踪。
+- 误删过一次已跟踪的 `.qa2-results.json`（`rm -f` 通配命中），已 `git checkout --` 还原，复查 `git status` 无任何已跟踪文件删除。
+
+### 四之六十二、双端 CI 红灯定位与修复（2026-12-01）
+
+`6370ca8b` 上 iOS/Android 双红，都是 `11a4b70a`/`6370ca8b` 功能批次留下的，与归档提交无关。两条都按证据定位，未用放宽断言掩盖。
+
+**Android · Unit tests（run `46479133638`，job `142061336432`）**
+- 病根：`11a4b70a` 在 `DaysDay` 里插入了 `softLandings`（第 8 位），但 `DaysSheetTest.kt` 两处 `DaysDay(...)` 构造仍传 12 个参数；数据类要 13 个，Kotlin 编译失败，整个 testDebugUnitTest 直接红。
+- 修复：两处构造补 `0`；补测试——`soft_landings` 是真计数、老存档缺该字段读作 0 而非空洞、月行按 `month` 标签解析且无标签行被丢弃、无 `months` 块时月列表为空。
+- 顺带修结构病：`Unit tests` 步骤原本无输出重定向，失败时 `ci-logs` 里只有 APK 步骤写的 `android-gradle.log`（结尾 BUILD SUCCESSFUL），单测堆栈根本没落盘。现改为 `> android-unit.log 2>&1`，失败时 tail 到 step summary 并把 `android-unit.log` 一并发布到 `ci-logs`。
+
+**iOS · UI test（run `46479133641`，job `142061338758`）**
+- 病根：`testTheDuckPlaysOnItsOwnWhenAsked` 只把开关拨到 on，然后干等 90 秒。但自玩的前置是真实 idle——`selfPlayDue` 要求 `idleTakeover > 0.1` 且 `idleS >= 10`。测试自带的 `SHOW-DIAG` 打出 `idle=0.02 scale=1 takeover=0`：鸭子一直在走/踢，idle 从未成立，`maybeSelfPlay` 一次都没进。相邻的 `testTheDuckPutsOnAShow` 之所以能过，是它用 `care_time_scale: 10` + 回填 `last_touch` 显式把 idle 武装起来。
+- 修复：同一套武装手法——置 `care_time_scale=10`，循环回填 `last_touch = now - 1250`（10x 下 = 250 care 秒），并轮询 `/state.idle.takeover > 0.1` 证明核心真的发布了 idle，再拨开关；等待期间持续回填时钟，防止一次 stray attention 把鸭子唤醒；结尾复位 `care_time_scale=1` 并 `/pet`，保证后续用例看到 1x 的静止鸭子。开关置 on 前先归零，避免复用模拟器带着上次的状态。
+
+**门禁**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享、ui-baseline 4444、ui-entries 52/100、routes、components 11、contrast、parity、hit-targets 68 Swift/63 Kotlin、ui-features、ui-scope 0/0）；`scripts/check-frame.py` 需图片参数，本步不适用，此前用真实截图单独跑过返回 0。
+
+**待 CI 验证**：iOS UI 测试与 Android 单测的本体只能在 CI 跑（本机无 Xcode 模拟器；Android 侧 `work/android/sdk` 只有 cmdline-tools，缺 platforms/build-tools）。本次推送后跟三条 workflow 出结论。
+
 ---
 
 ## 八、仓库与复现

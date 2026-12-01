@@ -151,7 +151,19 @@ jobs:
 
       - name: Unit tests
         id: unittest
-        run: gradle -p android testDebugUnitTest --no-daemon
+        run: |
+          # The tests decide the run, and their own output is the only
+          # evidence when they fail - so the whole build is written down and
+          # read back on failure. Without this a red unittest step leaves no
+          # log behind and the cause has to be chased in the Actions UI.
+          if ! gradle -p android testDebugUnitTest --no-daemon \
+            > android-unit.log 2>&1; then
+            echo "::error::unit tests failed"
+            tail -n 120 android-unit.log || true
+            tail -n 200 android-unit.log >> "$GITHUB_STEP_SUMMARY" || true
+            exit 1
+          fi
+          tail -n 20 android-unit.log || true
 
       - name: Publish failure logs
         if: failure()
@@ -165,6 +177,7 @@ jobs:
             -exec cp {} ci-logs/android/ \; 2>/dev/null || true
           cp sdk-packages.log ci-logs/android/ 2>/dev/null || true
           cp android-gradle.log ci-logs/android/ 2>/dev/null || true
+          cp android-unit.log ci-logs/android/ 2>/dev/null || true
           {
             echo "run=${{ github.run_id }}"
             echo "sha=${{ github.sha }}"

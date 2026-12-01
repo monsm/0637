@@ -33,6 +33,14 @@
 8. **邻居友谊簿**（M，core）：以稳定 LAN id 为键，记送礼数、合唱数、首次见面日；只在核心记账，走现有 gift 通道。
 9. **平行日子真实对比**（M/L，core+壳）：每个分支自己的 book 从分叉点起并排展示米数/摔倒/翻滚/续航；倒带决策第一次有真实依据。
 
+**实施状态（2026-12-01）**：九项全部落地并推送。
+
+- 前批已提交：2（自娱按最不熟道具）、4（路线记里程/摔倒）、6（AI 真实画像）——`2d71e0cc`。
+- 本批提交：1 `fdabb665`；3+5+7+8 核心 `0554f162`、壳 `11a4b70a`；9 核心 `0b628ee7`、壳 `6370ca8b`。
+- 本机 `cargo test -p duck-mobile-core --lib`：**315 passed / 0 failed / 8 ignored**（8 个 ignored 均为既有的「requires ONNX Runtime >= 1.23」）。9 道静态门禁全绿；四个核心文件 `rustfmt --edition 2024 --check` 干净。
+- **受阻（依据）**：`ffi` 模块及新增的两条分支增量测试由 `--features mujoco` 门控；本机 Windows 无 MSVC C++ 工具链，`build.rs` 的 `cc::Build::cpp(true)` 无法真实编译/链接，故该特性不能本地**运行**。已用桩 C++ 编译器 + GNU `ar` 完成 `cargo check -p duck-mobile-core --features mujoco --tests` **类型检查并通过**（ffi 与两条新测试均编译）。测试本体由 Linux CI（`cargo test -p duck-mobile-core --features mujoco`）运行。iOS/Android 单测同样交 CI（两端解析器均带真实计数夹具）。
+- 审计原文说 `soft_landings`「published but writerless」；本批由 `DayRecord`/`DayStarted` 真实写入，并进入周汇总、报告与目标板。
+
 ---
 
 ## 0. 一句话
