@@ -1374,8 +1374,9 @@ final class DuckUITests: XCTestCase {
             _ = done.wait(timeout: .now() + 5)
         }
         post("/config", ["care_time_scale": 10])
-        // 1250 ticks back at 10x is 250 care-seconds: past the self-play
-        // idle and the look-around's own takeover, so the duck is alone.
+        // 1250 ticks back at 10x is 250 care-seconds: long enough for the
+        // look-around's own takeover to ramp. The switch is still off, so
+        // that long idle cannot start the show yet.
         var armed = false
         for _ in 0..<40 {
             guard let now = state()?["tick"] as? Int else {
@@ -1392,6 +1393,17 @@ final class DuckUITests: XCTestCase {
         }
         XCTAssertTrue(armed, "the duck never reached its own idle to play from")
 
+        // Now shorten the idle to 750 ticks (15 care-seconds, 150 scaled):
+        // still past the self-play threshold (10 s) but BELOW the show's 240
+        // scaled seconds. A 250 s idle would make the first beat the show,
+        // and the show deliberately publishes no skill verdict - this test
+        // is about the ordinary on-its-own play, which does.
+        if let now = state()?["tick"] as? Int {
+            post("/care", ["care": [
+                "hunger": 0.4, "mood": 0.3, "bond": 0.4,
+                "asleep": false, "last_touch": now - 750,
+            ]])
+        }
         chip.tap()
         XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
 
@@ -1406,7 +1418,7 @@ final class DuckUITests: XCTestCase {
             if let now = state()?["tick"] as? Int {
                 post("/care", ["care": [
                     "hunger": 0.4, "mood": 0.3, "bond": 0.4,
-                    "asleep": false, "last_touch": now - 1250,
+                    "asleep": false, "last_touch": now - 750,
                 ]])
             }
             usleep(200_000)
