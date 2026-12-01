@@ -2234,6 +2234,15 @@ seen = [n.get('text') for n in root.iter('node') if (n.get('text') or '')]
 print("games sheet opened with:", seen[:18])
 PYX
 
+# The duck's own idle ritual plays a mood every 30 s while it is left alone,
+# and the core refuses a new mood while one plays (runtime.play_emotion).
+# That is real behaviour with its own sections above; inside the games it is
+# noise that can eat a game's verdict, so the ritual is silenced for this
+# window through the same /config knob a client uses ("liveliness") and put
+# back afterwards.
+curl -sf --max-time 3 -X POST -H 'Content-Type: application/json' \
+  -d '{"idle_ritual_s":0}' http://127.0.0.1:8765/config > /dev/null 2>&1 || true
+
 # 左右开弓: four correct-foot taps must start two real kicks per foot.
 KL0=$(skill_count kick_left); KR0=$(skill_count kick_right)
 tap_games_control "左右开弓" "开弓" || { echo "::error::no Kick rally start"; exit 1; }
@@ -2299,11 +2308,19 @@ PYX
   for _ in $(seq 1 40); do emotion_idle && break; sleep 0.4; done
   sleep 0.6
   YES0=$(emotion_count yes)
-  tap_games_control "情绪哑剧" "$MOOD_ZH" > /dev/null 2>&1 || continue
-  for _ in $(seq 1 33); do
-    if [ "$(emotion_count yes)" -gt "$YES0" ] 2>/dev/null; then CHAR_OK=1; break 2; fi
-    sleep 0.3
+  # The answer chips open when the mood's own timeline ends; a tap that
+  # lands a breath early is simply ignored (the chips are disabled), so the
+  # child's tap is repeated until the duck really answers.
+  for _tap in 1 2 3; do
+    tap_games_control "情绪哑剧" "$MOOD_ZH" > /dev/null 2>&1 || true
+    CH_TAP=0
+    for _ in $(seq 1 12); do
+      if [ "$(emotion_count yes)" -gt "$YES0" ] 2>/dev/null; then CHAR_OK=1; CH_TAP=1; break; fi
+      sleep 0.3
+    done
+    [ "$CH_TAP" = "1" ] && break
   done
+  [ "$CHAR_OK" = "1" ] && break
 done
 if [ "$CHAR_OK" = "1" ]; then
   echo "games: mood charade performed $MOOD and the right answer earned a real yes"
@@ -2315,6 +2332,18 @@ if [ "$CHAR_OK" = "1" ]; then
 else
   adb exec-out screencap -p > games-screen.png 2>/dev/null || true
   echo "::error::the right charade answer never earned the duck's yes (moods tried:$CHAR_MOODS)"
+  # Name the cause: the core's own label says why a verb was refused.
+  curl -sf --max-time 3 http://127.0.0.1:8765/state | python3 -c "
+import json,sys
+try:
+    s = json.load(sys.stdin)
+    print('::warning::charade state:', {k: s.get(k) for k in ('label', 'notice', 'last_sound', 'emotion', 'paused', 'carrying')})
+    print('::warning::charade counters: yes=%s no=%s' % (
+        s.get('life', {}).get('emotions', {}).get('yes'),
+        s.get('life', {}).get('emotions', {}).get('no')))
+except Exception as e:
+    print('::warning::charade state unreadable:', e)
+" 2>/dev/null || true
   adb shell rm -f /sdcard/ui.xml > /dev/null 2>&1 || true
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
   adb exec-out cat /sdcard/ui.xml > charade-dump.xml 2>/dev/null || true
@@ -2661,6 +2690,9 @@ except Exception as e:
   echo "::error::the right whisper answer never earned a yes"
   exit 1
 fi
+# The games are over: hand the duck its own liveliness back.
+curl -sf --max-time 3 -X POST -H 'Content-Type: application/json' \
+  -d '{"idle_ritual_s":30}' http://127.0.0.1:8765/config > /dev/null 2>&1 || true
 
 # Back to the Live screen for the rest of the smoke: the Play more sheet and
 # the drawer both have to be gone before the screenshot/rotation sections —
