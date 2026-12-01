@@ -176,16 +176,28 @@ fun MoodCharade(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
         val pick = others.shuffled(Random(seed)).take(3)
         choices = (pick + answer).shuffled(Random(seed xor 0x5DEECE66DL))
         outcome = ""
-        if (core?.skill(answer) ?: 0 == 0) {
-            phase = 0
-            outcome = Copy.charadesWrong
-            return
-        }
         phase = 1
-        // The guess opens when the mood's own timeline ends. The published
-        // durations are the honest clock; polling /state would let a slow
-        // fetch leave the chips disabled after the smoke already saw idle.
+        // A duck still finishing its last move is not a wrong guess: wait for
+        // a free body instead of reporting charadesWrong, which would be a
+        // lie about the child. The round opens only when the core really took
+        // the mood; if it never does, the round stays closed rather than
+        // claiming an answer that was never given.
         scope.launch {
+            var started = (core?.skill(answer) ?: 0) != 0
+            var waited = 0
+            while (!started && waited < 24) {
+                delay(250L)
+                waited += 1
+                started = (core?.skill(answer) ?: 0) != 0
+            }
+            if (!started) {
+                phase = 0
+                return@launch
+            }
+            // The guess opens when the mood's own timeline ends. The
+            // published durations are the honest clock; polling /state would
+            // let a slow fetch leave the chips disabled after the smoke
+            // already saw idle.
             delay(moodDurationMs(answer) + 300L)
             phase = 2
         }

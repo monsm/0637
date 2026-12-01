@@ -1406,32 +1406,46 @@ final class DuckUITests: XCTestCase {
         }
         chip.tap()
         XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
+        // Silence the duck's unprompted idle ritual for the window: it plays
+        // its own moods when left alone (runtime.rs's ritual_names), and those
+        // mood counters used to pass this test without a single prop play. The
+        // ritual is a real client knob ("liveliness"), restored below.
+        post("/config", ["idle_ritual_s": 0])
 
-        // The proof is the core's own book, not a label: whichever prop the
-        // duck chose, an accepted verb moves one real counter - a skill, the
-        // curious emotion at the mirror, ground_picks for the block or
-        // sit_downs for the cushion. The status panel's verdict is not the
-        // evidence here: a block pick is a real accepted verb that publishes
-        // no skill name. Hold the clock so a stray attention cannot un-arm
-        // the duck mid-wait (the care clock is the duck's own time).
+        // The proof must be something only self-play can move. The idle
+        // ritual plays moods of its own when the duck is left alone
+        // (runtime.rs's ritual_names), so an emotion counter is not evidence:
+        // it rose 15 times as "angry" in the run this test was fixed from.
+        // Skills, ground picks and sits only move on a real accepted verb,
+        // and the verdict names every prop but the block. Hold the clock so a
+        // stray attention cannot un-arm the duck mid-wait (the care clock is
+        // the duck's own time).
         func counters() -> [String: Int] {
             guard let s = state(), let life = s["life"] as? [String: Any] else { return [:] }
             var out: [String: Int] = [:]
             for (key, value) in (life["skills"] as? [String: Any]) ?? [:] {
                 out["skill:\(key)"] = value as? Int ?? 0
             }
-            for (key, value) in (life["emotions"] as? [String: Any]) ?? [:] {
-                out["emotion:\(key)"] = value as? Int ?? 0
-            }
             out["picked"] = life["ground_picks"] as? Int ?? 0
             out["sat"] = life["sit_downs"] as? Int ?? 0
             return out
         }
+        // The verdict is a primary signal: every prop but the block sets it.
+        let verdict = app.staticTexts["duck-last-skill"]
+        // Only a change counts: a verdict left over from earlier in this
+        // session (or carried by a reused simulator) must not pass the test
+        // by itself, exactly as a pre-existing counter must not.
+        let verdictBefore = verdict.exists ? verdict.label : ""
         let before = counters()
         var played = false
         var playedWhat = "no counter moved"
         let deadline = Date().addingTimeInterval(90)
         while Date() < deadline {
+            if verdict.exists, !verdict.label.isEmpty, verdict.label != verdictBefore {
+                played = true
+                playedWhat = "verdict \(verdict.label)"
+                break
+            }
             let now = counters()
             if let hit = now.first(where: { $0.value > (before[$0.key] ?? 0) }) {
                 played = true
@@ -1472,6 +1486,7 @@ final class DuckUITests: XCTestCase {
             XCTAssertTrue(waitForValue("off", timeout: 5), "the switch did not turn off")
         }
         post("/config", ["care_time_scale": 1])
+        post("/config", ["idle_ritual_s": 30])
         post("/pet", [:])
         XCTAssertTrue(
             played,

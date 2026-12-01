@@ -1200,6 +1200,25 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **待 CI 验证**：iOS UI 测试与 Android 单测的本体只能在 CI 跑（本机无 Xcode 模拟器；Android 侧 `work/android/sdk` 只有 cmdline-tools，缺 platforms/build-tools）。本次推送后跟三条 workflow 出结论。
 
+### 四之六十三、iOS 第三轮：三处拒绝被当成失败（2026-12-01）
+
+run `46585632565`（`e149b571`）仍是 iOS 红，三条 UI 测试各暴露同一类病：**核心的一次拒绝被壳层当成了「孩子答错」「这一拍没有」**，而这三次拒绝都是核心按设计说的「此刻不行」。
+
+- `testTheFiveSmallGamesAreWired`：情绪哑剧停在 "Not that one"（`Copy.charadesWrong`）。
+- `testTheDuckPutsOnAShow`：`SHOW-DIAG beats ro=false cu=true kl=true at=0,4,8`——第一拍 `roulade` 被拒，后两拍正常。
+- `testTheDuckPlaysOnItsOwnWhenAsked`：假绿。`moved=["emotion:angry": 15]`，15 次情绪全是鸭子自己的空闲仪式（`runtime.rs` 的 `ritual_names`）打出来的，与自玩无关。
+
+**病根（三处同一根）**：`runtime.play_emotion`（`runtime.rs:2262-2290`）在控制器忙、坐着、或已有情绪在播时拒绝；`controller.start_skill` 经由上游 `move_blocked()`（`upstream/microduck/robotd/src/control.rs:440`）在拾取、编排动作、起坐过程中拒绝。这两个拒绝都是核心的正确行为——鸭子还在收尾上一个动作——但壳层把它读成了用户侧的结果。
+
+**修复**
+
+- iOS 哑剧：`MoodCharade.start()` 改为最多 24 次 × 250 ms 重试，走新的 `DuckController.trySilently(_:)`——该入口不写舞步记录（被拒的尝试不是一步舞），只有核心真的接受才写 `lastSkill`。24 次都没接受则 `phase = 0` 关回合，不再谎报 "Not that one"。
+- Android 哑剧：`MoodCharade.start()` 同样重试（24 × 250 ms），同样打不开就关回合。
+- iOS 演出：`playShow()`/`showBeatAt()` 改为被拒后隔 0.6 s 重试，连续两次拒绝才跳过该拍（演出降级而不是卡死）；`showBeat(_:)` 返回 `Bool` 表明核心是否真的接下；结尾的练习拍也给一次重试。演出仍不写舞步记录——这是鸭子的表演，不是孩子的编舞。
+- iOS 自玩测试：判据换成核心自己的账本——拨开关前后对比 `/state.life` 的 `skills`、`ground_picks`、`sit_downs`（情绪计数剔除，理由即上面的 15 次假绿），外加状态面板 `duck-last-skill` 作为主信号；窗口内用 `/config {"idle_ritual_s": 0}` 关掉空闲仪式，结束后恢复默认 30 s。失败时打印 `SELFPLAY-DIAG`，下一次红自己说出原因。
+
+**门禁**：11 道静态门禁全绿（copy-keys、copy-values、ui-baseline、ui-entries、routes、components、contrast、parity、hit-targets、ui-features、ui-scope 0 保护文件）。`ui-scope` 报 0 个受保护文件被改动——61 维观测与安全层未被触碰。
+
 ---
 
 ## 八、仓库与复现
