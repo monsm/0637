@@ -162,7 +162,10 @@ class VetbookCardTest {
         val model = parsed(
             doc(
                 highlights = """"metres":21.0,"rolls":12,"pickups":0,"pets":25,"bond":80""",
-                traits = """"explorer":"2026-11-18","performer":"2026-11-19","bonded":"""",
+                // A raw string cannot end in a run of four quotes: the
+                // lexer keeps one as content and closes on the rest, so the
+                // empty "bonded" date would reach the parser half-written.
+                traits = "\"explorer\":\"2026-11-18\",\"performer\":\"2026-11-19\",\"bonded\":\"\"",
             ),
         )
         val traits = earnedTraits(model)
