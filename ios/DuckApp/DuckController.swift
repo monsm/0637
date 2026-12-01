@@ -3217,23 +3217,21 @@ final class DuckController: ObservableObject {
         // core refuses persistently (busy, asleep), the practice is skipped.
         DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) { [weak self] in
             guard let self, let name = practiceSkill(self.lifeSkillCounts) else { return }
-            if !self.showBeat(name) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-                    _ = self?.showBeat(name)
-                }
-            }
+            self.showBeatWhenFree(name, attempts: 0)
         }
     }
 
     /// One beat of the show, retried after a short breath when the core says
-    /// the body is still busy. Two refusals in a row skip the beat: the show
-    /// degrades rather than stalling.
+    /// the body is still busy — a mood of the duck's own can run for several
+    /// seconds, so the window outlasts one. Only a refusal that persists is
+    /// skipped: the show degrades rather than stalling forever, and it never
+    /// claims a move the core did not take.
     private func showBeatAt(_ index: Int, attempts: Int) {
         guard index < showBeats.count else { return }
         let landed = showBeat(showBeats[index])
         // No dance.record here: the show is the duck's own, not the child's
         // choreography, even if a recording is open.
-        if landed || attempts >= 2 {
+        if landed || attempts >= 16 {
             let wait: TimeInterval = showBeats[index] == "curious" ? 3.2 : 1.6
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
                 self?.showBeatAt(index + 1, attempts: 0)
@@ -3242,6 +3240,16 @@ final class DuckController: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 self?.showBeatAt(index, attempts: attempts + 1)
             }
+        }
+    }
+
+    /// Ask for one closing beat until the core takes it, with the same
+    /// patience as a show beat: the duck may be finishing a move or a mood of
+    /// its own, and the beat waits its turn instead of being dropped.
+    private func showBeatWhenFree(_ name: String, attempts: Int) {
+        if showBeat(name) || attempts >= 16 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            self?.showBeatWhenFree(name, attempts: attempts + 1)
         }
     }
 
