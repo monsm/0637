@@ -1192,7 +1192,9 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **iOS · UI test（run `46479133641`，job `142061338758`）**
 - 病根：`testTheDuckPlaysOnItsOwnWhenAsked` 只把开关拨到 on，然后干等 90 秒。但自玩的前置是真实 idle——`selfPlayDue` 要求 `idleTakeover > 0.1` 且 `idleS >= 10`。测试自带的 `SHOW-DIAG` 打出 `idle=0.02 scale=1 takeover=0`：鸭子一直在走/踢，idle 从未成立，`maybeSelfPlay` 一次都没进。相邻的 `testTheDuckPutsOnAShow` 之所以能过，是它用 `care_time_scale: 10` + 回填 `last_touch` 显式把 idle 武装起来。
-- 修复：同一套武装手法——置 `care_time_scale=10`，循环回填 `last_touch = now - 1250`（10x 下 = 250 care 秒），并轮询 `/state.idle.takeover > 0.1` 证明核心真的发布了 idle，再拨开关；等待期间持续回填时钟，防止一次 stray attention 把鸭子唤醒；结尾复位 `care_time_scale=1` 并 `/pet`，保证后续用例看到 1x 的静止鸭子。开关置 on 前先归零，避免复用模拟器带着上次的状态。
+- 第一轮修复：同一套武装手法——置 `care_time_scale=10`，循环回填 `last_touch = now - 1250`（10x 下 = 250 care 秒），并轮询 `/state.idle.takeover > 0.1` 证明核心真的发布了 idle，再拨开关；等待期间持续回填时钟，防止一次 stray attention 把鸭子唤醒；结尾复位 `care_time_scale=1` 并 `/pet`。开关置 on 前先归零，避免复用模拟器带着上次的状态。第一轮仍红：250 care 秒已越过 `showDue` 的 240 秒阈值，第一拍走的是 `playShow()`，而 `showBeat` 故意不写 `lastSkill`。
+- 第二轮修复：把武装降到 750 ticks（15 秒 ×10 = 150 scaled 秒）——高于自玩阈值 10 秒、低于 show 阈值 240 秒，第一拍即普通自玩。第二轮仍红（run `46585632565`，`e149b571`）：`duck-last-skill` 依然为空，因为自玩选中的道具可能是积木（`groundPick()`）或坐垫（`trigger("sit")`）——两者都是真实被核心接受的动词，但状态面板的 `lastSkill` 只写 `trigger()` 走通的名字，而 `groundPick` 不写。
+- 第三轮修复（最终）：判据换成核心自己的账本。读取 `/state.life` 的 `skills`、`emotions`、`ground_picks`、`sit_downs`，拨开关前记下快照，之后 90 秒内任一计数上涨即为「鸭子真的自己玩了」——无论它选的是球、圈、积木、镜子还是坐垫。失败时打印 `SELFPLAY-DIAG`（idle/scale/takeover/label/emotion/asleep/paused/carrying/moved），让下一次红自己说出原因，不再靠猜。这符合「事实永远是真的」：证据是核心计数，不是壳层标签。
 
 **门禁**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享、ui-baseline 4444、ui-entries 52/100、routes、components 11、contrast、parity、hit-targets 68 Swift/63 Kotlin、ui-features、ui-scope 0/0）；`scripts/check-frame.py` 需图片参数，本步不适用，此前用真实截图单独跑过返回 0。
 
