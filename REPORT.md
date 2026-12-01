@@ -1173,6 +1173,14 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **验证**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享 + 3 冻结项、ui-baseline 棘轮 4444 ≤ 4444、ui-entries 52 特性/100 锚点、routes、components 11 件、contrast、parity 3 带/5 平台事实、hit-targets 68 Swift + 63 Kotlin、ui-features、ui-scope 0/0）。本次只改文档 + 纯重命名，核心与 UI 代码零改动。
 
+**本机清理（同日，老板逐项确认后执行）**：仓库从 **12G 降到 5.2G**，回收 6.8G，全部是被 `.gitignore` 忽略、从未入库的本机数据。
+
+- **桌面时代专属 3.38G 全删**：`_archive/builds/`（target-mj-r2/3/4 三个桌面 sim target 共 3.25G，加 scratch、mujoco-grep、refrender、mujoco-cmake、gittest、audit-backlash、dlltest 等）与 `_archive/desktop-m1/scripts/`（jaw_* MuJoCo 渲染试验 9.8M）。删前逐项确认 `git ls-files` 计数为 0。
+- **移动端 CI/QA 解包残留 3.25G 全删**：`work/perf406/`（1.8G、92 个 artifact 解包子目录、无任何脚本或文档引用）、`work/ci-android-a*|ci-ios-a*|ci-depth*|ci-smoke/`（863M）、根目录 `.ci5`–`.ci26`（352M）、`work/android-fix/`、`work/ipa-inspect-1/`、`logs/`、根目录草稿（`a.zip` 实为 128B 的 GitHub 404 JSON、`runs_now.json`、`gh_cv.*`、`ddg*.html`、`lpg.json`、`o*.swift`、`osu_*.swift`、`regress.log`、空目录 `unstripped/`）。
+- **保留**：`work/` 下的核心测试回路（`.rustup` 1.7G、`cargo-test-gnu`、`mingw-binutils`、`binutils`、`ort-win`、`shim`、`.cargo`、`.venv`、`mujoco-lib`、`tmp/dlls`）与双端本地编译依赖（`android/` jdk17+SDK、`ort-ios/`、`shellcheck-dl`），以及移动端工具 `work/macho-tool/`、`measure_frame.py`、`measure_region.py`、`ci-shot-1/`、`run-core-test.sh`。删后 `du` 实测 5.2G。
+- **两个未跟踪文档入库**：`docs/PRODUCT_LINES_2026-11-13.md`（五条产品线与验收红线）、`docs/ROBOT_HARDWARE.md`（真机硬件事实与孪生对照）——描述的是现役产品边界，不是桌面遗留，改为跟踪。
+- 误删过一次已跟踪的 `.qa2-results.json`（`rm -f` 通配命中），已 `git checkout --` 还原，复查 `git status` 无任何已跟踪文件删除。
+
 ---
 
 ## 八、仓库与复现
