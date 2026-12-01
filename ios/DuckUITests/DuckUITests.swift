@@ -1407,22 +1407,63 @@ final class DuckUITests: XCTestCase {
         chip.tap()
         XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
 
-        // A walk and a real verb; the verdict appears only when the core
-        // accepted it. Hold the clock so a stray attention cannot un-arm the
-        // duck mid-wait (the care clock is the duck's own time).
-        let verdict = app.staticTexts["duck-last-skill"]
+        // The proof is the core's own book, not a label: whichever prop the
+        // duck chose, an accepted verb moves one real counter - a skill, the
+        // curious emotion at the mirror, ground_picks for the block or
+        // sit_downs for the cushion. The status panel's verdict is not the
+        // evidence here: a block pick is a real accepted verb that publishes
+        // no skill name. Hold the clock so a stray attention cannot un-arm
+        // the duck mid-wait (the care clock is the duck's own time).
+        func counters() -> [String: Int] {
+            guard let s = state(), let life = s["life"] as? [String: Any] else { return [:] }
+            var out: [String: Int] = [:]
+            for (key, value) in (life["skills"] as? [String: Any]) ?? [:] {
+                out["skill:\(key)"] = value as? Int ?? 0
+            }
+            for (key, value) in (life["emotions"] as? [String: Any]) ?? [:] {
+                out["emotion:\(key)"] = value as? Int ?? 0
+            }
+            out["picked"] = life["ground_picks"] as? Int ?? 0
+            out["sat"] = life["sit_downs"] as? Int ?? 0
+            return out
+        }
+        let before = counters()
         var played = false
+        var playedWhat = "no counter moved"
         let deadline = Date().addingTimeInterval(90)
         while Date() < deadline {
-            if verdict.exists, !verdict.label.isEmpty { played = true; break }
-            if let now = state()?["tick"] as? Int {
+            let now = counters()
+            if let hit = now.first(where: { $0.value > (before[$0.key] ?? 0) }) {
+                played = true
+                playedWhat = "\(hit.key) \(before[hit.key] ?? 0) -> \(hit.value)"
+                break
+            }
+            if let tick = state()?["tick"] as? Int {
                 post("/care", ["care": [
                     "hunger": 0.4, "mood": 0.3, "bond": 0.4,
-                    "asleep": false, "last_touch": now - 750,
+                    "asleep": false, "last_touch": tick - 750,
                 ]])
             }
             usleep(200_000)
         }
+        // Name the cause instead of leaving a bare red: which prop would have
+        // been chosen, and which guard was closed at the end.
+        let after = counters()
+        let diag = { () -> String in
+            let s = state()
+            let care = s?["care"] as? [String: Any]
+            let idle = s?["idle"] as? [String: Any]
+            let scale = s?["care_time_scale"] ?? "?"
+            let moved = after.filter { $0.value > (before[$0.key] ?? 0) }
+            return "idle=\(care?["idle_s"] ?? "?") scale=\(scale)"
+                + " takeover=\(idle?["takeover"] ?? "?")"
+                + " label=\(s?["label"] ?? "?")"
+                + " emotion=\(((s?["emotion"] as? [String: Any])?["name"]) ?? "none")"
+                + " asleep=\(care?["asleep"] ?? "?")"
+                + " paused=\(s?["paused"] ?? "?") carrying=\(s?["carrying"] ?? "?")"
+                + " moved=\(moved)"
+        }
+        print("SELFPLAY-DIAG \(diag())")
 
         // Leave the switch off, the clock at its own speed and the duck
         // touched: the rest of the suite must see a still duck at 1x.
@@ -1432,7 +1473,10 @@ final class DuckUITests: XCTestCase {
         }
         post("/config", ["care_time_scale": 1])
         post("/pet", [:])
-        XCTAssertTrue(played, "the duck never played on its own after the switch was on")
+        XCTAssertTrue(
+            played,
+            "the duck never played on its own after the switch was on (\(playedWhat); \(diag()))"
+        )
     }
 
     func waitForValue(_ want: String, timeout: TimeInterval) -> Bool {
