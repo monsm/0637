@@ -1159,6 +1159,20 @@ iOS 侧同构：`DuckController.parsePropCues` 驱动同一套守卫与 `maybeSe
 
 **遗留/受阻**：`ffi` 模块（含新增的两条分支增量测试）由 `--features mujoco` 门控，本机无 C++ 编译器无法真实构建/运行；已用桩 C++ 编译器 + GNU `ar` 完成 `cargo check --features mujoco --tests` 类型检查（通过，ffi 与两条新测试均编译），测试本体交 Linux CI 运行。iOS/Android 单测同样交 CI，两端解析器均有真实计数夹具（Android `IntentClientTest`、iOS `BranchCompareTests`）。
 
+### 四之六十一、桌面端代码归档（2026-12-01）
+
+用户要求把仓库里的桌面端代码全部归档，只保留 iOS 与 Android 产品分支。桌面 sim harness 的代码此前已随桌面版移除，本次清走的是残留的三类桌面工具与资产——146 个文件全部由 git 识别为纯重命名（`R100`），内容零改动：
+
+- `scripts/reference-render.py` → `_archive/desktop-m1/archive/reference-render.py`：MuJoCo 离线参考渲染脚本，不在任何 CI、门禁或测试路径中。
+- `work/audit_fp/` → `_archive/desktop-m1/archive/audit_fp/`：MuJoCo / STL / XML 桌面资产审计资料 139 件（约 69 MB）。
+- `work/verify_odom_roller/` → `_archive/desktop-m1/archive/verify_odom_roller/`：MuJoCo 里程计与滚筒验证脚本、CSV 6 件（约 358 KB）。
+
+**明确保留、不属于桌面产品代码**：`work/macho-tool/`（iOS Mach-O 检视）、`work/measure_frame.py`、`work/measure_region.py`、`work/ci-shot-1/`（移动端截图测量），以及 `work/mingw-binutils|binutils|ort-win|shim|mujoco-lib|.venv|.cargo|.rustup|cargo-test-gnu`（本机 Rust 核心测试回路）。`scripts/fetch-ort-linux.sh` 由 Linux core CI 使用，保留。移动端/共享工具曾一度误移入归档，已全部还原到 `work/`。
+
+**文档**：`_archive/README.md` 重写归档清单与「仍在用」清单；`README.md` 目录说明补一句。四之三十七里「`verify_odom_roller`/`audit_fp` 是仍跟踪的官方语义验证件」按当时事实保留，由本节澄清现状。
+
+**验证**：11 道静态门禁全绿（copy-keys 539/539、copy-values 525 共享 + 3 冻结项、ui-baseline 棘轮 4444 ≤ 4444、ui-entries 52 特性/100 锚点、routes、components 11 件、contrast、parity 3 带/5 平台事实、hit-targets 68 Swift + 63 Kotlin、ui-features、ui-scope 0/0）。本次只改文档 + 纯重命名，核心与 UI 代码零改动。
+
 ---
 
 ## 八、仓库与复现
