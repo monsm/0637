@@ -3903,6 +3903,29 @@ final class DuckController: ObservableObject {
         return started != 0
     }
 
+    /// Ask the core for a verb until it is really taken. A refusal is the
+    /// duck saying "not right now" — a move still finishing, a mood of its
+    /// own — never the child's wrong answer. The retries go through the
+    /// non-recording door: a refused try is not a dance step.
+    @discardableResult
+    func startWhenFree(_ name: String, tries: Int = 24) async -> Bool {
+        for _ in 0..<tries {
+            if trySilently(name) { return true }
+            try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+        }
+        return false
+    }
+
+    /// The same retry for the ground pick, which has its own door.
+    @discardableResult
+    func pickWhenFree(tries: Int = 24) async -> Bool {
+        for _ in 0..<tries {
+            if groundPick() { return true }
+            try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+        }
+        return false
+    }
+
     /// Remember the walk slot and hand it to the core now. No screen calls
     /// this yet: it is the shell-side twin of `robotctl policy load walk`
     /// and of `POST /config {"walk_policy": …}` for a tool driving this

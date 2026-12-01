@@ -78,6 +78,38 @@ private fun playingEmotion(state: String?): Boolean = try {
     false
 }
 
+/**
+ * Start a verb the core may refuse for a moment — a move still finishing, a
+ * mood of its own, the duck's own idle ritual — and retry until it is really
+ * taken. A refusal is the core saying "not right now", never the child's
+ * answer: no game may turn one into a wrong guess or an unspoken verdict.
+ *
+ * The window is short and the caller still learns the truth: the round only
+ * advances when this answers true.
+ */
+private suspend fun startWhenFree(core: DuckCore?, name: String, tries: Int = 24): Boolean {
+    var started = (core?.skill(name) ?: 0) != 0
+    var waited = 0
+    while (!started && waited < tries) {
+        delay(250L)
+        waited += 1
+        started = (core?.skill(name) ?: 0) != 0
+    }
+    return started
+}
+
+/** The same retry for the ground pick, which has its own door (0 = started). */
+private suspend fun pickWhenFree(core: DuckCore?, tries: Int = 24): Boolean {
+    var started = core?.groundPick() == 0
+    var waited = 0
+    while (!started && waited < tries) {
+        delay(250L)
+        waited += 1
+        started = core?.groundPick() == 0
+    }
+    return started
+}
+
 /** The today-quest a game's real actions move, if any (the core's ids). */
 internal fun gameQuestId(game: String): String? = when (game) {
     "kick-rally" -> "skills"
@@ -102,6 +134,7 @@ internal fun gameQuestNote(quests: QuestBoardUi, game: String): String? {
 fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
     var step by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val leftTurn = step % 2 == 0
     val status = when {
         step >= 6 -> Copy.rallyDone
@@ -113,14 +146,16 @@ fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
             notice = Copy.rallyWrong
             return
         }
-        val started = core?.skill(if (left) "kick_left" else "kick_right") ?: 0
-        if (started == 0) {
-            notice = Copy.rallyWrong
-            return
-        }
+        // The child's foot is right; the kick itself may wait for the body to
+        // be free. The round moves on, and the kick is asked for until taken —
+        // a refusal is the duck finishing its last move, not a wrong foot.
         notice = ""
         step += 1
-        if (step >= 6) core?.skill("excited")
+        val verb = if (left) "kick_left" else "kick_right"
+        val last = step >= 6
+        scope.launch {
+            if (startWhenFree(core, verb) && last) startWhenFree(core, "excited")
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -205,9 +240,12 @@ fun MoodCharade(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
     fun guess(mood: String) {
         if (phase != 2) return
         val right = mood == answer
-        core?.skill(if (right) "yes" else "no")
         outcome = if (right) Copy.charadesRight else Copy.charadesWrong
         phase = 3
+        // The nod is the duck's own verdict and a busy body may refuse it for
+        // a moment; ask again until it really plays.
+        val verdict = if (right) "yes" else "no"
+        scope.launch { startWhenFree(core, verdict) }
     }
     val status = when (phase) {
         1 -> "…"
@@ -286,7 +324,9 @@ fun MoodFreeze(core: DuckCore?) {
             // schedule.
             for (mood in sequence) {
                 banner = if (mood == "excited") Copy.freezeMove else Copy.freezeStop
-                val started = core?.skill(mood) ?: 0
+                // Each mood really plays before its clock runs: the banner
+                // must not call a round the duck never performed.
+                startWhenFree(core, mood)
                 delay(
                     when (mood) {
                         "excited" -> 3600
@@ -294,7 +334,6 @@ fun MoodFreeze(core: DuckCore?) {
                         else -> 2000
                     }
                 )
-                if (started == 0) continue
             }
             banner = Copy.freezeDone
             playing = false
@@ -341,7 +380,7 @@ fun DidItHappenToday(core: DuckCore?) {
             val base = started?.optDouble(field, 0.0) ?: 0.0
             val delta = (today - base).coerceAtLeast(0.0)
             val yes = delta > 0.0
-            core?.skill(if (yes) "yes" else "no")
+            startWhenFree(core, if (yes) "yes" else "no")
             fact = if (field == "metres") {
                 (if (yes) Copy.todayYes else Copy.todayNo) + " · " + Copy.todayMetres(delta)
             } else {
@@ -468,6 +507,7 @@ fun ReverseCommand(core: DuckCore?) {
     )
     var round by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val prompt = pairs[round % pairs.size].first
     val answer = pairs[round % pairs.size].second
     val faces = listOf("laugh", "sad", "excited", "curious")
@@ -477,12 +517,12 @@ fun ReverseCommand(core: DuckCore?) {
             notice = Copy.reverseWrong
             return
         }
-        if (core?.skill(mood) ?: 0 == 0) {
-            notice = Copy.reverseWrong
-            return
-        }
+        // The right mood may wait for the body to be free; the round still
+        // moves on and the mood is asked for until taken. A refusal is the
+        // duck finishing its last move, not the child being wrong.
         notice = ""
         round += 1
+        scope.launch { startWhenFree(core, mood) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -516,23 +556,20 @@ fun PostureMirror(core: DuckCore?) {
     val poses = listOf("sit", "stand", "ground_pick", "roulade")
     var round by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     fun press(name: String) {
         if (round >= poses.size) return
         if (name != poses[round]) {
             notice = Copy.reverseWrong
             return
         }
-        val started = if (name == "ground_pick") {
-            if (core?.groundPick() == 0) 1 else 0
-        } else {
-            core?.skill(name) ?: 0
-        }
-        if (started == 0) {
-            notice = Copy.reverseWrong
-            return
-        }
+        // The right pose may wait for the body to settle; the round moves on
+        // and the pose is asked for until the core takes it.
         notice = ""
         round += 1
+        scope.launch {
+            if (name == "ground_pick") pickWhenFree(core) else startWhenFree(core, name)
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -666,19 +703,20 @@ fun FindIt(core: DuckCore?) {
     val parts = listOf("head", "belly", "feet")
     var round by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     val prompts = mapOf("head" to Copy.findHead, "belly" to Copy.findBelly, "feet" to Copy.findFeet)
     fun press(part: String) {
         if (round >= parts.size || part != parts[round]) {
             notice = Copy.reverseWrong
             return
         }
-        when (part) {
-            "head" -> core?.skill("curious")
-            "belly" -> postDuckCommand("/pet")
-            else -> core?.skill("kick_left")
-        }
         notice = ""
         round += 1
+        when (part) {
+            "head" -> scope.launch { startWhenFree(core, "curious") }
+            "belly" -> postDuckCommand("/pet")
+            else -> scope.launch { startWhenFree(core, "kick_left") }
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -724,7 +762,7 @@ fun LittleLedger(core: DuckCore?) {
                 Copy.ledgerFed + " " + Copy.todayCount(delta("fed").toInt()),
                 Copy.ledgerSkills + " " + Copy.todayCount(tricks),
             )
-            core?.skill("yes")
+            startWhenFree(core, "yes")
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
@@ -751,6 +789,7 @@ fun WhisperGame(core: DuckCore?) {
     var target by remember { mutableStateOf("") }
     var phase by remember { mutableStateOf(0) } // 0 idle, 1 guessing, 2 answered
     var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     fun listen() {
         target = whisperTarget(System.currentTimeMillis() / 1000)
         notice = ""
@@ -760,9 +799,16 @@ fun WhisperGame(core: DuckCore?) {
     fun guess(tag: String) {
         if (phase != 1) return
         val right = tag == target
-        core?.skill(if (right) "yes" else "no")
         notice = if (right) Copy.charadesRight else Copy.charadesWrong
         phase = 2
+        // The verdict is a real yes or no: the duck nods or shakes its head
+        // with it. A busy body refuses for a moment — a move finishing, or a
+        // mood of its own still playing — and that refusal is not the child's
+        // answer, so retry until the core really performs the verdict. A mood
+        // of the duck's own can run for several seconds; the verdict waits it
+        // out rather than being dropped.
+        val verdict = if (right) "yes" else "no"
+        scope.launch { startWhenFree(core, verdict, 40) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
