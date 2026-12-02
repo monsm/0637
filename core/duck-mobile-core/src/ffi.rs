@@ -4721,7 +4721,9 @@ pub unsafe extern "C" fn duck_core_set_head(
     roll: c_double,
 ) {
     if !core.is_null() {
-        on_active(&mut *core, |runtime| runtime.set_head([neck, head, yaw, roll]));
+        on_active(&mut *core, |runtime| {
+            runtime.set_head([neck, head, yaw, roll])
+        });
     }
 }
 
