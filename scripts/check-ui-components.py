@@ -71,7 +71,11 @@ def main(argv):
                 failures.append(f"{name}: no {end} symbol in {component[key]}")
             matrices = {m.group(1): [s.strip() for s in m.group(2).split(",") if s.strip()]
                         for m in MATRIX.finditer(text)}
-            if name in matrices and matrices[name] != states:
+            # The line must be PRESENT: a component whose matrix comment was
+            # deleted would otherwise drop state verification silently.
+            if name not in matrices:
+                failures.append(f"{name}: no STATE MATRIX line on {end} in {component[key]}")
+            elif matrices[name] != states:
                 failures.append(f"{name}: STATE MATRIX on {end} is {matrices[name]}, contract says {states}")
 
     files = {c["ios_file"] for c in components} | {c["android_file"] for c in components}

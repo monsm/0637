@@ -15,19 +15,19 @@ Daemon will be stopped at the end of the build
 > Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
-> Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
 > Task :app:desugarDebugFileDependencies
-> Task :app:processDebugResources
 > Task :app:compressDebugAssets
 > Task :app:checkDebugDuplicateClasses
-> Task :app:mergeLibDexDebug
 > Task :app:mergeDebugJniLibFolders
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeLibDexDebug
 > Task :app:mergeDebugNativeLibs
+> Task :app:processDebugResources
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
@@ -35,8 +35,14 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeExtDexDebug
 
 > Task :app:compileDebugKotlin FAILED
-e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/Shell.kt:1686:27 Unresolved reference 'onToggleMic'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/apk-1796227582141.json
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:140:17 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:140:17 Not enough information to infer type argument for 'T'.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:140:26 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:140:43 Unresolved reference 'Job'.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:140:49 Null cannot be a value of a non-null type 'T'.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:159:15 Unresolved reference 'cancel'.
+e: file:///home/runner/work/0637/0637/android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt:203:19 Unresolved reference 'cancel'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/apk-1796253883473.json
 
 FAILURE: Build failed with an exception.
 
@@ -240,5 +246,5 @@ Caused by: org.jetbrains.kotlin.gradle.tasks.CompilationErrorException: Compilat
 	... 2 more
 
 
-BUILD FAILED in 46s
+BUILD FAILED in 34s
 28 actionable tasks: 28 executed
