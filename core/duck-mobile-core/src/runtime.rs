@@ -481,6 +481,9 @@ impl std::fmt::Display for RuntimeError {
 
 impl std::error::Error for RuntimeError {}
 
+/// The refusal `power_on` gives while a shutdown still owns the body.
+const REST_IN_PROGRESS: &str = "the duck is sitting down; wait for the rest pose";
+
 impl From<IoError> for RuntimeError {
     fn from(error: IoError) -> Self {
         Self::Io(error)
@@ -1611,13 +1614,9 @@ impl<T: RobotIo> DuckRuntime<T> {
         // A shutdown still sitting or easing into its rest pose owns the
         // body: powering on mid-sit would forget the controller's seat while
         // the legs are still folded. The request waits for the rest to land.
-        if matches!(
-            self.shutdown,
-            Shutdown::Sitting { .. } | Shutdown::Resting { .. }
-        ) {
-            return Err(RuntimeError::Policy(
-                "the duck is sitting down; wait for the rest pose".to_owned(),
-            ));
+        let mid_rest = matches!(self.shutdown, Shutdown::Sitting { .. } | Shutdown::Resting { .. });
+        if mid_rest {
+            return Err(RuntimeError::Policy(REST_IN_PROGRESS.to_owned()));
         }
         self.powered_off = false;
         self.shutdown = Shutdown::Idle;
@@ -6515,14 +6514,8 @@ mod tests {
         let mut runtime = ready_runtime(false);
         runtime.request_rest();
         runtime.tick().expect("the rest starts");
-        assert!(
-            matches!(runtime.shutdown, Shutdown::Resting { .. }),
-            "the rest is in flight"
-        );
-        assert!(
-            runtime.power_on().is_err(),
-            "a mid-rest power-on is refused"
-        );
+        assert!(matches!(runtime.shutdown, Shutdown::Resting { .. }));
+        assert!(runtime.power_on().is_err(), "a mid-rest power-on is refused");
     }
 
     /// A neighbour's duck answered our greeting. When the official "yes"

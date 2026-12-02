@@ -1449,17 +1449,9 @@ mod tests {
         book.life.skills.insert("kick_left".to_owned(), 2);
         book.roll_day("2026-11-18");
         book.life.skills.insert("roulade".to_owned(), 5);
-        let baseline = &book.summary()["day_started"]["skills_total"];
-        assert_eq!(
-            baseline,
-            &serde_json::json!(5),
-            "the baseline is the sum at the day's start, not now"
-        );
-        assert_eq!(
-            book.summary()["skills"]["roulade"],
-            serde_json::json!(5),
-            "the lifetime counter keeps counting"
-        );
+        let summary = book.summary();
+        assert_eq!(summary["day_started"]["skills_total"], 5);
+        assert_eq!(summary["skills"]["roulade"], 5);
     }
 
     /// No day has ever been posted: there is no baseline, so there is no

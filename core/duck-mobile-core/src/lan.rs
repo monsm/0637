@@ -640,15 +640,15 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             // only marks a peer whose code already matched, and it arrives
             // inside the window the request opened.
             if to.is_empty() {
-                inner
-                    .pair_attempts
-                    .retain(|(_, at)| now.saturating_sub(*at) < PAIR_EVERY_MS * 8);
-                if inner
-                    .pair_attempts
-                    .iter()
-                    .find(|(addr, _)| *addr == source)
-                    .is_some_and(|(_, at)| now.saturating_sub(*at) < PAIR_EVERY_MS)
-                {
+                let remember = PAIR_EVERY_MS * 8;
+                inner.pair_attempts.retain(|(_, at)| now.saturating_sub(*at) < remember);
+                let mut throttled = false;
+                for (addr, at) in &inner.pair_attempts {
+                    if *addr == source && now.saturating_sub(*at) < PAIR_EVERY_MS {
+                        throttled = true;
+                    }
+                }
+                if throttled {
                     return None;
                 }
                 inner.pair_attempts.push((source, now));
@@ -1148,20 +1148,19 @@ mod tests {
         let mut duck = inner();
         with_peer(&mut duck);
         duck.pair_code = Some("123456".to_owned());
-        let attempt = |code: &str, to: &str| {
-            json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny",
-                     "to": to, "code": code })
-        };
-        assert!(ingest(&mut duck, &attempt("000000", ""), source(8767), 20_000).is_none());
+        let wrong = json!({ "v": 1, "type": "pair", "from": "peer01", "code": "000000" });
+        let right = json!({ "v": 1, "type": "pair", "from": "peer01", "code": "123456" });
+        let answer = json!({ "v": 1, "type": "pair", "from": "peer01",
+                             "to": "self0001", "code": "123456" });
+        assert!(ingest(&mut duck, &wrong, source(8767), 20_000).is_none());
         // The right code inside the same window is swallowed unread.
-        assert!(ingest(&mut duck, &attempt("123456", ""), source(8767), 20_200).is_none());
+        assert!(ingest(&mut duck, &right, source(8767), 20_200).is_none());
         assert!(!duck.peers[0].paired, "the throttle held the second try back");
         // Past the window the right code pairs and is answered.
-        assert!(ingest(&mut duck, &attempt("123456", ""), source(8767), 21_400).is_some());
+        assert!(ingest(&mut duck, &right, source(8767), 21_400).is_some());
         assert!(duck.peers[0].paired);
         // The answer is not throttled: it arrives inside the request's window.
-        let back = ingest(&mut duck, &attempt("123456", "self0001"), source(8767), 21_500);
-        assert!(back.is_none(), "an answer never answers an answer");
+        assert!(ingest(&mut duck, &answer, source(8767), 21_500).is_none());
     }
 
     fn source(port: u16) -> SocketAddr {
