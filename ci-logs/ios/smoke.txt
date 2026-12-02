@@ -1,4 +1,4 @@
-run=46933491881
-sha=8e1f04c8f6bbd9cf58666d838c2e3c9044acf9e3
+run=46990721062
+sha=930020cfd6a68b23c2a74068587906a157b6bdf9
 simsmoke=success
-uitest=failure
+uitest=cancelled
