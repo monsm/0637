@@ -110,10 +110,22 @@ class ProgressStoreTest {
     }
 
     @Test
-    fun `walking keeps the best single walk and the lifetime total`() {
+    fun `walking keeps the lifetime total and the single walk is the core's own`() {
         val s = store()
         s.record(ProgressEvent.Walk, 12)
         s.record(ProgressEvent.Walk, 35)
+        // The phone's session totals feed today and lifetime; the "single
+        // walk" badge is the core's own longest unbroken run, never a
+        // session sum.
+        assertFalse(s.snapshot.value.unlocked.containsKey("walk_30_single"))
+        s.updateLife(
+            skillsTotal = 0,
+            pets = 0,
+            soundPets = 0,
+            metres = 47.0,
+            fed = 0,
+            longestWalk = 35.0,
+        )
         assertTrue(s.snapshot.value.unlocked.containsKey("walk_30_single"))
         assertFalse(s.snapshot.value.unlocked.containsKey("walk_100"))
         s.record(ProgressEvent.Walk, 60)

@@ -272,19 +272,14 @@ class ProgressStore(
         val metreCount = metres.toInt().coerceAtLeast(0)
         val mealCount = fed.coerceAtLeast(0)
         val walkCount = longestWalk.toInt().coerceAtLeast(0)
-        if (!lifeBaselineReady) {
-            lifeBaselineReady = true
-            lifeSkillsTotal = skills
-            lifePets = petCount
-            lifeSoundPets = soundPetCount
-            lifeMetres = metreCount
-            lifeFed = mealCount
-            lifeLongestWalk = walkCount
-            save()
-            _snapshot.value = makeSnapshot()
-            return
-        }
-        if (skills == lifeSkillsTotal && petCount == lifePets &&
+        // The first read only sets the baseline (history before this feature
+        // existed is not back-filled), but it DOES judge the badges against
+        // the facts it just learned: a restored duck with a real longest walk
+        // has earned that medal.
+        val first = !lifeBaselineReady
+        lifeBaselineReady = true
+        if (!first &&
+            skills == lifeSkillsTotal && petCount == lifePets &&
             soundPetCount == lifeSoundPets &&
             metreCount == lifeMetres && mealCount == lifeFed &&
             walkCount == lifeLongestWalk

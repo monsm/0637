@@ -641,7 +641,9 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             // inside the window the request opened.
             if to.is_empty() {
                 let remember = PAIR_EVERY_MS * 8;
-                inner.pair_attempts.retain(|(_, at)| now.saturating_sub(*at) < remember);
+                inner
+                    .pair_attempts
+                    .retain(|(_, at)| now.saturating_sub(*at) < remember);
                 let mut throttled = false;
                 for (addr, at) in &inner.pair_attempts {
                     if *addr == source && now.saturating_sub(*at) < PAIR_EVERY_MS {
@@ -1136,7 +1138,10 @@ mod tests {
             source(9999),
             20_000,
         );
-        assert!(!duck.peers[0].paired, "a new address is not the paired duck");
+        assert!(
+            !duck.peers[0].paired,
+            "a new address is not the paired duck"
+        );
         assert_eq!(duck.peers[0].addr, source(9999), "the sighting moved");
     }
 
@@ -1155,7 +1160,10 @@ mod tests {
         assert!(ingest(&mut duck, &wrong, source(8767), 20_000).is_none());
         // The right code inside the same window is swallowed unread.
         assert!(ingest(&mut duck, &right, source(8767), 20_200).is_none());
-        assert!(!duck.peers[0].paired, "the throttle held the second try back");
+        assert!(
+            !duck.peers[0].paired,
+            "the throttle held the second try back"
+        );
         // Past the window the right code pairs and is answered.
         assert!(ingest(&mut duck, &right, source(8767), 21_400).is_some());
         assert!(duck.peers[0].paired);
