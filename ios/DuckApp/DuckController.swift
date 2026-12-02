@@ -1289,30 +1289,6 @@ final class DuckController: ObservableObject {
         }
     }
 
-    /// A GET with a hard client-side bound. `Data(contentsOf:)` has none, and
-    /// a saturated intent server would otherwise hold the caller's thread
-    /// (often the main one) for as long as the socket stays open.
-    private func getWithTimeout(_ url: URL, seconds: TimeInterval) -> Data? {
-        var request = URLRequest(url: url)
-        request.timeoutInterval = seconds
-        let semaphore = DispatchSemaphore(value: 0)
-        // The completion handler runs on a session thread after this call may
-        // already have returned (the wait's own deadline), so the box is
-        // guarded: a late writer must not race the reader.
-        let box = NSLock()
-        var payload: Data?
-        URLSession.shared.dataTask(with: request) { data, _, _ in
-            box.lock()
-            payload = data
-            box.unlock()
-            semaphore.signal()
-        }.resume()
-        _ = semaphore.wait(timeout: .now() + seconds)
-        box.lock()
-        defer { box.unlock() }
-        return payload
-    }
-
     /// One JSON body to one of the core's POST routes. Fire-and-forget: the
     /// next /state poll shows the effect.
     private func post(_ path: String, _ body: Data) {
@@ -2361,12 +2337,8 @@ final class DuckController: ObservableObject {
     /// The block program the core is running. A GET, because the core is the
     /// authority; the local copy is only the editor's working set.
     func loadRules() {
-        // `Data(contentsOf:)` has no timeout: a saturated intent server
-        // would freeze the rules sheet's onAppear for as long as the socket
-        // stayed open. Every other request in this file carries one; this
-        // one gets the same 2 s bound.
         guard let url = URL(string: "http://127.0.0.1:8765/rules"),
-              let data = getWithTimeout(url, seconds: 2.0),
+              let data = try? Data(contentsOf: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let summary = json["rules"] as? [String: Any],
               let list = summary["rules"] as? [[String: Any]]
@@ -2641,10 +2613,8 @@ final class DuckController: ObservableObject {
     /// writes the document; the shell only places it where a share sheet can
     /// pick it up. Returns nil rather than an empty file if the core is down.
     func vetbookFile() -> URL? {
-        // The export runs in a button action on the main thread, so it must
-        // not wait on a socket without a bound either.
         guard let url = URL(string: "http://127.0.0.1:8765/export/vetbook.md"),
-              let data = getWithTimeout(url, seconds: 2.0),
+              let data = try? Data(contentsOf: url),
               !data.isEmpty else { return nil }
         let target = FileManager.default.temporaryDirectory
             .appendingPathComponent("MicroDuck-vetbook.md")
