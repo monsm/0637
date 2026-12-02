@@ -668,18 +668,21 @@ struct FastForwardDay: View {
         }
     }
 
-    @MainActor
     private func finish() {
         guard fast else { return }
         fast = false
         controller.setCareTimeScale(1)
-        if let baseline {
-            result = Copy.fastResult(
-                baseline.hunger, controller.careHunger,
-                baseline.mood, controller.careMood
-            )
-        }
         autoStop = nil
+        guard let baseline else { return }
+        // The after-values are read at the stopping instant, not from the
+        // last 1 Hz poll: a second of 60× care is a real minute of hunger.
+        Task { @MainActor in
+            let state = await duckState()
+            let care = state?["care"] as? [String: Any]
+            let hunger = care?["hunger"] as? Double ?? controller.careHunger
+            let mood = care?["mood"] as? Double ?? controller.careMood
+            result = Copy.fastResult(baseline.hunger, hunger, baseline.mood, mood)
+        }
     }
 
     /// Leaving the page never leaves the care clock at 60×.
