@@ -1,4 +1,4 @@
-run=46867007783
-sha=7a8be62ea6b92d595b1a8bd6f038e37a78e645f1
-simsmoke=skipped
-uitest=skipped
+run=46896630029
+sha=2a0e77dbb6c447e493e58687551d98fc17ee0602
+simsmoke=success
+uitest=success

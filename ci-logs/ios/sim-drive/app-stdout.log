@@ -1,68 +1,62 @@
-2026-12-02 00:36:51.671 Duck[11237:37488] duck: scene=/Users/runner/Library/Developer/CoreSimulator/Devices/3C77BD39-D906-4EE7-A765-141CEFD8EFDF/data/Containers/Bundle/Application/4A8E3BD1-91A6-4BDB-AD2C-933A61E3FAF7/Duck.app/DuckResources/robot/microduck/scene_backlash.xml
-2026-12-02 00:36:51.672 Duck[11237:37488] duck: policies=/Users/runner/Library/Developer/CoreSimulator/Devices/3C77BD39-D906-4EE7-A765-141CEFD8EFDF/data/Containers/Bundle/Application/4A8E3BD1-91A6-4BDB-AD2C-933A61E3FAF7/Duck.app/DuckResources/policies
-2026-12-02 00:36:53.110 Duck[11237:37414] duck: audio session category=AVAudioSessionCategoryPlayback options=1 mic=0 forced=0 route=Speaker
-2026-12-02 00:36:53.146 Duck[11237:37414] duck: voice resumed category=AVAudioSessionCategoryPlayback
-2026-12-02 00:36:54.857 Duck[11237:37488] duck: built 38 meshes off the main thread
-2026-12-02 00:36:54.859 Duck[11237:37414] duck: core created
-2026-12-02 00:36:54.868 Duck[11237:37414] duck: pickup detector -> 0
-2026-12-02 00:36:54.902 Duck[11237:37414] duck: emotions -> 13
-2026-12-02 00:36:54.903 Duck[11237:37414] duck: intent server -> 0
-2026-12-02 00:36:54.906 Duck[11237:37414] duck: audio session category=AVAudioSessionCategoryPlayback options=1 mic=0 forced=0 route=Speaker
-2026-12-02 00:36:54.907 Duck[11237:37414] duck: voice ready at 48000 Hz
-2026-12-02 00:36:59.201 Duck[11237:37414] duck: renderer: 70 visual geoms
-2026-12-02 00:36:59.478 Duck[11237:37414] duck: voice scheduled tag=greet frames=19251 total=1
-2026-12-02 00:37:01.273 Duck[11237:37414] duck: voice scheduled tag=alarm frames=8827 total=2
-2026-12-02 00:37:06.714 Duck[11237:37414] duck: voice scheduled tag=emotion:angry frames=112790 total=3
-2026-12-02 00:37:19.945 Duck[11237:37414] duck: voice scheduled tag=emotion:impatient frames=110399 total=4
-2026-12-02 00:37:22.286 Duck[11237:37414] duck: voice scheduled tag=coo frames=36764 total=5
-2026-12-02 00:37:26.853 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9760 total=6
-2026-12-02 00:37:28.449 Duck[11237:37414] duck: voice scheduled tag=emotion:laugh frames=116254 total=7
-2026-12-02 00:37:36.372 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9524 total=8
-2026-12-02 00:37:37.497 Duck[11237:37414] duck: voice scheduled tag=emotion:curious frames=68331 total=9
-2026-12-02 00:37:49.916 Duck[11237:37414] duck: voice scheduled tag=alarm frames=10767 total=10
-2026-12-02 00:37:52.191 Duck[11237:37414] duck: voice scheduled tag=emotion:laugh frames=116254 total=11
-2026-12-02 00:37:59.293 Duck[11237:37414] duck: voice scheduled tag=emotion:excited frames=136319 total=12
-2026-12-02 00:38:02.138 Duck[11237:37414] duck: voice scheduled tag=emotion:yes frames=38399 total=13
-2026-12-02 00:38:04.539 Duck[11237:37414] duck: voice scheduled tag=emotion:laugh frames=116254 total=14
-2026-12-02 00:38:07.040 Duck[11237:37414] duck: voice scheduled tag=emotion:yes frames=38399 total=15
-2026-12-02 00:38:07.878 Duck[11237:37414] duck: voice scheduled tag=coo frames=49379 total=16
-2026-12-02 00:38:13.037 Duck[11237:37414] duck: voice scheduled tag=coo frames=49379 total=17
-2026-12-02 00:38:14.076 Duck[11237:37414] duck: voice scheduled tag=chirp frames=4665 total=18
-2026-12-02 00:38:14.194 Duck[11237:37414] duck: voice scheduled tag=coo frames=43954 total=19
-2026-12-02 00:38:20.621 Duck[11237:37414] duck: voice scheduled tag=emotion:sad frames=146047 total=20
-2026-12-02 00:38:26.671 Duck[11237:37414] duck: voice scheduled tag=emotion:yes frames=38399 total=21
-2026-12-02 00:38:33.541 Duck[11237:37414] duck: voice scheduled tag=coo frames=48388 total=22
-2026-12-02 00:38:36.813 Duck[11237:37414] duck: voice scheduled tag=wheee:start:0 frames=32627 total=23
-2026-12-02 00:38:37.591 Duck[11237:37414] duck: voice scheduled tag=wheee:end:0 frames=25061 total=24
-2026-12-02 00:38:39.647 Duck[11237:37414] duck: voice scheduled tag=alarm frames=11533 total=25
-2026-12-02 00:38:40.514 Duck[11237:37414] duck: voice scheduled tag=emotion:excited frames=136319 total=26
-2026-12-02 00:38:43.401 Duck[11237:37414] duck: voice scheduled tag=greet frames=38682 total=27
-2026-12-02 00:39:00.692 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9716 total=28
-2026-12-02 00:39:02.848 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9716 total=29
-2026-12-02 00:39:04.192 Duck[11237:37414] duck: voice scheduled tag=emotion:curious frames=68331 total=30
-2026-12-02 00:39:10.781 Duck[11237:37414] duck: voice scheduled tag=chirp frames=7710 total=31
-2026-12-02 00:39:10.972 Duck[11237:37414] duck: voice scheduled tag=chirp frames=7710 total=32
-2026-12-02 00:39:11.295 Duck[11237:37414] duck: voice scheduled tag=greet frames=29638 total=33
-2026-12-02 00:39:14.561 Duck[11237:37414] duck: voice scheduled tag=chirp frames=13199 total=34
-2026-12-02 00:39:15.317 Duck[11237:37414] duck: renderer: 76 visual geoms
-2026-12-02 00:39:17.053 Duck[11237:37414] duck: voice scheduled tag=alarm frames=11830 total=35
-2026-12-02 00:39:20.439 Duck[11237:37414] duck: voice scheduled tag=chirp frames=8451 total=36
-2026-12-02 00:39:21.149 Duck[11237:37414] duck: renderer: 70 visual geoms
-2026-12-02 00:39:22.532 Duck[11237:37414] duck: voice scheduled tag=alarm frames=12272 total=37
-2026-12-02 00:39:24.570 Duck[11237:37414] duck: voice scheduled tag=peck frames=7491 total=38
-2026-12-02 00:39:31.947 Duck[11237:37414] duck: voice scheduled tag=greet frames=18493 total=39
-2026-12-02 00:39:35.256 Duck[11237:37414] duck: voice scheduled tag=alarm frames=11817 total=40
-2026-12-02 00:39:39.785 Duck[11237:37414] duck: voice scheduled tag=coo frames=38704 total=41
-2026-12-02 00:39:40.630 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9298 total=42
-2026-12-02 00:39:41.610 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9298 total=43
-2026-12-02 00:39:48.169 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9298 total=44
-2026-12-02 00:39:58.244 Duck[11237:37414] duck: voice scheduled tag=alarm frames=9298 total=45
-2026-12-02 00:40:03.919 Duck[11237:37414] duck: voice scheduled tag=emotion:angry frames=112790 total=46
-2026-12-02 00:40:07.888 Duck[11237:37414] duck: voice scheduled tag=alarm frames=8827 total=47
-2026-12-02 00:40:14.360 Duck[11237:37414] duck: voice scheduled tag=emotion:excited frames=136319 total=48
-2026-12-02 00:40:30.832 Duck[11237:37414] duck: voice scheduled tag=inquire frames=17124 total=49
-2026-12-02 00:40:50.734 Duck[11237:37414] duck: voice scheduled tag=emotion:curious frames=68331 total=50
-2026-12-02 00:41:33.410 Duck[11237:37414] duck: voice scheduled tag=emotion:defiant frames=67198 total=51
-2026-12-02 00:42:10.941 Duck[11237:37414] duck: voice scheduled tag=emotion:excited frames=136319 total=52
-2026-12-02 00:42:51.893 Duck[11237:37414] duck: voice scheduled tag=emotion:impatient frames=110399 total=53
-ai.duck.microduck: 11237
+2026-12-02 14:00:30.530 Duck[11550:35433] duck: scene=/Users/runner/Library/Developer/CoreSimulator/Devices/3C77BD39-D906-4EE7-A765-141CEFD8EFDF/data/Containers/Bundle/Application/45C33BED-168F-4C14-883B-82766F1930E1/Duck.app/DuckResources/robot/microduck/scene_backlash.xml
+2026-12-02 14:00:30.530 Duck[11550:35433] duck: policies=/Users/runner/Library/Developer/CoreSimulator/Devices/3C77BD39-D906-4EE7-A765-141CEFD8EFDF/data/Containers/Bundle/Application/45C33BED-168F-4C14-883B-82766F1930E1/Duck.app/DuckResources/policies
+2026-12-02 14:00:31.329 Duck[11550:35272] duck: audio session category=AVAudioSessionCategoryPlayback options=1 mic=0 forced=0 route=Speaker
+2026-12-02 14:00:31.352 Duck[11550:35272] duck: voice resumed category=AVAudioSessionCategoryPlayback
+2026-12-02 14:00:32.143 Duck[11550:35433] duck: built 38 meshes off the main thread
+2026-12-02 14:00:32.143 Duck[11550:35272] duck: core created
+2026-12-02 14:00:32.149 Duck[11550:35272] duck: pickup detector -> 0
+2026-12-02 14:00:32.160 Duck[11550:35272] duck: emotions -> 13
+2026-12-02 14:00:32.161 Duck[11550:35272] duck: intent server -> 0
+2026-12-02 14:00:32.162 Duck[11550:35272] duck: audio session category=AVAudioSessionCategoryPlayback options=1 mic=0 forced=0 route=Speaker
+2026-12-02 14:00:32.162 Duck[11550:35272] duck: voice ready at 48000 Hz
+2026-12-02 14:00:35.999 Duck[11550:35272] duck: renderer: 70 visual geoms
+2026-12-02 14:00:36.117 Duck[11550:35272] duck: voice scheduled tag=greet frames=19251 total=1
+2026-12-02 14:00:37.544 Duck[11550:35272] duck: voice scheduled tag=alarm frames=8827 total=2
+2026-12-02 14:00:41.965 Duck[11550:35272] duck: voice scheduled tag=emotion:angry frames=112790 total=3
+2026-12-02 14:00:50.185 Duck[11550:35272] duck: voice scheduled tag=emotion:impatient frames=110399 total=4
+2026-12-02 14:00:52.508 Duck[11550:35272] duck: voice scheduled tag=coo frames=36764 total=5
+2026-12-02 14:00:56.445 Duck[11550:35272] duck: voice scheduled tag=alarm frames=9760 total=6
+2026-12-02 14:00:57.005 Duck[11550:35272] duck: voice scheduled tag=emotion:laugh frames=116254 total=7
+2026-12-02 14:00:59.446 Duck[11550:35272] duck: voice scheduled tag=inquire frames=17124 total=8
+2026-12-02 14:01:06.465 Duck[11550:35272] duck: voice scheduled tag=alarm frames=9524 total=9
+2026-12-02 14:01:11.344 Duck[11550:35272] duck: voice scheduled tag=emotion:laugh frames=116254 total=10
+2026-12-02 14:01:13.785 Duck[11550:35272] duck: voice scheduled tag=emotion:yes frames=38399 total=11
+2026-12-02 14:01:16.884 Duck[11550:35272] duck: voice scheduled tag=emotion:laugh frames=116254 total=12
+2026-12-02 14:01:19.324 Duck[11550:35272] duck: voice scheduled tag=emotion:yes frames=38399 total=13
+2026-12-02 14:01:20.129 Duck[11550:35272] duck: voice scheduled tag=coo frames=49379 total=14
+2026-12-02 14:01:23.213 Duck[11550:35272] duck: voice scheduled tag=coo frames=49379 total=15
+2026-12-02 14:01:24.244 Duck[11550:35272] duck: voice scheduled tag=chirp frames=4665 total=16
+2026-12-02 14:01:24.488 Duck[11550:35272] duck: voice scheduled tag=coo frames=43954 total=17
+2026-12-02 14:01:29.484 Duck[11550:35272] duck: voice scheduled tag=emotion:sad frames=146047 total=18
+2026-12-02 14:01:32.549 Duck[11550:35272] duck: voice scheduled tag=coo frames=48388 total=19
+2026-12-02 14:01:33.573 Duck[11550:35272] duck: voice scheduled tag=wheee:start:0 frames=32627 total=20
+2026-12-02 14:01:34.279 Duck[11550:35272] duck: voice scheduled tag=wheee:end:0 frames=25061 total=21
+2026-12-02 14:01:36.507 Duck[11550:35272] duck: voice scheduled tag=alarm frames=10767 total=22
+2026-12-02 14:01:38.405 Duck[11550:35272] duck: voice scheduled tag=emotion:excited frames=136319 total=23
+2026-12-02 14:01:41.269 Duck[11550:35272] duck: voice scheduled tag=greet frames=38682 total=24
+2026-12-02 14:01:55.185 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11533 total=25
+2026-12-02 14:01:57.704 Duck[11550:35272] duck: voice scheduled tag=emotion:curious frames=68331 total=26
+2026-12-02 14:02:06.425 Duck[11550:35272] duck: voice scheduled tag=chirp frames=7710 total=27
+2026-12-02 14:02:06.604 Duck[11550:35272] duck: voice scheduled tag=chirp frames=7710 total=28
+2026-12-02 14:02:06.783 Duck[11550:35272] duck: voice scheduled tag=chirp frames=7710 total=29
+2026-12-02 14:02:06.966 Duck[11550:35272] duck: voice scheduled tag=greet frames=29638 total=30
+2026-12-02 14:02:08.373 Duck[11550:35272] duck: renderer: 76 visual geoms
+2026-12-02 14:02:08.386 Duck[11550:35272] duck: voice scheduled tag=chirp frames=13199 total=31
+2026-12-02 14:02:09.666 Duck[11550:35272] duck: voice scheduled tag=alarm frames=9716 total=32
+2026-12-02 14:02:12.251 Duck[11550:35272] duck: renderer: 70 visual geoms
+2026-12-02 14:02:12.259 Duck[11550:35272] duck: voice scheduled tag=chirp frames=8451 total=33
+2026-12-02 14:02:13.506 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11830 total=34
+2026-12-02 14:02:15.625 Duck[11550:35272] duck: voice scheduled tag=peck frames=7491 total=35
+2026-12-02 14:02:21.445 Duck[11550:35272] duck: voice scheduled tag=greet frames=18493 total=36
+2026-12-02 14:02:24.246 Duck[11550:35272] duck: voice scheduled tag=alarm frames=12272 total=37
+2026-12-02 14:02:26.927 Duck[11550:35272] duck: voice scheduled tag=coo frames=38704 total=38
+2026-12-02 14:02:27.744 Duck[11550:35272] duck: voice scheduled tag=emotion:excited frames=136319 total=39
+2026-12-02 14:02:30.604 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11817 total=40
+2026-12-02 14:02:34.243 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11817 total=41
+2026-12-02 14:02:41.404 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11817 total=42
+2026-12-02 14:02:44.585 Duck[11550:35272] duck: voice scheduled tag=alarm frames=11817 total=43
+2026-12-02 14:02:47.304 Duck[11550:35272] duck: voice scheduled tag=emotion:excited frames=136319 total=44
+2026-12-02 14:03:02.085 Duck[11550:35272] duck: voice scheduled tag=emotion:curious frames=68331 total=45
+2026-12-02 14:03:32.103 Duck[11550:35272] duck: voice scheduled tag=emotion:defiant frames=67198 total=46
+2026-12-02 14:04:02.105 Duck[11550:35272] duck: voice scheduled tag=emotion:excited frames=136319 total=47
+ai.duck.microduck: 11550

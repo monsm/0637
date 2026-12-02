@@ -10,7 +10,76 @@ Build settings from command line:
 
 --- xcodebuild: WARNING: Using the first of multiple matching destinations:
 { platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
-{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:6cc04dfbffdd49920f56c3d43f8e076fe83ec4e0, name:My Mac }
+{ platform:iOS Simulator, arch:arm64, id:D8EFF43D-5BAC-426B-A3BF-4C3616958FD3, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:47C95594-AE7B-411A-BDE5-9A42C55D3C98, OS:26.4.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:F7ED61EB-BBA5-471A-B043-E52322C2AA1C, OS:26.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:780378F3-1FE0-467A-B809-FE0FBCEAF662, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:3DC945E5-D555-40F1-AC4C-819B2FE5A962, OS:26.4.1, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:953D23D0-9EA1-49C6-824F-69EF8FB1CDA6, OS:26.5, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:D34886BC-2DC3-4857-B532-7FCC22886CC8, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:0C59E021-32B4-4349-942E-DE7AFC422C2B, OS:26.4.1, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:71564636-8268-408B-A1D9-26DDCFA02484, OS:26.5, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:0535527B-2E3E-446D-B7EA-EED62E2A76C9, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:8271EDA5-D7FE-4E9D-ABA7-6D30D44ECEEC, OS:26.4.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:913B08F2-797C-473F-BBD0-D9841E96F080, OS:26.5, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:871878D2-F1C6-48E1-8DB4-009A8B2F1AB7, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:4594A826-81C4-4017-93BA-B6C90E7BA851, OS:26.4.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:13E6007B-403B-4948-9650-8FC7203A4499, OS:26.5, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:FEDE0BA3-88A6-4D65-983A-C34165FBBC52, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:2B64192D-BFBA-4511-ADD6-ADC7032F1102, OS:26.4.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:79C110AD-A507-4C75-B045-88076A76EB34, OS:26.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:9A69A419-485F-4D52-958E-41462990C38C, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:3682A221-CF68-4E48-8D37-06AD2A667FFA, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:21F13BF5-6982-4D62-8FCC-3133DF4D96E3, OS:26.4.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:A6703320-223E-45AD-9A81-05D07BD09591, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:3C77BD39-D906-4EE7-A765-141CEFD8EFDF, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:6F076DFB-80FD-49B9-9B76-5B3E028B2E1E, OS:26.4.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:9F55FD9F-7E9D-4300-A091-DDFE04742DC4, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:005FABB5-8B57-44E1-8DA0-43AA09D49F9E, OS:26.4.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:C7E47F48-6A76-4B9F-AC71-6B8190967A94, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:EAD279E4-95DE-46B3-A84C-0474528350B5, OS:26.4.1, name:iPhone 17e }
+{ platform:iOS Simulator, arch:arm64, id:53822F8D-E57D-4DE3-9681-FB3FD93CAC6A, OS:26.5, name:iPhone 17e }
+{ platform:iOS Simulator, arch:arm64, id:F243FF44-855F-4801-97FD-25EBF387020B, OS:26.2, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:6EA6469C-12B4-474A-B280-1002E87B8B16, OS:26.4.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:FFF4304F-174A-4299-AB37-0A7CD761512F, OS:26.5, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:D8EFF43D-5BAC-426B-A3BF-4C3616958FD3, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:47C95594-AE7B-411A-BDE5-9A42C55D3C98, OS:26.4.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:F7ED61EB-BBA5-471A-B043-E52322C2AA1C, OS:26.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:780378F3-1FE0-467A-B809-FE0FBCEAF662, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:3DC945E5-D555-40F1-AC4C-819B2FE5A962, OS:26.4.1, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:953D23D0-9EA1-49C6-824F-69EF8FB1CDA6, OS:26.5, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:D34886BC-2DC3-4857-B532-7FCC22886CC8, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:0C59E021-32B4-4349-942E-DE7AFC422C2B, OS:26.4.1, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:71564636-8268-408B-A1D9-26DDCFA02484, OS:26.5, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:0535527B-2E3E-446D-B7EA-EED62E2A76C9, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:8271EDA5-D7FE-4E9D-ABA7-6D30D44ECEEC, OS:26.4.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:913B08F2-797C-473F-BBD0-D9841E96F080, OS:26.5, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:871878D2-F1C6-48E1-8DB4-009A8B2F1AB7, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:4594A826-81C4-4017-93BA-B6C90E7BA851, OS:26.4.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:13E6007B-403B-4948-9650-8FC7203A4499, OS:26.5, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:FEDE0BA3-88A6-4D65-983A-C34165FBBC52, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:2B64192D-BFBA-4511-ADD6-ADC7032F1102, OS:26.4.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:79C110AD-A507-4C75-B045-88076A76EB34, OS:26.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:9A69A419-485F-4D52-958E-41462990C38C, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:3682A221-CF68-4E48-8D37-06AD2A667FFA, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:21F13BF5-6982-4D62-8FCC-3133DF4D96E3, OS:26.4.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:A6703320-223E-45AD-9A81-05D07BD09591, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:3C77BD39-D906-4EE7-A765-141CEFD8EFDF, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:6F076DFB-80FD-49B9-9B76-5B3E028B2E1E, OS:26.4.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:7F81FA48-EEA2-44A5-AC62-55FB6DDF82EA, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:9F55FD9F-7E9D-4300-A091-DDFE04742DC4, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:005FABB5-8B57-44E1-8DA0-43AA09D49F9E, OS:26.4.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:C7E47F48-6A76-4B9F-AC71-6B8190967A94, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:EAD279E4-95DE-46B3-A84C-0474528350B5, OS:26.4.1, name:iPhone 17e }
+{ platform:iOS Simulator, arch:x86_64, id:53822F8D-E57D-4DE3-9681-FB3FD93CAC6A, OS:26.5, name:iPhone 17e }
+{ platform:iOS Simulator, arch:x86_64, id:F243FF44-855F-4801-97FD-25EBF387020B, OS:26.2, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:6EA6469C-12B4-474A-B280-1002E87B8B16, OS:26.4.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:FFF4304F-174A-4299-AB37-0A7CD761512F, OS:26.5, name:iPhone Air }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:DBBF2836-1BEA-439F-B25D-A728A1523009, OS:26.2, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:996EAAF6-6C4C-44D2-B7B6-0EDCCC56B3A3, OS:26.4.1, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:2015D911-04CD-4157-871B-06601E5B5950, OS:26.5, name:Apple Vision Pro }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:8f42b5e0ba43984ae01ce655cea0d6c511143e30, name:My Mac }
 { platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
 note: Using codesigning identity override: -
 ComputePackagePrebuildTargetDependencyGraph
@@ -42,8 +111,8 @@ ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/X
 
 ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
 
-Build description signature: 205fa1335bf5cbf0c8c2ea17ef653764
-Build description path: /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/XCBuildData/205fa1335bf5cbf0c8c2ea17ef653764.xcbuilddata
+Build description signature: a8572563d262b6c14b1e1f276fdb7cd5
+Build description path: /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/XCBuildData/a8572563d262b6c14b1e1f276fdb7cd5.xcbuilddata
 CreateBuildDirectory /Users/runner/work/0637/0637/ios/build/Build/Products
     cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
     builtin-create-build-directory /Users/runner/work/0637/0637/ios/build/Build/Products
@@ -68,6 +137,10 @@ CreateBuildDirectory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.
     cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
     builtin-create-build-directory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
 
+ProcessXCFramework /Users/runner/work/0637/0637/ios/third_party/onnxruntime.xcframework /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/onnxruntime.framework ios simulator
+    cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
+    builtin-process-xcframework --xcframework /Users/runner/work/0637/0637/ios/third_party/onnxruntime.xcframework --platform ios --environment simulator --target-path /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator
+
 CreateBuildDirectory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
     cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
     builtin-create-build-directory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
@@ -75,10 +148,6 @@ CreateBuildDirectory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.
 CreateBuildDirectory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
     cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
     builtin-create-build-directory /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator
-
-ProcessXCFramework /Users/runner/work/0637/0637/ios/third_party/onnxruntime.xcframework /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/onnxruntime.framework ios simulator
-    cd /Users/runner/work/0637/0637/ios/Duck.xcodeproj
-    builtin-process-xcframework --xcframework /Users/runner/work/0637/0637/ios/third_party/onnxruntime.xcframework --platform ios --environment simulator --target-path /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator
 
 WriteAuxiliaryFile /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/empty-Duck.plist (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
@@ -541,7 +610,7 @@ PhaseScriptExecution Check\ Rust\ core /Users/runner/work/0637/0637/ios/build/Bu
     export OTHER_LDFLAGS\=-L/Users/runner/work/0637/0637/ios/Frameworks\ -lduck_mobile_core
     export PACKAGE_TYPE\=com.apple.package-type.wrapper.application
     export PASCAL_STRINGS\=YES
-    export PATH\=/Applications/Xcode_26.6.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/local/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools
+    export PATH\=/Applications/Xcode_26.6.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/PlugIns/SWBBuildService.bundle/Contents/PlugIns/SWBUniversalPlatformPlugin.bundle/Contents/Frameworks/SWBUniversalPlatform.framework/Resources:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain/usr/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain/usr/local/bin:/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/local/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/bin:/Applications/Xcode_26.6.app/Contents/Developer/usr/local/bin:/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools
     export PATH_PREFIXES_EXCLUDED_FROM_HEADER_DEPENDENCIES\=/usr/include\ /usr/local/include\ /System/Library/Frameworks\ /System/Library/PrivateFrameworks\ /Applications/Xcode_26.6.app/Contents/Developer/Headers\ /Applications/Xcode_26.6.app/Contents/Developer/SDKs\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms
     export PBDEVELOPMENTPLIST_PATH\=Duck.app/pbdevelopment.plist
     export PER_ARCH_MODULE_FILE_DIR\=/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/undefined_arch
@@ -715,7 +784,7 @@ PhaseScriptExecution Check\ Rust\ core /Users/runner/work/0637/0637/ios/build/Bu
     export TEST_FRAMEWORK_SEARCH_PATHS\=\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/Developer/Library/Frameworks
     export TEST_LIBRARY_SEARCH_PATHS\=\ /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib
     export TOOLCHAINS\=com.apple.dt.toolchain.Metal.32023.883\ com.apple.dt.toolchain.XcodeDefault
-    export TOOLCHAIN_DIR\=/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain
+    export TOOLCHAIN_DIR\=/var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain
     export TOOLCHAIN_VERSION\=32023.883
     export TREAT_MISSING_BASELINES_AS_TEST_FAILURES\=NO
     export TREAT_MISSING_SCRIPT_PHASE_OUTPUTS_AS_ERRORS\=NO
@@ -796,145 +865,145 @@ SwiftDriver Duck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'D
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SwiftShims-AG0W2ZO9MSX9M4YBFI3AIM8WM.pcm
 
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_SwiftConcurrencyShims-7RYJRXBVM2TVWJ31IRNGJG421.pcm
+
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stddef-L3GQ8Q6628PUA4ODLBH5VKPV.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_float-75X7V13J86KEJNSUI5L18DN8K.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/DeveloperToolsSupport-1DMPWFRZ9QO4HOI00Q2I9XBH6.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ptrcheck-D9N8MLGQK5EPTVDCKJ499C1YH.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdarg-67EP795Z1KY7390475EC6CJ4K.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ptrauth-951BZYQ8ZME3QU6HX8B6W0QMX.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdbool-5523CQ090X93AJXP6FL7KA3QQ.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ptrcheck-D9N8MLGQK5EPTVDCKJ499C1YH.pcm
-
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_AvailabilityInternal-1IKAHQZAFT4C26MWTTT4QP99J.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_SwiftConcurrencyShims-7RYJRXBVM2TVWJ31IRNGJG421.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_float-75X7V13J86KEJNSUI5L18DN8K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/DeveloperToolsSupport-1DMPWFRZ9QO4HOI00Q2I9XBH6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdbool-5523CQ090X93AJXP6FL7KA3QQ.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_DarwinFoundation1-BMLAXBQUR4U9S47DAA6QOROSJ.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_limits-6D7I9YP4IGXT40C9FJJYOW79I.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_DarwinFoundation2-70BIK2ORJZDQN789NB41WR2G4.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ExtensionFoundation-79EVOR6ALKSZ21ZXZ7AWJXB57.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdint-ENME44L6U9074WEV8X7JX2A0I.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_tgmath-AT2BEQPCT5NXH72U8IFBRBWX2.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_limits-6D7I9YP4IGXT40C9FJJYOW79I.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/sys_types-DC963MHRDFDXBD70XLBGQHC2U.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdatomic-2Z99HHXQ2Q023QY1BW67R4Q2O.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdint-ENME44L6U9074WEV8X7JX2A0I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_tgmath-AT2BEQPCT5NXH72U8IFBRBWX2.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_intrinsics-20SL9ZKX9RL0DVJYHSHVXV8QT.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_DarwinFoundation3-2LIKTPA5DD0YMD6OXIDDRFXC4.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_inttypes-E5EOCAGSQM7L3OV0D1Q8T7VV1.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_stdatomic-2Z99HHXQ2Q023QY1BW67R4Q2O.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Darwin-73XU4QCN1QX7XMVAI9YJQYKUV.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_Builtin_inttypes-E5EOCAGSQM7L3OV0D1Q8T7VV1.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/simd-3JVFYCAH1JCNB7X53OV9TIEFQ.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ObjectiveC-7VHFV8LYZQ95NW4QIFFIAQJLK.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Darwin-73XU4QCN1QX7XMVAI9YJQYKUV.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/MachO-E78EQB0XIJFR9EQQ2A58TJYIJ.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/os_object-N9Y5MJKW3QT6G4DQ8AYWYF2W.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ObjectiveC-7VHFV8LYZQ95NW4QIFFIAQJLK.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Spatial-7YVACLPI7982P4L1YKD7NW5DE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/os_object-N9Y5MJKW3QT6G4DQ8AYWYF2W.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/os_workgroup-8GT7YH3304VCBB16OPZ3ILH51.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Dispatch-3PZYYS972LR1KTB0G94FF9WT7.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/dnssd-B7MMSMF7PTBTU8JU0Z04UNMZP.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/XPC-CK0WHKEGRXKCUSBE36VUDZQ6A.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreFoundation-2A2FJ7VRNZ9YNIK2SZ6AM425L.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/XPC-CK0WHKEGRXKCUSBE36VUDZQ6A.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/dnssd-B7MMSMF7PTBTU8JU0Z04UNMZP.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/os-1KSBEMGZV0248NSJ014CYWF2K.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreGraphics-ENIQRQMNG1FQN9UX76UNMVP0L.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Security-7DYK61V6VJFT4RT1XPJU279WD.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CFNetwork-5Z1MRCCXUI3MH4791PV1CT71X.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Security-7DYK61V6VJFT4RT1XPJU279WD.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreGraphics-ENIQRQMNG1FQN9UX76UNMVP0L.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreAudioTypes-15YEV5JZTO0KP70PRCN09K7MD.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreText-A27A2HROJC5U73S1LNZMRGV4I.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ImageIO-CLQ4H0WHWLOH0B91YM9Q9K6MO.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Foundation-5XV8LYQINKY3IEWB0RGK749WM.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreAudio-ABJQGTBCTLD9LSVNCE94OVFCE.pcm
 
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ImageIO-CLQ4H0WHWLOH0B91YM9Q9K6MO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreText-A27A2HROJC5U73S1LNZMRGV4I.pcm
+
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreData-5F3HLQDEE8W6NU6EWGH72M0FH.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UIUtilities-35ALH6DSJH1JN8EK6RNNL2Q48.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Network-1OELQVIQJ20R10GOY6ZELC6RV.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreMIDI-9OJ7I7KYOT6LQVQHBSM96V0CO.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreTransferable-DORXVIRFOEAJRQIWPC979OUF6.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreHaptics-941HBO618XZG48EZQ29W7W9MZ.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/FileProvider-6F49XYHH1D4BB2Z5H05O2TP0A.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UserNotifications-AQRNX1KV9P0XF4NMBKM1O7ETG.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UniformTypeIdentifiers-55TY552RWW4LR99JJ4O8TPLMG.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AVRouting-7LLE9SUM8BRQ0WPZ1ODYDWUNJ.pcm
-
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ModelIO-1SA8LFO8NB3KKQ8MLY45OK2SI.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AudioToolbox-50H8K3OJX5I9CWBOTIMGFH6AC.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/OpenGLES-D5ZT4975FAG2SA0FN8J2PRPGX.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/IOSurface-7OHWOBGJ881UUWPWP0ZYQQH0N.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/OSLog-65C2IGPIG3ZD85WNDPPCRY5R6.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Symbols-6G88J2RDIB47LH1OEQWGY7N4B.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_LocationEssentials-2UCOITQMZPP134I68UN87GXV3.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/DataDetection-78AWFNOU5RIGYO8TDH46NH0H.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Metal-BU77CMKXHJLPMREU9TN6FK68V.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreLocation-7ZL5H0PO2JZYQMGLBCKQNNIF5.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UIUtilities-35ALH6DSJH1JN8EK6RNNL2Q48.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Accessibility-8OV3LZ2DUI15G7F6H25LDIVUT.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreMotion-9D11RAN8YYJO7O0V58HKHXY68.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UniformTypeIdentifiers-55TY552RWW4LR99JJ4O8TPLMG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/OSLog-65C2IGPIG3ZD85WNDPPCRY5R6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/FileProvider-6F49XYHH1D4BB2Z5H05O2TP0A.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/_LocationEssentials-2UCOITQMZPP134I68UN87GXV3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/OpenGLES-D5ZT4975FAG2SA0FN8J2PRPGX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreTransferable-DORXVIRFOEAJRQIWPC979OUF6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/DataDetection-78AWFNOU5RIGYO8TDH46NH0H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/IOSurface-7OHWOBGJ881UUWPWP0ZYQQH0N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreHaptics-941HBO618XZG48EZQ29W7W9MZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Symbols-6G88J2RDIB47LH1OEQWGY7N4B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Metal-BU77CMKXHJLPMREU9TN6FK68V.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreMIDI-9OJ7I7KYOT6LQVQHBSM96V0CO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Network-1OELQVIQJ20R10GOY6ZELC6RV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AudioToolbox-50H8K3OJX5I9CWBOTIMGFH6AC.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreVideo-AB1NB3MXY36YPDQBNH4OZJD41.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/QuartzCore-58TVFP4NSGA8H0CDC2AQHBBKB.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreLocation-7ZL5H0PO2JZYQMGLBCKQNNIF5.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreImage-5PDMFF6MLO5ZWSKIE3GUMB4GQ.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AVRouting-7LLE9SUM8BRQ0WPZ1ODYDWUNJ.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Accelerate-1HYVFHASYG97LM1C9PCCWYAEO.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SwiftUICore-9NXDVW1YDQRDYYX1OZNI0GV9Y.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreImage-5PDMFF6MLO5ZWSKIE3GUMB4GQ.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UIKit-BUI687MG8KABCZXM3K2OJKYQM.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreMotion-9D11RAN8YYJO7O0V58HKHXY68.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/QuartzCore-58TVFP4NSGA8H0CDC2AQHBBKB.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreML-19QB8I26YYJPATIRE0PEL51CX.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/CoreMedia-71763KJXNYU0SDWCJMSGVLZPV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/UIKit-BUI687MG8KABCZXM3K2OJKYQM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SwiftUICore-9NXDVW1YDQRDYYX1OZNI0GV9Y.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Vision-9TD8WHMKY1ZRV70KLH1IP4YU7.pcm
 
@@ -942,23 +1011,34 @@ SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AVFAudio-D5XV0QQYRCYRAVF54YSBPKYNW.pcm
 
+LinkAssetCatalog /Users/runner/work/0637/0637/ios/DuckApp/Assets.xcassets (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    builtin-linkAssetCatalog --thinned /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app --plist-output /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Assets.car (in target 'Duck' from project 'Duck')
+note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/AppIcon76x76@2x~ipad.png (in target 'Duck' from project 'Duck')
+note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/AppIcon60x60@2x.png (in target 'Duck' from project 'Duck')
+
+ProcessInfoPlistFile /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/empty-Duck.plist (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    builtin-infoPlistUtility /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/empty-Duck.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist -o /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AVFoundation-DBOYCKB3GXP8T6Z3NYLNWYOLV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/MetalKit-5RD2D8EUDOZ14EOE0VJOU44VH.pcm
+
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SwiftUI-E18BT76OKDAVOXAMT4SJ3CG3N.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/GLKit-4DA4ESDO7XSQAMBUH1JCDBP1W.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/MetalKit-5RD2D8EUDOZ14EOE0VJOU44VH.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Speech-12128BHPVAZSLK97VHI8MA7EN.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/AVFoundation-DBOYCKB3GXP8T6Z3NYLNWYOLV.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SpriteKit-7I0QFEL7M384JK1S6FYJ4KNYW.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Photos-5MC2ZEX5TWD080VFFDONWCOJN.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SceneKit-9SCAVUKH8BF13EGKHDSSAGTBS.pcm
 
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Speech-12128BHPVAZSLK97VHI8MA7EN.pcm
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/SpriteKit-7I0QFEL7M384JK1S6FYJ4KNYW.pcm
 
 SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/ARKit-E22KM8OP2P79DLRUSH9CIS4VG.pcm
-
-SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Photos-5MC2ZEX5TWD080VFFDONWCOJN.pcm
 
 SwiftGeneratePch normal arm64 Compiling\ bridging\ header (in target 'Duck' from project 'Duck')
 
@@ -992,107 +1072,7 @@ optional func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor re
 @interface AVSpeechSynthesizer : NSObject
            ^
 
-SwiftCompile normal arm64 Compiling\ ModelGuard.swift,\ MorePages.swift,\ MoreSheet.swift,\ PadSender.swift,\ PeersSheet.swift,\ PetAudio.swift,\ PhotoPreviewSheet.swift,\ PlayMoreGames.swift,\ PostcardCompose.swift,\ PostcardShelf.swift,\ PostcardShelfView.swift,\ ProgressKit.swift,\ RPSGame.swift,\ Renderer.swift,\ RouteBook.swift,\ RulesSheet.swift,\ ShareSheet.swift,\ SheetCloseButton.swift,\ Speaker.swift,\ StageProps.swift,\ VetbookCard.swift,\ Voice.swift /Users/runner/work/0637/0637/ios/DuckApp/ModelGuard.swift /Users/runner/work/0637/0637/ios/DuckApp/MorePages.swift /Users/runner/work/0637/0637/ios/DuckApp/MoreSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PadSender.swift /Users/runner/work/0637/0637/ios/DuckApp/PeersSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PetAudio.swift /Users/runner/work/0637/0637/ios/DuckApp/PhotoPreviewSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PlayMoreGames.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardCompose.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelf.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelfView.swift /Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift /Users/runner/work/0637/0637/ios/DuckApp/RPSGame.swift /Users/runner/work/0637/0637/ios/DuckApp/Renderer.swift /Users/runner/work/0637/0637/ios/DuckApp/RouteBook.swift /Users/runner/work/0637/0637/ios/DuckApp/RulesSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/ShareSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/SheetCloseButton.swift /Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift /Users/runner/work/0637/0637/ios/DuckApp/StageProps.swift /Users/runner/work/0637/0637/ios/DuckApp/VetbookCard.swift /Users/runner/work/0637/0637/ios/DuckApp/Voice.swift (in target 'Duck' from project 'Duck')
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ModelGuard.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/MorePages.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/MoreSheet.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PadSender.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PeersSheet.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PetAudio.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PhotoPreviewSheet.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PlayMoreGames.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardCompose.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelf.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelfView.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-/Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift:616:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead.
-        .onChange(of: scenePhase) { phase in
-         ^
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RPSGame.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Renderer.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RouteBook.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RulesSheet.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ShareSheet.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/SheetCloseButton.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-/Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift:24:17: warning: stored property 'synthesizer' of 'Sendable'-conforming class 'Speaker' has non-Sendable type 'AVSpeechSynthesizer'
-    private let synthesizer = AVSpeechSynthesizer()
-                ^
-/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVSpeechSynthesis.h:227:12: note: class 'AVSpeechSynthesizer' does not conform to the 'Sendable' protocol
-@interface AVSpeechSynthesizer : NSObject
-           ^
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/StageProps.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/VetbookCard.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
-SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Voice.swift (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    
-
 SwiftCompile normal arm64 Compiling\ ABSheet.swift,\ AIBrain.swift,\ AISheet.swift,\ AliasSheet.swift,\ BackupSheet.swift,\ BigButtonsSheet.swift,\ CameraBackdrop.swift,\ ChatHistory.swift,\ CollectionBadgeDates.swift,\ CollectionSheet.swift,\ ContentView.swift,\ Copy.swift,\ DanceSheet.swift,\ DanceStudio.swift,\ DaysSheet.swift,\ DepthObstacles.swift,\ DepthScanner.swift,\ DexSheet.swift,\ DiaryArchive.swift,\ DiarySheet.swift,\ DuckAdaptive.swift,\ DuckApp.swift,\ DuckButton.swift /Users/runner/work/0637/0637/ios/DuckApp/ABSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/AIBrain.swift /Users/runner/work/0637/0637/ios/DuckApp/AISheet.swift /Users/runner/work/0637/0637/ios/DuckApp/AliasSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/BackupSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/BigButtonsSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/CameraBackdrop.swift /Users/runner/work/0637/0637/ios/DuckApp/ChatHistory.swift /Users/runner/work/0637/0637/ios/DuckApp/CollectionBadgeDates.swift /Users/runner/work/0637/0637/ios/DuckApp/CollectionSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/ContentView.swift /Users/runner/work/0637/0637/ios/DuckApp/Copy.swift /Users/runner/work/0637/0637/ios/DuckApp/DanceSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/DanceStudio.swift /Users/runner/work/0637/0637/ios/DuckApp/DaysSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/DepthObstacles.swift /Users/runner/work/0637/0637/ios/DuckApp/DepthScanner.swift /Users/runner/work/0637/0637/ios/DuckApp/DexSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/DiaryArchive.swift /Users/runner/work/0637/0637/ios/DuckApp/DiarySheet.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckAdaptive.swift /Users/runner/work/0637/0637/ios/DuckApp/DuckApp.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckButton.swift (in target 'Duck' from project 'Duck')
-
 SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ABSheet.swift (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
     
@@ -1201,24 +1181,115 @@ SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckBu
     cd /Users/runner/work/0637/0637/ios
     
 
-SwiftDriverJobDiscovery normal arm64 Emitting module for Duck (in target 'Duck' from project 'Duck')
+SwiftCompile normal arm64 Compiling\ ModelGuard.swift,\ MorePages.swift,\ MoreSheet.swift,\ PadSender.swift,\ PeersSheet.swift,\ PetAudio.swift,\ PhotoPreviewSheet.swift,\ PlayMoreGames.swift,\ PostcardCompose.swift,\ PostcardShelf.swift,\ PostcardShelfView.swift,\ ProgressKit.swift,\ RPSGame.swift,\ Renderer.swift,\ RouteBook.swift,\ RulesSheet.swift,\ ShareSheet.swift,\ SheetCloseButton.swift,\ Speaker.swift,\ StageProps.swift,\ VetbookCard.swift,\ Voice.swift /Users/runner/work/0637/0637/ios/DuckApp/ModelGuard.swift /Users/runner/work/0637/0637/ios/DuckApp/MorePages.swift /Users/runner/work/0637/0637/ios/DuckApp/MoreSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PadSender.swift /Users/runner/work/0637/0637/ios/DuckApp/PeersSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PetAudio.swift /Users/runner/work/0637/0637/ios/DuckApp/PhotoPreviewSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/PlayMoreGames.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardCompose.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelf.swift /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelfView.swift /Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift /Users/runner/work/0637/0637/ios/DuckApp/RPSGame.swift /Users/runner/work/0637/0637/ios/DuckApp/Renderer.swift /Users/runner/work/0637/0637/ios/DuckApp/RouteBook.swift /Users/runner/work/0637/0637/ios/DuckApp/RulesSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/ShareSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/SheetCloseButton.swift /Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift /Users/runner/work/0637/0637/ios/DuckApp/StageProps.swift /Users/runner/work/0637/0637/ios/DuckApp/VetbookCard.swift /Users/runner/work/0637/0637/ios/DuckApp/Voice.swift (in target 'Duck' from project 'Duck')
 
-SwiftDriver\ Compilation\ Requirements Duck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Duck' from project 'Duck')
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ModelGuard.swift (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
-    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Duck -Onone @/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/0637/0637/ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -F Frameworks -F third_party -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/0637/0637/ios/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-generated-files.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-own-target-headers.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-project-headers.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/0637/0637/core/duck-mobile-core/include -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-Swift.h -import-objc-header /Users/runner/work/0637/0637/ios/DuckApp/DuckCore-Bridging-Header.h -working-directory /Users/runner/work/0637/0637/ios -experimental-emit-module-separately -disable-cmo
+    
 
-SwiftDriverJobDiscovery normal arm64 Compiling ModelGuard.swift, MorePages.swift, MoreSheet.swift, PadSender.swift, PeersSheet.swift, PetAudio.swift, PhotoPreviewSheet.swift, PlayMoreGames.swift, PostcardCompose.swift, PostcardShelf.swift, PostcardShelfView.swift, ProgressKit.swift, RPSGame.swift, Renderer.swift, RouteBook.swift, RulesSheet.swift, ShareSheet.swift, SheetCloseButton.swift, Speaker.swift, StageProps.swift, VetbookCard.swift, Voice.swift (in target 'Duck' from project 'Duck')
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/MorePages.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/MoreSheet.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PadSender.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PeersSheet.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PetAudio.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PhotoPreviewSheet.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PlayMoreGames.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardCompose.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelf.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/PostcardShelfView.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+/Users/runner/work/0637/0637/ios/DuckApp/ProgressKit.swift:631:10: warning: 'onChange(of:perform:)' was deprecated in iOS 17.0: Use `onChange` with a two or zero parameter action closure instead.
+        .onChange(of: scenePhase) { phase in
+         ^
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RPSGame.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Renderer.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RouteBook.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/RulesSheet.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/ShareSheet.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/SheetCloseButton.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+/Users/runner/work/0637/0637/ios/DuckApp/Speaker.swift:24:17: warning: stored property 'synthesizer' of 'Sendable'-conforming class 'Speaker' has non-Sendable type 'AVSpeechSynthesizer'
+    private let synthesizer = AVSpeechSynthesizer()
+                ^
+/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFAudio.framework/Headers/AVSpeechSynthesis.h:227:12: note: class 'AVSpeechSynthesizer' does not conform to the 'Sendable' protocol
+@interface AVSpeechSynthesizer : NSObject
+           ^
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/StageProps.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/VetbookCard.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
+
+SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/Voice.swift (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    
 
 SwiftCompile normal arm64 Compiling\ DuckController.swift,\ DuckControls.swift,\ DuckDate.swift,\ DuckFocus.swift,\ DuckMotion.swift,\ DuckRoute.swift,\ DuckRouteSheets.swift,\ DuckShelf.swift,\ DuckStageButtons.swift,\ DuckStates.swift,\ DuckSurfaces.swift,\ DuckTheme.swift,\ DuckVoiceRipple.swift,\ DuckWall.swift,\ EchoGame.swift,\ FeedGate.swift,\ GameBook.swift,\ Heart.swift,\ HeartRipple.swift,\ Icons.swift,\ InstrumentSheet.swift,\ LandscapeMenu.swift,\ MicFeed.swift /Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckControls.swift /Users/runner/work/0637/0637/ios/DuckApp/DuckDate.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckFocus.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckMotion.swift /Users/runner/work/0637/0637/ios/DuckApp/DuckRoute.swift /Users/runner/work/0637/0637/ios/DuckApp/DuckRouteSheets.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckShelf.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckStageButtons.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckStates.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckSurfaces.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckTheme.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckVoiceRipple.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/DuckWall.swift /Users/runner/work/0637/0637/ios/DuckApp/EchoGame.swift /Users/runner/work/0637/0637/ios/DuckApp/FeedGate.swift /Users/runner/work/0637/0637/ios/DuckApp/GameBook.swift /Users/runner/work/0637/0637/ios/DuckApp/Heart.swift /Users/runner/work/0637/0637/ios/DuckApp/Design/HeartRipple.swift /Users/runner/work/0637/0637/ios/DuckApp/Icons.swift /Users/runner/work/0637/0637/ios/DuckApp/InstrumentSheet.swift /Users/runner/work/0637/0637/ios/DuckApp/LandscapeMenu.swift /Users/runner/work/0637/0637/ios/DuckApp/MicFeed.swift (in target 'Duck' from project 'Duck')
 
 SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
     
-/Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift:1446:69: warning: conditional downcast from '[String : Any]?' to '[String : Any]' does nothing
+/Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift:1449:69: warning: conditional downcast from '[String : Any]?' to '[String : Any]' does nothing
         let questSaved = defaults.dictionary(forKey: Self.questKey) as? [String: Any]
                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~
                                                                    
-/Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift:2639:31: warning: value 'self' was defined but never used; consider replacing with boolean test
+/Users/runner/work/0637/0637/ios/DuckApp/DuckController.swift:2652:31: warning: value 'self' was defined but never used; consider replacing with boolean test
                     guard let self else { return }
                           ~~~~^
                                    != nil
@@ -1311,11 +1382,19 @@ SwiftCompile normal arm64 /Users/runner/work/0637/0637/ios/DuckApp/MicFeed.swift
     cd /Users/runner/work/0637/0637/ios
     
 
+SwiftDriverJobDiscovery normal arm64 Emitting module for Duck (in target 'Duck' from project 'Duck')
+
+SwiftDriver\ Compilation\ Requirements Duck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Duck -Onone @/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/0637/0637/ios/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -F Frameworks -F third_party -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/0637/0637/ios/build/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache -output-file-map /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/0637/0637/ios/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-generated-files.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-own-target-headers.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck-project-headers.hmap -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/0637/0637/core/duck-mobile-core/include -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-Swift.h -import-objc-header /Users/runner/work/0637/0637/ios/DuckApp/DuckCore-Bridging-Header.h -working-directory /Users/runner/work/0637/0637/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling ModelGuard.swift, MorePages.swift, MoreSheet.swift, PadSender.swift, PeersSheet.swift, PetAudio.swift, PhotoPreviewSheet.swift, PlayMoreGames.swift, PostcardCompose.swift, PostcardShelf.swift, PostcardShelfView.swift, ProgressKit.swift, RPSGame.swift, Renderer.swift, RouteBook.swift, RulesSheet.swift, ShareSheet.swift, SheetCloseButton.swift, Speaker.swift, StageProps.swift, VetbookCard.swift, Voice.swift (in target 'Duck' from project 'Duck')
+
+SwiftDriverJobDiscovery normal arm64 Compiling DuckController.swift, DuckControls.swift, DuckDate.swift, DuckFocus.swift, DuckMotion.swift, DuckRoute.swift, DuckRouteSheets.swift, DuckShelf.swift, DuckStageButtons.swift, DuckStates.swift, DuckSurfaces.swift, DuckTheme.swift, DuckVoiceRipple.swift, DuckWall.swift, EchoGame.swift, FeedGate.swift, GameBook.swift, Heart.swift, HeartRipple.swift, Icons.swift, InstrumentSheet.swift, LandscapeMenu.swift, MicFeed.swift (in target 'Duck' from project 'Duck')
+
 SwiftMergeGeneratedHeaders /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources/Duck-Swift.h /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-Swift.h (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
     builtin-swiftHeaderTool -arch arm64 /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-Swift.h -o /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/DerivedSources/Duck-Swift.h
-
-SwiftDriverJobDiscovery normal arm64 Compiling ABSheet.swift, AIBrain.swift, AISheet.swift, AliasSheet.swift, BackupSheet.swift, BigButtonsSheet.swift, CameraBackdrop.swift, ChatHistory.swift, CollectionBadgeDates.swift, CollectionSheet.swift, ContentView.swift, Copy.swift, DanceSheet.swift, DanceStudio.swift, DaysSheet.swift, DepthObstacles.swift, DepthScanner.swift, DexSheet.swift, DiaryArchive.swift, DiarySheet.swift, DuckAdaptive.swift, DuckApp.swift, DuckButton.swift (in target 'Duck' from project 'Duck')
 
 Copy /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.swiftmodule (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
@@ -1333,7 +1412,7 @@ Copy /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator
     cd /Users/runner/work/0637/0637/ios
     builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.swiftsourceinfo /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
 
-SwiftDriverJobDiscovery normal arm64 Compiling DuckController.swift, DuckControls.swift, DuckDate.swift, DuckFocus.swift, DuckMotion.swift, DuckRoute.swift, DuckRouteSheets.swift, DuckShelf.swift, DuckStageButtons.swift, DuckStates.swift, DuckSurfaces.swift, DuckTheme.swift, DuckVoiceRipple.swift, DuckWall.swift, EchoGame.swift, FeedGate.swift, GameBook.swift, Heart.swift, HeartRipple.swift, Icons.swift, InstrumentSheet.swift, LandscapeMenu.swift, MicFeed.swift (in target 'Duck' from project 'Duck')
+SwiftDriverJobDiscovery normal arm64 Compiling ABSheet.swift, AIBrain.swift, AISheet.swift, AliasSheet.swift, BackupSheet.swift, BigButtonsSheet.swift, CameraBackdrop.swift, ChatHistory.swift, CollectionBadgeDates.swift, CollectionSheet.swift, ContentView.swift, Copy.swift, DanceSheet.swift, DanceStudio.swift, DaysSheet.swift, DepthObstacles.swift, DepthScanner.swift, DexSheet.swift, DiaryArchive.swift, DiarySheet.swift, DuckAdaptive.swift, DuckApp.swift, DuckButton.swift (in target 'Duck' from project 'Duck')
 
 SwiftDriver\ Compilation Duck normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
@@ -1343,17 +1422,6 @@ Ld /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/D
     cd /Users/runner/work/0637/0637/ios
     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -O0 -L/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator -FFrameworks -Fthird_party -filelist /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.swiftmodule @/Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck-linker-args.resp -L/Users/runner/work/0637/0637/ios/Frameworks -lduck_mobile_core -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.app-Simulated.xcent.der -lduck_mobile_core -framework onnxruntime -framework Metal -framework MetalKit -framework CoreMotion -framework AVFoundation -framework ARKit -framework Speech -Xlinker -no_adhoc_codesign -o /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Duck
 /Users/runner/work/0637/0637/ios/Duck.xcodeproj: Duck: ld: warning: ignoring duplicate libraries: '-lduck_mobile_core'
-
-LinkAssetCatalog /Users/runner/work/0637/0637/ios/DuckApp/Assets.xcassets (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    builtin-linkAssetCatalog --thinned /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app --plist-output /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist
-note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/AppIcon60x60@2x.png (in target 'Duck' from project 'Duck')
-note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Assets.car (in target 'Duck' from project 'Duck')
-note: Emplaced /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/AppIcon76x76@2x~ipad.png (in target 'Duck' from project 'Duck')
-
-ProcessInfoPlistFile /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/empty-Duck.plist (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    builtin-infoPlistUtility /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/empty-Duck.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/assetcatalog_generated_info.plist -o /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist
 
 Copy /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks/libduck_mobile_core.dylib /Users/runner/work/0637/0637/ios/Frameworks/libduck_mobile_core.dylib (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
@@ -1367,22 +1435,22 @@ CodeSign /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimul
     /usr/bin/codesign --force --sign - --timestamp\=none --preserve-metadata\=identifier,entitlements,flags --generate-entitlement-der /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks/libduck_mobile_core.dylib
 /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks/libduck_mobile_core.dylib: replacing existing signature
 
-ExtractAppIntentsMetadata (in target 'Duck' from project 'Duck')
-    cd /Users/runner/work/0637/0637/ios
-    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain --module-name Duck --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier ai.duck.microduck --output /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Duck --dependency-file /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_dependency_info.dat --stringsdata-file /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftFileList --metadata-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
-2026-12-02 00:35:50.836 appintentsmetadataprocessor[8255:30335] Starting appintentsmetadataprocessor export
-2026-12-02 00:35:50.887 appintentsmetadataprocessor[8255:30335] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
-
 CopySwiftLibs /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
-    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Duck --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/PlugIns --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/SystemExtensions --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Extensions --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Metal.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/MetalKit.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/CoreMotion.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/ARKit.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Speech.framework --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.LCJ8mA/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Duck --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/PlugIns --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/SystemExtensions --scan-folder /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Extensions --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Metal.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/MetalKit.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/CoreMotion.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/AVFoundation.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/ARKit.framework --scan-folder /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk/System/Library/Frameworks/Speech.framework --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+
+ExtractAppIntentsMetadata (in target 'Duck' from project 'Duck')
+    cd /Users/runner/work/0637/0637/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.fvGV0q/Metal.xctoolchain --module-name Duck --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier ai.duck.microduck --output /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Duck --dependency-file /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck_dependency_info.dat --stringsdata-file /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftFileList --metadata-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Objects-normal/arm64/Duck.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-02 14:00:03.429 appintentsmetadataprocessor[10120:32025] Starting appintentsmetadataprocessor export
+2026-12-02 14:00:03.445 appintentsmetadataprocessor[10120:32025] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
 
 AppIntentsSSUTraining (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist --temp-dir-path /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/ssu --bundle-id ai.duck.microduck --product-path /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app --extracted-metadata-path /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Metadata.appintents --metadata-file-list /Users/runner/work/0637/0637/ios/build/Build/Intermediates.noindex/Duck.build/Debug-iphonesimulator/Duck.build/Duck.DependencyMetadataFileList --source-file /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app/Info.plist --archive-ssu-assets
-2026-12-02 00:35:51.171 appintentsnltrainingprocessor[8361:30549] Parsing options for appintentsnltrainingprocessor
-2026-12-02 00:35:51.176 appintentsnltrainingprocessor[8361:30549] Starting AppIntents SSU YAML Generation
-2026-12-02 00:35:51.191 appintentsnltrainingprocessor[8361:30549] No AppShortcuts found - Skipping.
+2026-12-02 14:00:03.516 appintentsnltrainingprocessor[10122:32032] Parsing options for appintentsnltrainingprocessor
+2026-12-02 14:00:03.524 appintentsnltrainingprocessor[10122:32032] Starting AppIntents SSU YAML Generation
+2026-12-02 14:00:03.529 appintentsnltrainingprocessor[10122:32032] No AppShortcuts found - Skipping.
 
 CodeSign /Users/runner/work/0637/0637/ios/build/Build/Products/Debug-iphonesimulator/Duck.app (in target 'Duck' from project 'Duck')
     cd /Users/runner/work/0637/0637/ios
