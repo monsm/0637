@@ -1256,6 +1256,17 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 **验证**：11 道静态门禁全绿；iOS 侧只能在 CI 编译运行。`877665dd` 推送后从 16:41 到 22:21 UTC 的六次 iOS 尝试（push 一次 + dispatch 五次）全部在排到 15 分钟处被取消：`runner_name` 为空、零 step，即 GitHub 的 macOS 运行器一直没分配下来，不是代码失败——本修复的 iOS 验证因此挂起，等下一次运行器可用时的推送或 dispatch 出结论；Android 与 Contracts 不受影响（前者 `bcce1a0b` 全绿，后者 `877665dd` 全绿）。
 
+### 四之六十七、两条 iOS 测试的读取时序竞态（2026-12-02）
+
+运行器终于分配到的那次（run `46756271425`，22:17–23:16 UTC，UI 测试跑了 32 分钟）暴露两条红，**都是测试自己读得太早/太晚，不是产品行为**：
+
+- `testTheDuckPutsOnAShow`：`roulade=false curious=true kick=true`。基线 `ro0/cu0/kl0` 原来在 `chip.tap()` 之后才读；应用的自玩轮询是 1 Hz，可能在点击与读基线之间就开演，第一拍落地了却没被计成「上涨」。数据也能反证「第一拍被拒」：`cu/kl` 在循环第 4、6 步（约 2–3 秒）就出现，若真是被拒后 16 次重试再跳过（约 10 秒），curious 不可能这么早。
+- `testTheLastLittleSoundsBeforeItDozes`：`("302") is not equal to ("314") - the settling sound reset the doze clock`。`POST /care` 是队列意图、下一 tick 才应用，测试在 post 之后立刻读 `/state`，`touched0` 读到的还是上一次跳变的旧值，1.5 秒后 `touched1` 才读到新值。
+
+**修复（测试侧）**：两条测试的基线都改在开关打开**之前**读取（自玩测试的 `before`/`verdictBefore` 同样前移），演出测试的仪式静音也提前到开关之前；弱化测试在 coo 之后轮询 `last_touch` 直到等于本次 post 的值再取 `touched0`，若始终没落定就以「the care clock never took the coo's clock jump」失败，而不是拿旧值去比。
+
+**验证**：11 道静态门禁全绿；iOS 只能等运行器在 CI 上验证。
+
 ---
 
 ## 八、仓库与复现
