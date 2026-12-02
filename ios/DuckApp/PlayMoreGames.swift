@@ -366,6 +366,14 @@ struct SoundSimon: View {
 
     private func listen(kind: String) {
         guard !listening else { return }
+        // The duck can only hear the room through its microphone, and that
+        // one is off by default. Saying so is the difference between a game
+        // that explains itself and one that waits in silence for a clap
+        // nothing can hear.
+        guard controller.micEnabled else {
+            status = Copy.soundNeedMic
+            return
+        }
         listening = true
         status = kind == "clap" ? Copy.soundPromptLaugh : Copy.soundPromptCurious
         Task { @MainActor in
@@ -403,6 +411,12 @@ struct SoundSimon: View {
                     .font(.duckCaption)
                     .foregroundStyle(.white.opacity(0.55))
                     .accessibilityIdentifier("quest-note-sound-simon")
+            }
+            if !controller.micEnabled {
+                GameChip(title: Copy.soundMicOn, identifier: "sound-mic-on") {
+                    controller.setMicEnabled(true)
+                    status = Copy.soundNeedMic
+                }
             }
             DuckAdaptiveRow(spacing: DuckSpace.sm) {
                 GameChip(title: Copy.soundPromptLaugh, identifier: "sound-clap",

@@ -367,6 +367,8 @@ internal fun PlayMoreSheet(
     core: DuckCore?,
     quests: QuestBoardUi = QuestBoardUi(),
     input: DuckInput,
+    micState: MicState = MicState.Off,
+    onToggleMic: () -> Unit = {},
     stick: String,
     surfaceIsDirector: Boolean,
     onToggleDirector: () -> Unit,
@@ -504,7 +506,7 @@ internal fun PlayMoreSheet(
             MoodCharade(core, quests)
             MoodFreeze(core)
             DidItHappenToday(core)
-            SoundSimon(core, quests)
+            SoundSimon(core, quests, micState, onToggleMic)
             ReverseCommand(core)
             PostureMirror(core)
             RedLightGreenLight(core, input, quests)

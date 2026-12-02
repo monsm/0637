@@ -197,6 +197,10 @@ val quack get() = pick("Quack", "叫一声")
     val soundPromptCurious get() = pick("Whistle to make it curious", "吹口哨让它好奇")
     val soundHeard get() = pick("Heard it!", "听到了！")
     val soundMissed get() = pick("Nothing heard", "没听到")
+    // The room microphone is off, so the duck cannot hear the clap or the
+    // whistle at all. The game says so and offers the switch.
+    val soundNeedMic get() = pick("Turn the room microphone on first", "先打开房间麦克风")
+    val soundMicOn get() = pick("Microphone on", "麦克风已开")
     // The seven remaining games (2026-11-26): reverse command / follow the
     // pose / red light / fast-forward day / find it / little ledger / whisper.
     // Pose and mood words come from skillLabel, so only prompts are here.

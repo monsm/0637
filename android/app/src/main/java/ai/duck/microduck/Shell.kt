@@ -1682,6 +1682,8 @@ fun Shell(
             core = core,
             quests = quests,
             input = input,
+            micState = micState,
+            onToggleMic = onToggleMic,
             stick = stick,
             surfaceIsDirector = surface == Surface.Director,
             onToggleDirector = {
