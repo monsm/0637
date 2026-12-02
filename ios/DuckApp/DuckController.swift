@@ -126,6 +126,9 @@ final class DuckController: ObservableObject {
     private var walkSessionMetres = 0
     /// 翻滚同理：只记第一次读到之后的新增，首读立基线。
     private var lastRecordedSkillsTotal: Int?
+    /// The core's own pet counter, the last one seen. A stroke is credited
+    /// when it rises, never on the tap.
+    private var lastRecordedPetsTotal: Int?
     /// The live renderer, for the Director shutter's frame read-back. Weak:
     /// the view owns the renderer, not the controller.
     weak var renderer: Renderer?
@@ -1834,17 +1837,10 @@ final class DuckController: ObservableObject {
         // what a person calls them; the instrument/API keep the wire.
         // When the duck also said something, the pill shows the sentence —
         // the words are the conversation, the action is the footnote.
-        if let safeSay {
-            aiDecision = safeSay
-        } else {
-            let shownValue = decision.action == "skill" || decision.action == "emotion"
-                ? SkillLabel.of(decision.value)
-                : decision.value
-            let shown = decision.value.isEmpty
-                ? decision.action
-                : "\(decision.action) · \(shownValue)"
-            aiDecision = decision.why.isEmpty ? "AI · \(shown)" : "AI · \(shown) — \(decision.why)"
-        }
+        //
+        // The pill waits for the duck: a skill the core refuses is not a
+        // move, and the note must not claim one.
+        var actionTaken = true
         // Every decision cancels a previous bounded move. Otherwise an old
         // twist chain would keep posting after a stop or a new look.
         moveGeneration &+= 1
@@ -1855,7 +1851,10 @@ final class DuckController: ObservableObject {
         }
         switch decision.action {
         case "skill":
-            postJSON("/skill", ["name": decision.value])
+            // The core's own door: a refusal here is the duck saying "not
+            // right now", and the pill says that instead of naming a trick
+            // that never happened.
+            actionTaken = trySilently(decision.value)
         case "sound":
             postJSON("/sound", ["tag": decision.value])
         case "sit":
@@ -1870,6 +1869,19 @@ final class DuckController: ObservableObject {
             moveAI(vx: decision.vx, vz: decision.vz, seconds: decision.seconds)
         default:
             break
+        }
+        if let safeSay {
+            aiDecision = safeSay
+        } else if !actionTaken {
+            aiDecision = Copy.aiBusy
+        } else {
+            let shownValue = decision.action == "skill" || decision.action == "emotion"
+                ? SkillLabel.of(decision.value)
+                : decision.value
+            let shown = decision.value.isEmpty
+                ? decision.action
+                : "\(decision.action) · \(shownValue)"
+            aiDecision = decision.why.isEmpty ? "AI · \(shown)" : "AI · \(shown) — \(decision.why)"
         }
     }
 
@@ -2724,8 +2736,9 @@ final class DuckController: ObservableObject {
     /// A stroke of the hand: POST /pet. The core counts it, coos and stays
     /// lively a little longer; `/state` and the away recap read it back.
     func pet() {
-        dance.record("pet", label: Copy.danceStepPet)
-        ProgressStore.shared.record(.pet)
+        // No ledger here: the stroke is credited when the core's own pet
+        // counter rises, so a tap that never reached the duck counts
+        // nothing.
         guard let url = URL(string: "http://127.0.0.1:8765/pet") else { return }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -3041,6 +3054,22 @@ final class DuckController: ObservableObject {
                         self.lifeFed = fedNow
                         self.lifeSoundPets = life["sound_pets"] as? Int ?? 0
                         self.lifeFedKnown = true
+                        // A stroke is credited when the core's own counter
+                        // rises: the tap only asks, and the duck's book is
+                        // the proof that the hand really landed. The first
+                        // read only sets the baseline.
+                        let petsNow = life["pets"] as? Int ?? 0
+                        if let last = self.lastRecordedPetsTotal {
+                            if petsNow > last {
+                                for _ in 0..<min(petsNow - last, 10) {
+                                    self.dance.record("pet", label: Copy.danceStepPet)
+                                    ProgressStore.shared.record(.pet)
+                                }
+                            }
+                            self.lastRecordedPetsTotal = petsNow
+                        } else {
+                            self.lastRecordedPetsTotal = petsNow
+                        }
                         switch self.feedGate.poll(fedNow: fedNow, now: Date()) {
                         case .credited:
                             self.dance.record("feed", label: Copy.feed)
@@ -3087,7 +3116,8 @@ final class DuckController: ObservableObject {
                             pets: life["pets"] as? Int ?? 0,
                             soundPets: self.lifeSoundPets,
                             metres: self.vetbookMetres,
-                            fed: fedNow
+                            fed: fedNow,
+                            longestWalk: life["longest_walk"] as? Double ?? 0
                         )
                         self.trickBook = String(
                             format: "%d/13 moods · %d tricks",
@@ -3369,16 +3399,24 @@ final class DuckController: ObservableObject {
         guard let path = path as? [String: Any],
               path["active"] as? Bool == true
         else {
-            // The walk ended on this publish: a Stop press stays quiet, a
-            // route that ran out of waypoints is a finish worth naming.
+            // The walk ended on this publish. Only the core's own `finished`
+            // flag says the duck reached its last waypoint; a fall, bedtime,
+            // a mode swap or a stop ends the route without one, and must not
+            // be announced as "walked the whole path".
             if pathWasActive {
+                let finished = (path as? [String: Any])?["finished"] as? Bool == true
                 if pathCancelRequested {
                     pathCancelRequested = false
-                } else {
+                } else if finished {
                     pathDoneTick += 1
                     // The walk just finished: keep the really-accepted route
                     // so "walk it again" is the same route, not a guess.
                     RouteBook.add(lastRoutePoints)
+                    lastRoutePoints = []
+                } else {
+                    // An interrupted route is still worth replaying, but it
+                    // is not a completed walk. Keep the points without
+                    // counting a finish.
                     lastRoutePoints = []
                 }
             }

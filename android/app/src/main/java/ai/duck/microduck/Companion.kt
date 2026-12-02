@@ -449,6 +449,8 @@ data class LifeUi(
     /** Strokes the microphone classifier heard, from /state.life.sound_pets.
      *  A different sense from a hand: the two counters are never merged. */
     val soundPets: Int = 0,
+    /** The core's own longest unbroken walk, in metres. */
+    val longestWalk: Double = 0.0,
     /** Every skill's lifetime count, the real source for "first trick". */
     val skills: Map<String, Int> = emptyMap(),
     /** Every emotion's lifetime count. */
@@ -483,6 +485,7 @@ fun parseLifeFromState(text: String): LifeUi? = try {
         pets = life.optInt("pets", 0),
         falls = life.optInt("falls", 0),
         soundPets = life.optInt("sound_pets", 0),
+        longestWalk = life.optDouble("longest_walk", 0.0),
         skills = counts(life.optJSONObject("skills")),
         emotions = counts(life.optJSONObject("emotions")),
         days = life.optJSONArray("days")?.let { array ->

@@ -799,6 +799,12 @@ val quack get() = pick("Quack", "叫一声")
     val aiOff get() = pick("off", "未开启")
     val aiThinking get() = pick("thinking…", "思考中…")
     val aiOffline get() = pick("no answer", "没有回应")
+    // The model asked for a trick the duck refused: it was busy, and the
+    // note says so instead of naming a move that never happened.
+    val aiBusy get() = pick("the duck was busy", "鸭子这会儿忙")
+    // A game round the duck never performed: the child's turn was right,
+    // but the body stayed busy and the move did not happen.
+    val gameMissed get() = pick("the duck didn't keep up", "鸭子没跟上")
     val aiNeedEndpoint get() = pick("Set an endpoint first", "请先填写接口地址")
     val aiEndpoint get() = pick("Endpoint", "接口地址")
     val aiModel get() = pick("Model", "模型")

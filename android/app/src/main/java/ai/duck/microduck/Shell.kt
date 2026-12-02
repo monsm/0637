@@ -170,7 +170,9 @@ fun Shell(
     // One hand, one ledger: every pet path (stage belly, big buttons, pad,
     // screen reader) goes through here, so no path silently skips the count.
     val petTheDuck: () -> Unit = {
-        DuckProgress.record(ProgressEvent.Pet)
+        // No ledger here: the stroke is credited when the core's own pet
+        // counter rises, so a tap that never reached the duck counts
+        // nothing.
         postDuckCommand("/pet")
         DuckHaptics.pet(hapticView)
         val now = System.currentTimeMillis()
@@ -354,7 +356,7 @@ fun Shell(
                             )
                         }
                     }
-                    aiDecision = executeAIDecision(decision, safeSay)
+                    aiDecision = executeAIDecision(decision, safeSay, core)
                     soundLine = aiDecision
                     aiStatus = if (config.enabled) Copy.aiOn else Copy.aiOff
                 }
@@ -559,6 +561,8 @@ fun Shell(
         var walkBaseline: Double? = null
         var walkSession = 0.0
         var lastSkillsTotal: Int? = null
+        // The core's own pet counter; a stroke is credited when it rises.
+        var lastPetsTotal: Int? = null
         var lastSelfTick = 0L
         // Lifelike autonomy (2026-11-26): one act per spell, re-armed only by
         // the state falling back.
@@ -775,6 +779,22 @@ fun Shell(
                     DuckProgress.record(ProgressEvent.Feed)
                     DuckHaptics.success(hapticView)
                 }
+                // A stroke is credited when the core's own counter rises:
+                // the tap only asks, and the duck's book is the proof that
+                // the hand really landed.
+                val petsBefore = lastPetsTotal
+                if (petsBefore == null) {
+                    lastPetsTotal = lifeNow.pets
+                } else {
+                    if (lifeNow.pets > petsBefore) {
+                        repeat(minOf(lifeNow.pets - petsBefore, 10)) {
+                            dance.record("pet", label = Copy.danceStepPet)
+                            DuckProgress.record(ProgressEvent.Pet)
+                        }
+                        DuckHaptics.pet(hapticView)
+                    }
+                    lastPetsTotal = lifeNow.pets
+                }
                 val base = walkBaseline
                 if (base == null) {
                     walkBaseline = lifeNow.metres
@@ -812,6 +832,7 @@ fun Shell(
                     soundPets = lifeNow.soundPets,
                     metres = lifeNow.metres,
                     fed = lifeNow.fed,
+                    longestWalk = lifeNow.longestWalk,
                 )
             }
             // The night: a chosen sleep, ended by the morning verb or by a
@@ -850,9 +871,11 @@ fun Shell(
                     pathStartMetres = lifeUi?.metres
                     pathStartFalls = lifeUi?.falls ?: 0
                 }
-                // The duck's own excited mood is the real celebration; the
-                // pill names it when a walk ended without the child's Stop.
-                if (!pathNow.active && pathActive && !pathCancelRequested) {
+                // Only the core's own `finished` flag says the duck reached
+                // its last waypoint. A fall, bedtime, a mode swap or the
+                // child's Stop ends the route without one, and must not be
+                // announced as "walked the whole path".
+                if (!pathNow.active && pathActive && pathNow.finished) {
                     soundLine = Copy.pathDone
                     // The walk just finished with these really-accepted
                     // waypoints still in hand: keep the route so "walk it
@@ -3063,6 +3086,7 @@ data class PathUi(
     val reached: Int = 0,
     val total: Int = 0,
     val points: List<List<Double>> = emptyList(),
+    val finished: Boolean = false,
 )
 
 internal fun parsePathFromState(stateText: String): PathUi = try {
@@ -3076,6 +3100,7 @@ internal fun parsePathFromState(stateText: String): PathUi = try {
             val pair = array.optJSONArray(index) ?: return@mapNotNull null
             listOf(pair.optDouble(0, 0.0), pair.optDouble(1, 0.0))
         },
+        finished = path.optBoolean("finished", false),
     )
 } catch (_: Throwable) {
     PathUi()
