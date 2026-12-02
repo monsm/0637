@@ -45,6 +45,11 @@ jobs:
     if: needs.check-signing.outputs.available == 'true'
     runs-on: macos-latest
     timeout-minutes: 90
+    # The third-party versions the cache key is derived from, and the same
+    # values the fetch scripts read: one pin, two readers.
+    env:
+      MUJOCO_VERSION: 3.10.0
+      ORT_IOS_VERSION: 1.24.2
     steps:
       - uses: actions/checkout@v4
       - name: Fetch upstream sources and policies
@@ -67,7 +72,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ios/third_party
-          key: ios-device-btmlkj-eidckx3.80.4-moe5.19.7-s5
+          # Derived, not a magic string: a MuJoCo or ONNX Runtime bump
+          # changes the key and the old cache is never mistaken for it.
+          key: ios-third-party-mujoco-${{ env.MUJOCO_VERSION }}-ort-${{ env.ORT_IOS_VERSION }}
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
@@ -135,6 +142,11 @@ jobs:
   build:
     runs-on: macos-latest
     timeout-minutes: 60
+    # The third-party versions the cache key is derived from, and the same
+    # values the fetch scripts read: one pin, two readers.
+    env:
+      MUJOCO_VERSION: 3.10.0
+      ORT_IOS_VERSION: 1.24.2
     steps:
       - uses: actions/checkout@v4
         id: checkout
@@ -205,7 +217,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ios/third_party
-          key: ios-bkiicy-vbedbj9.18.9-zka6.50.6-q6
+          key: ios-third-party-mujoco-${{ env.MUJOCO_VERSION }}-ort-${{ env.ORT_IOS_VERSION }}
 
       - name: Cache Rust
         id: cacherust
@@ -459,19 +471,11 @@ jobs:
           fi
           sleep 2
           xcrun simctl io "$SIM_UDID" screenshot ui-b1-ios-xxl.png
-          # The acceptance screenshots are portrait, or they are not the product.
-          python3 - <<'PY'
-          import struct
-          for path in ('ui-b4-ios.png', 'ui-b4-ios-more.png', 'ui-b1-ios-xxl.png'):
-              with open(path, 'rb') as handle:
-                  header = handle.read(24)
-              if header[:8] != b'\x89PNG\r\n\x1a\n':
-                  raise SystemExit(f"::error::{path} is not a PNG")
-              width, height = struct.unpack('>II', header[16:24])
-              if height <= width:
-                  raise SystemExit(f"::error::{path} is not portrait: {width}x{height}")
-              print(f"{path}: {width}x{height}")
-          PY
+          # The acceptance screenshots are portrait, or they are not the
+          # product — and they are not blank, or they are not the app. The
+          # check decodes the pixels: a black frame is a valid portrait PNG.
+          python3 scripts/check-screenshot.py \
+            ui-b4-ios.png ui-b4-ios-more.png ui-b1-ios-xxl.png
           xcrun simctl shutdown "$SIM_UDID" || true
 
       - name: MuJoCo iOS (device slice)

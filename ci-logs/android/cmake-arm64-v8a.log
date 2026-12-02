@@ -61,7 +61,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-1sYPCq/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-XM6S15/CMakeLists.txt:4 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -74,7 +74,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-1sYPCq/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-XM6S15/CMakeLists.txt:4 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -88,7 +88,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-1sYPCq/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-XM6S15/CMakeLists.txt:4 (project)
 
 
 -- Detecting C compiler ABI info - done
@@ -105,7 +105,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-E76RjO/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-O7wyCh/CMakeLists.txt:4 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -118,7 +118,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-E76RjO/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-O7wyCh/CMakeLists.txt:4 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -132,7 +132,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-E76RjO/CMakeLists.txt:4 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-O7wyCh/CMakeLists.txt:4 (project)
 
 
 -- Detecting CXX compiler ABI info - done
@@ -149,7 +149,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xkhHIt/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tJDcdz/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -162,7 +162,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xkhHIt/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tJDcdz/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -176,7 +176,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xkhHIt/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tJDcdz/CMakeLists.txt:5 (project)
 
 
 -- Performing Test CAN_BUILD_AVX - Failed
@@ -190,7 +190,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-X9j4q5/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-44d4LG/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -203,7 +203,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-X9j4q5/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-44d4LG/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -217,7 +217,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-X9j4q5/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-44d4LG/CMakeLists.txt:5 (project)
 
 
 -- Performing Test SUPPORTS_LLD - Success
@@ -231,7 +231,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6TjU42/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-vFIbLN/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -244,7 +244,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6TjU42/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-vFIbLN/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -258,7 +258,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6TjU42/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-vFIbLN/CMakeLists.txt:5 (project)
 
 
 -- Performing Test SUPPORTS_GC_SECTIONS - Success
@@ -309,7 +309,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-HJ2Kd8/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xdG53D/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -322,7 +322,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-HJ2Kd8/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xdG53D/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -336,7 +336,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-HJ2Kd8/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-xdG53D/CMakeLists.txt:3 (project)
 
 
 -- Looking for sys/types.h - found
@@ -350,7 +350,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hwK5XS/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-2m2rVv/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -363,7 +363,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hwK5XS/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-2m2rVv/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -377,7 +377,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hwK5XS/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-2m2rVv/CMakeLists.txt:3 (project)
 
 
 -- Looking for inttypes.h - found
@@ -391,7 +391,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-v14ol6/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-D2NKxQ/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -404,7 +404,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-v14ol6/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-D2NKxQ/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -418,7 +418,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-v14ol6/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-D2NKxQ/CMakeLists.txt:3 (project)
 
 
 -- Looking for stddef.h - found
@@ -432,7 +432,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-u2jRTv/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-h4mX5a/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -445,7 +445,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-u2jRTv/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-h4mX5a/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -459,7 +459,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-u2jRTv/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-h4mX5a/CMakeLists.txt:3 (project)
 
 
 -- Looking for stdint.h - found
@@ -473,7 +473,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-57ZHEp/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mxtM9I/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -486,7 +486,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-57ZHEp/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mxtM9I/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -500,7 +500,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-57ZHEp/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mxtM9I/CMakeLists.txt:3 (project)
 
 
 -- Check size of off_t - done
@@ -514,7 +514,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-wQlrZR/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6eDYzi/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -527,7 +527,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-wQlrZR/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6eDYzi/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -541,7 +541,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-wQlrZR/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-6eDYzi/CMakeLists.txt:3 (project)
 
 
 -- Looking for fseeko - found
@@ -555,7 +555,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-MEKhFN/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-8EiRrk/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -568,7 +568,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-MEKhFN/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-8EiRrk/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -582,7 +582,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-MEKhFN/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-8EiRrk/CMakeLists.txt:3 (project)
 
 
 -- Looking for ftello - found
@@ -596,7 +596,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-VxbwKd/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-rrFWCQ/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -609,7 +609,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-VxbwKd/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-rrFWCQ/CMakeLists.txt:3 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -623,7 +623,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-VxbwKd/CMakeLists.txt:3 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-rrFWCQ/CMakeLists.txt:3 (project)
 
 
 -- Looking for PRIdMAX - found
@@ -736,7 +736,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-aLH9hl/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mIWZb8/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -749,7 +749,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-aLH9hl/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mIWZb8/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -763,7 +763,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-aLH9hl/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-mIWZb8/CMakeLists.txt:5 (project)
 
 
 -- Performing Test COMPILER_SUPPORTS_VISIBILITY - Success
@@ -794,7 +794,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-asQBCS/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-ZtPGwA/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -807,7 +807,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-asQBCS/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-ZtPGwA/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -821,7 +821,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-asQBCS/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-ZtPGwA/CMakeLists.txt:5 (project)
 
 
 -- Performing Test COMPILER_HAS_HIDDEN_VISIBILITY - Success
@@ -835,7 +835,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-5kZBrz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zzBO1T/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -848,7 +848,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-5kZBrz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zzBO1T/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -862,7 +862,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-5kZBrz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zzBO1T/CMakeLists.txt:5 (project)
 
 
 -- Performing Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY - Success
@@ -876,7 +876,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tE4W4z/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qCEy1L/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -889,7 +889,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tE4W4z/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qCEy1L/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -903,7 +903,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-tE4W4z/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qCEy1L/CMakeLists.txt:5 (project)
 
 
 -- Performing Test COMPILER_HAS_DEPRECATED_ATTR - Success
@@ -929,7 +929,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-4ZQxHs/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-of669X/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -942,7 +942,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-4ZQxHs/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-of669X/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -956,7 +956,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-4ZQxHs/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-of669X/CMakeLists.txt:5 (project)
 
 
 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
@@ -970,7 +970,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-CmApiz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-te1Fl4/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -983,7 +983,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-CmApiz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-te1Fl4/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -997,7 +997,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-CmApiz/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-te1Fl4/CMakeLists.txt:5 (project)
 
 
 -- Looking for pthread_create in pthreads - not found
@@ -1011,7 +1011,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Fw673L/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0CAOvA/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -1024,7 +1024,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Fw673L/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0CAOvA/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -1038,7 +1038,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Fw673L/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0CAOvA/CMakeLists.txt:5 (project)
 
 
 -- Looking for pthread_create in pthread - not found
@@ -1052,7 +1052,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
   to work with policies introduced by <max> or earlier.
 Call Stack (most recent call first):
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Ku1RGD/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-bl9Qax/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
@@ -1065,7 +1065,7 @@ CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/
 Call Stack (most recent call first):
   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
   /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/3.31.6/CMakeSystem.cmake:6 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Ku1RGD/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-bl9Qax/CMakeLists.txt:5 (project)
 
 
 CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
@@ -1079,7 +1079,7 @@ Call Stack (most recent call first):
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
   /usr/local/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
   /usr/local/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
-  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Ku1RGD/CMakeLists.txt:5 (project)
+  /home/runner/work/0637/0637/android/third_party/mujoco/build-arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-bl9Qax/CMakeLists.txt:5 (project)
 
 
 -- Check if compiler accepts -pthread - yes
@@ -1089,7 +1089,7 @@ CMake Warning in CMakeLists.txt:
   been specified
 
 
--- Configuring done (15.6s)
+-- Configuring done (20.9s)
 -- Generating done (0.1s)
 CMake Warning:
   Manually-specified variables were not used by the project:
