@@ -108,7 +108,10 @@ def main(argv):
             fail(f"{rel} still declares loose navigation state: {sorted(set(bad))}")
 
     shell = read(root, ANDROID_SHELL)
-    if shell:
+    if not shell:
+        # A missing file must not pass: the checks below would simply not run.
+        fail(f"{ANDROID_SHELL} is missing")
+    else:
         if "BackHandler(" not in shell:
             fail("Shell.kt lost BackHandler")
         if "rememberSaveable(" not in shell:
@@ -117,10 +120,14 @@ def main(argv):
             fail("Shell.kt does not go through the pure reducer")
 
     jvm = read(root, JVM_TEST)
-    if jvm and len(re.findall(r"@Test", jvm)) < 6:
+    if not jvm:
+        fail(f"{JVM_TEST} is missing")
+    elif len(re.findall(r"@Test", jvm)) < 6:
         fail(f"{JVM_TEST} carries fewer than 6 reducer tests")
     ios_test = read(root, IOS_TEST)
-    if ios_test and len(re.findall(r"func test", ios_test)) < 4:
+    if not ios_test:
+        fail(f"{IOS_TEST} is missing")
+    elif len(re.findall(r"func test", ios_test)) < 4:
         fail(f"{IOS_TEST} carries fewer than 4 reducer tests")
 
     if FAILURES:

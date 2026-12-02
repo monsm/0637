@@ -27,6 +27,9 @@ pub const PORT: u16 = 8766;
 const VERSION: u64 = 1;
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(2);
 const PEER_TTL_MS: u128 = 8_000;
+/// One pair attempt per source per window: six digits are brute-forceable at
+/// datagram rates, so a wrong guess costs the whole window.
+const PAIR_EVERY_MS: u128 = 1_000;
 const MAX_PEERS: usize = 16;
 const MAX_MESSAGE: usize = 2_048;
 /// One gift per peer in each direction per three seconds; a flood is one
@@ -134,6 +137,9 @@ struct Inner {
     /// The six digits this person typed; None until the pairing row is used.
     /// Both sides must have set the same code for a pair to complete.
     pair_code: Option<String>,
+    /// The last pair attempt from each source, for the throttle. Bounded:
+    /// an entry older than a few windows is dropped before a new one lands.
+    pair_attempts: Vec<(std::net::SocketAddr, u128)>,
 }
 
 /// The shared half: the listener thread and the shell both use it.
@@ -161,6 +167,7 @@ impl Lan {
             // list; an emotion gift before then is simply refused.
             emotions: Vec::new(),
             pair_code: None,
+            pair_attempts: Vec::new(),
         }));
         let socket = Arc::new(socket);
         let listener_socket = socket.clone();
@@ -613,20 +620,42 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             // be visible (announce did that) and BOTH sides must hold the
             // same six digits. A forged code from one side can never make
             // this duck paired — the code is compared with our own.
+            //
+            // The code is only six digits: without a throttle a LAN client
+            // could try every value in seconds. One attempt per source per
+            // window, whatever the outcome.
             let offered = message
                 .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let to = message
+                .get("to")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             let Some(ours) = inner.pair_code.as_deref() else {
                 return None;
             };
+            // A request (no `to`) is the brute-force channel: one try per
+            // source per window. An answer (with a `to`) is not, because it
+            // only marks a peer whose code already matched, and it arrives
+            // inside the window the request opened.
+            if to.is_empty() {
+                inner
+                    .pair_attempts
+                    .retain(|(_, at)| now.saturating_sub(*at) < PAIR_EVERY_MS * 8);
+                if inner
+                    .pair_attempts
+                    .iter()
+                    .find(|(addr, _)| *addr == source)
+                    .is_some_and(|(_, at)| now.saturating_sub(*at) < PAIR_EVERY_MS)
+                {
+                    return None;
+                }
+                inner.pair_attempts.push((source, now));
+            }
             if !valid_code(offered) || offered != ours {
                 return None;
             }
-            let to = message
-                .get("to")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
             if to.is_empty() || to == inner.id {
                 // A request with no "to" (or addressed to us) is the first
                 // half: mark them paired and answer with our own code so the
@@ -856,6 +885,13 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
 
 fn upsert(inner: &mut Inner, id: &str, name: &str, source: SocketAddr, now: u128) {
     if let Some(peer) = inner.peers.iter_mut().find(|peer| peer.id == id) {
+        // Trust belongs to an id AT an address: an id that suddenly speaks
+        // from somewhere else is a new sighting, not the duck we paired. A
+        // real phone that changed networks simply re-pairs with the same
+        // six digits.
+        if peer.addr != source {
+            peer.paired = false;
+        }
         peer.name = name.to_owned();
         peer.addr = source;
         peer.last_seen_ms = now;
@@ -955,6 +991,7 @@ mod tests {
             events: Vec::new(),
             emotions: vec!["laugh".to_owned(), "excited".to_owned()],
             pair_code: None,
+            pair_attempts: Vec::new(),
         }
     }
 
@@ -1084,6 +1121,47 @@ mod tests {
             20_000,
         );
         assert!(matches!(duck.events.last(), Some(PeerEvent::Gift { .. })));
+    }
+
+    /// Trust belongs to an id AT an address: the same id announcing from a
+    /// new address is a new sighting and must re-pair, or a stranger who
+    /// learned a paired id could inherit its gifts.
+    #[test]
+    fn a_paired_peer_that_changes_address_is_unpaired() {
+        let mut duck = inner();
+        with_paired_peer(&mut duck);
+        ingest(
+            &mut duck,
+            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            source(9999),
+            20_000,
+        );
+        assert!(!duck.peers[0].paired, "a new address is not the paired duck");
+        assert_eq!(duck.peers[0].addr, source(9999), "the sighting moved");
+    }
+
+    /// Six digits are brute-forceable at datagram rates: a source gets one
+    /// pairing request per window, and the right code inside the window is
+    /// not even looked at.
+    #[test]
+    fn pair_requests_from_one_source_are_throttled() {
+        let mut duck = inner();
+        with_peer(&mut duck);
+        duck.pair_code = Some("123456".to_owned());
+        let attempt = |code: &str, to: &str| {
+            json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny",
+                     "to": to, "code": code })
+        };
+        assert!(ingest(&mut duck, &attempt("000000", ""), source(8767), 20_000).is_none());
+        // The right code inside the same window is swallowed unread.
+        assert!(ingest(&mut duck, &attempt("123456", ""), source(8767), 20_200).is_none());
+        assert!(!duck.peers[0].paired, "the throttle held the second try back");
+        // Past the window the right code pairs and is answered.
+        assert!(ingest(&mut duck, &attempt("123456", ""), source(8767), 21_400).is_some());
+        assert!(duck.peers[0].paired);
+        // The answer is not throttled: it arrives inside the request's window.
+        let back = ingest(&mut duck, &attempt("123456", "self0001"), source(8767), 21_500);
+        assert!(back.is_none(), "an answer never answers an answer");
     }
 
     fn source(port: u16) -> SocketAddr {
@@ -1432,6 +1510,7 @@ mod tests {
                 events: Vec::new(),
                 emotions: vec!["laugh".to_owned()],
                 pair_code: None,
+                pair_attempts: Vec::new(),
             })),
             socket: Arc::new(socket),
         };

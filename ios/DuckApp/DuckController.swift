@@ -2629,7 +2629,8 @@ final class DuckController: ObservableObject {
     /// The Director shutter: read the frame the screen is showing, ask the
     /// camera for the room, and put the duck in the room. With no camera the
     /// frame already has the studio behind it and that is the photo. The
-    /// result is written to Documents/Photos before the preview appears.
+    /// preview PNG is written to Caches/Photos before the preview appears;
+    /// only a kept postcard is copied into Documents/Postcards.
     func captureDirectorPhoto() {
         guard !photoInFlight, let renderer else { return }
         photoInFlight = true

@@ -61,7 +61,9 @@ def exemption(root, before):
             continue
         end = line.find("]", start)
         reason = line[start + len(marker):end if end > 0 else None].strip()
-        if len(reason) >= 8:
+        # A message that documents the marker (`[scope-exempt: <reason>]`)
+        # must not exempt itself: the placeholder is not a reason.
+        if len(reason) >= 8 and not (reason.startswith("<") and reason.endswith(">")):
             return reason
     return None
 
