@@ -957,8 +957,7 @@ fn loopback(peer: std::net::IpAddr) -> bool {
 /// The refusal a network client gets when it tries to write the duck's own
 /// record. The phone restores its own saved copy; the network may not, even
 /// with the token: a client that could write the history could invent one.
-const RESTORE_IS_LOCAL: &str =
-    "the duck's own record is restored by the phone, not the network";
+const RESTORE_IS_LOCAL: &str = "the duck's own record is restored by the phone, not the network";
 
 /// The refusal for this peer, or `None` when the phone may restore.
 fn refuse_restore(peer: std::net::IpAddr) -> Option<String> {
@@ -1202,7 +1201,7 @@ fn handle(
         // invent a lifetime it never lived.
         ("POST", "/life") => {
             if let Some(refusal) = refuse_restore(remote) {
-                return Ok(refusal);
+                return respond(&mut stream, 403, "Forbidden", &refusal);
             }
             queue.push(Intent::RestoreLife(value.clone()));
             Ok(json!({ "ok": true, "queued": true }).to_string())
@@ -1350,7 +1349,7 @@ fn handle(
             // is refused from the network even with the token: a client
             // that could rewrite the history could invent one.
             if let Some(refusal) = refuse_restore(remote) {
-                return Ok(refusal);
+                return respond(&mut stream, 403, "Forbidden", &refusal);
             }
             // The format check lives HERE, before anything is queued: a
             // document without the version, or with somebody else's, is
@@ -1796,7 +1795,10 @@ mod tests {
     fn only_the_phone_may_write_the_ducks_own_record() {
         let phone = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
         let network = std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 168, 1, 20));
-        assert!(refuse_restore(phone).is_none(), "the phone restores its own");
+        assert!(
+            refuse_restore(phone).is_none(),
+            "the phone restores its own"
+        );
         let refusal = refuse_restore(network).expect("the network may not");
         assert!(refusal.contains(RESTORE_IS_LOCAL), "{refusal}");
     }
