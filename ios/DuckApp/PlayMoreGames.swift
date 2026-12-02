@@ -668,6 +668,7 @@ struct FastForwardDay: View {
         }
     }
 
+    @MainActor
     private func finish() {
         guard fast else { return }
         fast = false
