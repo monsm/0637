@@ -24,6 +24,13 @@ on:
       - "docs/**"
       - "ios/**"
       - "android/**"
+      # The guards that exist to review core edits must run when a core
+      # change is pushed: without these paths, a core-only push never
+      # ran the scope or protected-paths check at all.
+      - "core/**"
+      - "patches/**"
+      - "upstream/**"
+      - "policies/**"
       - ".github/workflows/contracts.yml"
   workflow_dispatch:
 
