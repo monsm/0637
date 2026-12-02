@@ -779,21 +779,25 @@ final class DuckUITests: XCTestCase {
         }
         XCTAssertTrue(answered, "the today card never answered with a fact")
 
-        // 声音指挥官: the clap round starts listening.
+        // 声音指挥官: with the room microphone off — its default — the game
+        // must say so and offer the switch instead of waiting in silence for
+        // a clap nothing can hear.
         let soundClap = scrollTo("sound-clap")
         XCTAssertTrue(soundClap.exists && soundClap.isHittable, "no sound-clap chip")
         soundClap.tap()
         let soundStatus = anyElement("soundgame-status")
-        var listening = false
+        var explained = false
         let soundDeadline = Date().addingTimeInterval(5)
         while Date() < soundDeadline {
-            if soundStatus.exists, soundStatus.label == "Clap to make it laugh" {
-                listening = true
+            if soundStatus.exists, soundStatus.label == "Turn the room microphone on first" {
+                explained = true
                 break
             }
             usleep(200_000)
         }
-        XCTAssertTrue(listening, "Sound Simon never started listening")
+        XCTAssertTrue(explained, "Sound Simon did not explain the microphone is off")
+        let micChip = scrollTo("sound-mic-on")
+        XCTAssertTrue(micChip.exists, "Sound Simon offers no way to switch the mic on")
     }
 
     /// The seven more games (2026-11-26), in sheet order after the five:
@@ -1014,14 +1018,18 @@ final class DuckUITests: XCTestCase {
         // speed is chosen from the tick that really arrived, and the jump is
         // re-established until the cue fires (a stray heard sound is real
         // attention and resets the clock).
+        // Both jumps have to fit under the tick: the core reads `last_touch`
+        // as an unsigned number, so a jump larger than the tick is negative
+        // and ignored. The largest jump at 10× is 3450 (the 690 s chirp), so
+        // the tick has to clear that, not merely the 3000 of the 600 s coo.
         var tick = 0
-        let tickDeadline = Date().addingTimeInterval(180)
+        let tickDeadline = Date().addingTimeInterval(240)
         while Date() < tickDeadline {
             tick = (state()?["tick"] as? Int) ?? 0
-            if tick >= 3200 { break }
+            if tick >= 3600 { break }
             usleep(500_000)
         }
-        XCTAssertGreaterThanOrEqual(tick, 3200, "the core tick stayed too small for the jump")
+        XCTAssertGreaterThanOrEqual(tick, 3600, "the core tick stayed too small for the jump")
         // 10x: 600 care-seconds = 3000 ticks, 690 = 3450. At 6x the marks
         // are 5000/5750, which needs a tick this runner may not reach.
         let scale: Double = tick >= 6000 ? 6 : 10
