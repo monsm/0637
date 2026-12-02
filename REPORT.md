@@ -1265,7 +1265,7 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 **修复（测试侧）**：两条测试的基线都改在开关打开**之前**读取（自玩测试的 `before`/`verdictBefore` 同样前移），演出测试的仪式静音也提前到开关之前；弱化测试在 coo 之后轮询 `last_touch` 直到等于本次 post 的值再取 `touched0`，若始终没落定就以「the care clock never took the coo's clock jump」失败，而不是拿旧值去比。
 
-**验证**：11 道静态门禁全绿；iOS 只能等运行器在 CI 上验证。
+**验证**：11 道静态门禁全绿；推送 `8c49453f` 后 iOS run `46779000239` **全绿**（macOS 运行器这次一次就分配下来），Contracts run `46779000302` 全绿；Android 自 `bcce1a0b` 后未再改动，其全绿结论继续有效——双端与 CI 至此全绿。
 
 ---
 
