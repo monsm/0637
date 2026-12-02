@@ -1341,6 +1341,21 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 ---
 
+### 四之七十、对抗式审计的第三批：门禁不再空转（2026-12-03）
+
+审计里最危险的一类问题不是 bug，是**一条能变绿的假门禁**。这一批把四条空转路径堵上：
+
+- `check-ui-components.py` 原来在组件文件**没有** `STATE MATRIX` 行时静默通过——删掉一行注释就能丢掉状态验证。现在缺行即失败（11 个组件两端都有，实跑验证）。
+- `check-copy-values.py` 把严格子集当成「形状差异」放行，于是一端可以整条丢掉一句文案而门禁仍是绿的。现在即使一方是子集，**第一条（默认措辞）也必须一致**——形状差异只允许是「多挂了变体」，不允许是「换了默认那句」。
+- `check-ui-features.py` 的锚点扫描表漏了 `PlayMoreGames.swift/.kt`、`BackupSheet.swift`、`DiarySheet.kt`，这些页面的锚点从未被验证。四个文件已加入扫描表。
+- `contracts.yml` 的路径过滤不含 `core/**`、`patches/**`、`upstream/**`、`policies/**`——**只改核心的推送根本不会跑任何门禁**，包括那两道专门为审核心改动而存在的检查。已补齐。
+
+还有一个真的产品缺陷：**KickRally 的重试任务不可取消**。每轮踢腿的 `startWhenFree` 在后台重试，回合重置后过期任务会把踢腿打进新一轮；两端同病。iOS 与 Android 都改成持有 job 句柄、重置时取消。
+
+**验证**：门禁在当前树上全部实跑通过（components 11/waves 2、copy values 529 shared + 3 frozen、features 4×≤16、routes/scope/baseline 全绿）。
+
+---
+
 ## 八、仓库与复现
 
 - 仓库：`github.com/monsm/0637`
