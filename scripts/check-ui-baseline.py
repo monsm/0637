@@ -116,10 +116,27 @@ def main(argv):
     current = collect(root)
     baseline_path = root / BASELINE
     if update:
-        baseline = {name: {"count": value, "direction": direction}
-                    for name, (value, direction) in current.items()}
+        # The ratchet never loosens: --update may record an improvement, never
+        # a regression. A "max" metric (debt) may only shrink and a "min"
+        # metric (coverage) may only grow, so re-baselining cannot silence a
+        # real failure — the value has to move in the good direction first.
+        previous = {}
+        if baseline_path.exists():
+            previous = json.loads(baseline_path.read_text(encoding="utf-8"))
+        baseline = {}
+        refused = []
+        for name, (value, direction) in current.items():
+            old = previous.get(name)
+            if old is not None and old.get("direction") == direction:
+                kept = min(value, old["count"]) if direction == "max" else max(value, old["count"])
+                if kept != value:
+                    refused.append(f"{name}: {value} would loosen {old['count']}")
+                    value = kept
+            baseline[name] = {"count": value, "direction": direction}
         baseline_path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         print(f"baseline written to {BASELINE} ({len(baseline)} metrics)")
+        for line in refused:
+            print(f"kept the stricter baseline — {line}")
         return 0
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     failures = []
