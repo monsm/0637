@@ -610,6 +610,7 @@ curl -sf --max-time 5 -X POST -H 'Content-Type: application/json'   -d '{"on":fa
 python3 - "$APP_PEER_ID" <<'PY'
 import json, socket, sys, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+sock.bind(("127.0.0.1", 8799))
 announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
 gift = {"v": 1, "type": "gift", "from": "peerci01", "name": "Sunny",
         "to": sys.argv[1], "gift": "emotion", "value": "laugh"}
