@@ -487,6 +487,12 @@ enum Copy {
     static var soundPromptCurious: String { pick("Whistle to make it curious", "吹口哨让它好奇") }
     static var soundHeard: String { pick("Heard it!", "听到了！") }
     static var soundMissed: String { pick("Nothing heard", "没听到") }
+    /// The room microphone is off, so the duck cannot hear the clap or the
+    /// whistle at all. The game says so and offers the switch.
+    static var soundNeedMic: String {
+        pick("Turn the room microphone on first", "先打开房间麦克风")
+    }
+    static var soundMicOn: String { pick("Microphone on", "麦克风已开") }
     // The seven remaining games (2026-11-26): reverse command / follow the
     // pose / red light / fast-forward day / find it / little ledger / whisper.
     // Pose and mood words come from SkillLabel, so only prompts are here.

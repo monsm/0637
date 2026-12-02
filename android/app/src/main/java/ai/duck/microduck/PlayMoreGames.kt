@@ -429,13 +429,26 @@ fun DidItHappenToday(core: DuckCore?) {
 
 /** 声音指挥官: the room answers with a clap or a whistle; the duck reacts. */
 @Composable
-fun SoundSimon(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
+fun SoundSimon(
+    core: DuckCore?,
+    quests: QuestBoardUi = QuestBoardUi(),
+    micState: MicState = MicState.Off,
+    onToggleMic: () -> Unit = {},
+) {
     var status by remember { mutableStateOf("") }
     var listening by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun listen(kind: String) {
         if (listening) return
+        // The duck can only hear the room through its microphone, and that
+        // one is off by default. Saying so is the difference between a game
+        // that explains itself and one that waits in silence for a clap
+        // nothing can hear.
+        if (micState != MicState.On) {
+            status = Copy.soundNeedMic
+            return
+        }
         listening = true
         status = if (kind == "clap") Copy.soundPromptLaugh else Copy.soundPromptCurious
         scope.launch {
@@ -491,6 +504,12 @@ fun SoundSimon(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
                 fontSize = DuckTheme.Type.Micro,
                 modifier = Modifier.testTag("quest-note-sound-simon"),
             )
+        }
+        if (micState != MicState.On) {
+            PathChip(Copy.soundMicOn, testTag = "sound-mic-on") {
+                onToggleMic()
+                status = Copy.soundNeedMic
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
             PathChip(Copy.soundPromptLaugh, enabled = !listening, testTag = "sound-clap") {
