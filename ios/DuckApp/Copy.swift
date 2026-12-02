@@ -730,8 +730,8 @@ enum Copy {
     static var netPad: String { pick("UDP pad (port 4210)", "网控手柄 (4210)") }
     static var netPadNote: String {
         pick(
-            "Set the pair code first; the official DKPD pad then drives this duck.",
-            "先设配对码，官方 DKPD 手柄才能开这只鸭。"
+            "Set the pair code first. The official DKPD pad has no per-packet credential, so turn it on only on a Wi-Fi you trust.",
+            "先设配对码。官方 DKPD 手柄不带逐包认证，只在信任的 Wi-Fi 上打开。"
         )
     }
     // The parent's daily allowance: when the duck's own powered time for

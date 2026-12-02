@@ -13,7 +13,10 @@
 //! The official protocol is explicitly unauthenticated ("a quick LAN tool made for a
 //! network you trust"). A family app cannot open that by default, so the listener is
 //! OFF until the person enables it AND a six-digit pair code has been set on the LAN
-//! half — a stranger on the Wi-Fi then has no control channel. Silence is a release:
+//! half. The code gates the SWITCH, not the wire: once the pad is on, the official
+//! DKPD frames carry no credential and any device on the same Wi-Fi that speaks them
+//! can drive the duck — netpadd behaves the same way, and the UI says so. Turn it on
+//! only on a network you trust. Silence is a release:
 //! after 300 ms with no fresh frame the twist goes back to zero, exactly like robotd's
 //! deadman; after 1000 ms the client counts as gone and the lock is released
 //! (`robotd-params/src/lib.rs` `NetpadParams` defaults: stale_ms 300, timeout_ms 1000;

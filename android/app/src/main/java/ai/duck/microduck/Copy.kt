@@ -854,8 +854,8 @@ val quack get() = pick("Quack", "叫一声")
     val voiceChoir get() = pick("Voice choir", "多鸭合奏")
     val netPad get() = pick("UDP pad (4210)", "网控手柄 (4210)")
     val netPadNote get() = pick(
-        "Set the pair code first; the official DKPD pad then drives this duck.",
-        "先设配对码，官方 DKPD 手柄才能开这只鸭。",
+        "Set the pair code first. The official DKPD pad has no per-packet credential, so turn it on only on a Wi-Fi you trust.",
+        "先设配对码。官方 DKPD 手柄不带逐包认证，只在信任的 Wi-Fi 上打开。",
     )
     val bigButtons get() = pick("Big buttons", "大按钮")
     val bigButtonsNote get() = pick("Four big taps, large type", "四个大按钮，大字")
