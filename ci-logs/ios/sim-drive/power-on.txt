@@ -1,1 +1,1 @@
-after power-on: label=walk trunk=-0.1521 0.0523 0.1200
+after power-on: label=walk trunk=-0.1482 0.0576 0.1199

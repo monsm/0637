@@ -1041,18 +1041,31 @@ final class DuckUITests: XCTestCase {
                 usleep(400_000)
                 continue
             }
+            let posted = now - cooJump
             post("/care", ["care": [
                 "hunger": 0.4, "mood": 0.3, "bond": 0.4,
-                "asleep": false, "last_touch": now - cooJump,
+                "asleep": false, "last_touch": posted,
             ]])
             if let s = state(), let sound = s["last_sound"] as? String, sound == "coo" {
                 cooed = true
-                touched0 = (s["care"] as? [String: Any])?["last_touch"] as? Int
+                // /care is a queued intent: the state read above can still
+                // carry the previous jump. Wait until the core has taken this
+                // one, then this is the clock the settling sound must not
+                // move.
+                for _ in 0..<20 {
+                    if let lt = (state()?["care"] as? [String: Any])?["last_touch"] as? Int,
+                       lt == posted {
+                        touched0 = lt
+                        break
+                    }
+                    usleep(200_000)
+                }
                 break
             }
             usleep(500_000)
         }
         XCTAssertTrue(cooed, "the idle duck never made its settling coo")
+        XCTAssertNotNil(touched0, "the care clock never took the coo's clock jump")
         usleep(1_500_000)
         if let touched1 = (state()?["care"] as? [String: Any])?["last_touch"] as? Int,
            let touched0 {
@@ -1235,15 +1248,18 @@ final class DuckUITests: XCTestCase {
         )
         print("SHOW-DIAG armed \(armedWhy) switch=\(chip.value ?? "?")")
 
-        chip.tap()
-        XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on for the show")
+        // The baselines come from the still-OFF duck: once the switch is on,
+        // the app's 1 Hz poll can start the show before the next line runs,
+        // and the first beat would land before its own baseline was read.
+        let ro0 = skill("roulade"), cu0 = emotion("curious"), kl0 = skill("kick_left")
         // The duck's own idle ritual plays a mood every 30 s, and the core
         // refuses a new mood while one plays: a ritual mood landing on the
         // first beat is the show's one flake. The ritual is a real client
-        // knob ("liveliness"); it is silenced for this window and restored
-        // with the clock below.
+        // knob ("liveliness"); it is silenced before the show can start and
+        // restored with the clock below.
         post("/config", ["idle_ritual_s": 0])
-        let ro0 = skill("roulade"), cu0 = emotion("curious"), kl0 = skill("kick_left")
+        chip.tap()
+        XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on for the show")
         var ro = false, cu = false, kl = false
         var roAt = 0, cuAt = 0, klAt = 0, step = 0
         var switchedOff = false
@@ -1411,14 +1427,6 @@ final class DuckUITests: XCTestCase {
                 "asleep": false, "last_touch": now - 750,
             ]])
         }
-        chip.tap()
-        XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
-        // Silence the duck's unprompted idle ritual for the window: it plays
-        // its own moods when left alone (runtime.rs's ritual_names), and those
-        // mood counters used to pass this test without a single prop play. The
-        // ritual is a real client knob ("liveliness"), restored below.
-        post("/config", ["idle_ritual_s": 0])
-
         // The proof must be something only self-play can move. The idle
         // ritual plays moods of its own when the duck is left alone
         // (runtime.rs's ritual_names), so an emotion counter is not evidence:
@@ -1443,7 +1451,16 @@ final class DuckUITests: XCTestCase {
         // session (or carried by a reused simulator) must not pass the test
         // by itself, exactly as a pre-existing counter must not.
         let verdictBefore = verdict.exists ? verdict.label : ""
+        // The baselines come from the still-OFF duck: once the switch is on,
+        // the app's 1 Hz poll can start a beat before the next line runs, and
+        // that first beat would land before its own baseline was read.
         let before = counters()
+        // Silence the duck's unprompted idle ritual for the window: it plays
+        // its own moods when left alone (runtime.rs's ritual_names). The
+        // ritual is a real client knob ("liveliness"), restored below.
+        post("/config", ["idle_ritual_s": 0])
+        chip.tap()
+        XCTAssertTrue(waitForValue("on", timeout: 5), "the switch did not turn on")
         var played = false
         var playedWhat = "no counter moved"
         let deadline = Date().addingTimeInterval(90)
