@@ -103,6 +103,9 @@ struct KickRally: View {
     @ObservedObject var controller: DuckController
     @State private var step = 0
     @State private var notice = ""
+    /// The kick this round is still asking the core for. A reset has to drop
+    /// it: a kick that takes a moment may land in the NEXT round.
+    @State private var kickTask: Task<Void, Never>?
 
     private var leftTurn: Bool { step % 2 == 0 }
     private var status: String {
@@ -122,14 +125,16 @@ struct KickRally: View {
         step += 1
         let verb = left ? "kick_left" : "kick_right"
         let last = step >= 6
-        Task { @MainActor in
+        kickTask?.cancel()
+        kickTask = Task { @MainActor in
+            guard !Task.isCancelled else { return }
             guard await controller.startWhenFree(verb) else {
                 // The turn was right; the body never kicked. Say so instead
                 // of letting the round look performed.
-                notice = Copy.gameMissed
+                if !Task.isCancelled { notice = Copy.gameMissed }
                 return
             }
-            if last { await controller.startWhenFree("excited") }
+            if last, !Task.isCancelled { await controller.startWhenFree("excited") }
         }
     }
 
@@ -157,6 +162,10 @@ struct KickRally: View {
                          enabled: step < 6) { tap(left: false) }
             }
             GameChip(title: Copy.rallyGo, identifier: "rally-start") {
+                // A reset ends the kick this round is still asking for, or a
+                // late one from the last round would land in the new one.
+                kickTask?.cancel()
+                kickTask = nil
                 step = 0
                 notice = ""
             }

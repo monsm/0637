@@ -135,6 +135,9 @@ fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
     var step by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    // The kick this round is still asking the core for. A reset has to drop
+    // it: a kick that takes a moment may land in the NEXT round.
+    var kick by remember { mutableStateOf<Job?>(null) }
     val leftTurn = step % 2 == 0
     val status = when {
         step >= 6 -> Copy.rallyDone
@@ -153,7 +156,8 @@ fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
         step += 1
         val verb = if (left) "kick_left" else "kick_right"
         val last = step >= 6
-        scope.launch {
+        kick?.cancel()
+        kick = scope.launch {
             if (!startWhenFree(core, verb)) {
                 // The turn was right; the body never kicked. Say so instead
                 // of letting the round look performed.
@@ -193,7 +197,12 @@ fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
             PathChip(Copy.rallyLeftTurn, enabled = step < 6, testTag = "rally-left") { tap(true) }
             PathChip(Copy.rallyRightTurn, enabled = step < 6, testTag = "rally-right") { tap(false) }
         }
-        PathChip(Copy.rallyGo, testTag = "rally-start") { step = 0; notice = "" }
+        PathChip(Copy.rallyGo, testTag = "rally-start") {
+            // A reset ends the kick this round is still asking for, or a
+            // late one from the last round would land in the new one.
+            kick?.cancel(); kick = null
+            step = 0; notice = ""
+        }
     }
 }
 
