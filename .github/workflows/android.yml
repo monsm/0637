@@ -84,6 +84,10 @@ jobs:
         id: upstream
         run: |
           git clone --depth 1 https://github.com/pollen-robotics/microduck_rl.git upstream/microduck_rl
+          # Pinned, like the microduck sources: an upstream push must not
+          # change what this commit builds.
+          git -C upstream/microduck_rl fetch --depth 1 origin e3b30dda70177647781a87e5b37ee48e658cc756
+          git -C upstream/microduck_rl checkout e3b30dda70177647781a87e5b37ee48e658cc756
           git clone https://github.com/pollen-robotics/microduck.git upstream/microduck
           git -C upstream/microduck checkout da34a22
           git -C upstream/microduck apply "$GITHUB_WORKSPACE/patches/duck-control-mobile.patch"
