@@ -162,13 +162,16 @@ def check_ui_matches(cfg, root):
         # K2 2026-11-19: the days board joined the scan so its ids (title,
         # week card, rows, empty state, share) are verified too.
         "ios/DuckApp/MorePages.swift", "ios/DuckApp/CollectionSheet.swift",
-        "ios/DuckApp/DaysSheet.swift",
+        "ios/DuckApp/DaysSheet.swift", "ios/DuckApp/PlayMoreGames.swift",
+        "ios/DuckApp/BackupSheet.swift",
         "android/app/src/main/java/ai/duck/microduck/Shell.kt",
         "android/app/src/main/java/ai/duck/microduck/MoreSheet.kt",
         "android/app/src/main/java/ai/duck/microduck/Companion.kt",
         "android/app/src/main/java/ai/duck/microduck/DanceSheet.kt",
         "android/app/src/main/java/ai/duck/microduck/MorePages.kt",
         "android/app/src/main/java/ai/duck/microduck/CollectionSheet.kt",
+        "android/app/src/main/java/ai/duck/microduck/DiarySheet.kt",
+        "android/app/src/main/java/ai/duck/microduck/PlayMoreGames.kt",
     ]:
         fp = root / p
         if fp.exists():

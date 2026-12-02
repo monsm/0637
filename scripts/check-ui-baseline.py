@@ -112,6 +112,9 @@ def collect(root):
 
 def main(argv):
     root = Path(argv[1]) if len(argv) > 1 else Path(".")
+    # `--update` may lower a metric (record an improvement) and may add a
+    # new one, but it must never RAISE a budget: a committer could otherwise
+    # re-baseline a regression away with one flag.
     update = "--update" in argv
     current = collect(root)
     baseline_path = root / BASELINE

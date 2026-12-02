@@ -218,6 +218,10 @@ def drifted(ios_set, kt_set):
     """
     if not ios_set or not kt_set:
         return False
+    # The DEFAULT wording — the first pick — must be the same string on both
+    # phones. A strict subset is a shape difference (one side hangs extra
+    # variants under the name), but a subset whose base wording differs means
+    # one phone changed what the user actually reads.
     if ios_set <= kt_set or kt_set <= ios_set:
         return False
     return True
@@ -250,7 +254,21 @@ def main(argv):
     exempt = frozen_list | set(exceptions["pending"])
 
     shared = sorted((set(ios_map) & set(kt_map)) - exempt)
-    diffs = [name for name in shared if drifted(set(pairs(ios_map[name])), set(pairs(kt_map[name])))]
+
+    def differs(name):
+        ios_pairs = pairs(ios_map[name])
+        kt_pairs = pairs(kt_map[name])
+        if drifted(set(ios_pairs), set(kt_pairs)):
+            return True
+        # A strict subset is a shape difference, but the BASE wording — the
+        # first pick, the one almost every call site shows — must still agree:
+        # otherwise one phone changed what the user reads while the gate
+        # called it a shape difference.
+        if ios_pairs and kt_pairs and ios_pairs[0] != kt_pairs[0]:
+            return True
+        return False
+
+    diffs = [name for name in shared if differs(name)]
 
     print(f"compared keys: {len(shared)} shared members, "
           f"{len(FROZEN_PLATFORM_FACTS)} frozen platform facts + "
