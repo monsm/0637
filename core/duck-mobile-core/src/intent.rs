@@ -946,6 +946,25 @@ pub fn new_token() -> String {
 /// machine may talk to it: the origin's host must be exactly localhost or
 /// 127.0.0.1, not merely start with those names (`localhost.attacker.tld`
 /// is a different machine's page).
+/// Whether this peer is the phone itself.
+fn loopback(peer: std::net::IpAddr) -> bool {
+    match peer {
+        std::net::IpAddr::V4(v4) => v4.is_loopback(),
+        std::net::IpAddr::V6(v6) => v6.is_loopback(),
+    }
+}
+
+/// The refusal a network client gets when it tries to write the duck's own
+/// record. The phone restores its own saved copy; the network may not, even
+/// with the token: a client that could write the history could invent one.
+const RESTORE_IS_LOCAL: &str =
+    "the duck's own record is restored by the phone, not the network";
+
+/// The refusal for this peer, or `None` when the phone may restore.
+fn refuse_restore(peer: std::net::IpAddr) -> Option<String> {
+    (!loopback(peer)).then(|| json!({ "ok": false, "error": RESTORE_IS_LOCAL }).to_string())
+}
+
 fn authorised(
     peer: std::net::IpAddr,
     origin: Option<&str>,
@@ -976,11 +995,7 @@ fn authorised(
             return false;
         }
     }
-    let loopback = match peer {
-        std::net::IpAddr::V4(v4) => v4.is_loopback(),
-        std::net::IpAddr::V6(v6) => v6.is_loopback(),
-    };
-    if loopback {
+    if loopback(peer) {
         return true;
     }
     match presented {
@@ -1181,7 +1196,14 @@ fn handle(
         // The lifetime record a shell saved across launches. A restore is
         // fire-and-forget: a launch can beat the first tick, and a loaded
         // phone must not turn a hand-back into a 300 ms timeout.
+        //
+        // The hand-back is the PHONE's own saved copy, so it is refused from
+        // the network: a client that could write the duck's history could
+        // invent a lifetime it never lived.
         ("POST", "/life") => {
+            if let Some(refusal) = refuse_restore(remote) {
+                return Ok(refusal);
+            }
             queue.push(Intent::RestoreLife(value.clone()));
             Ok(json!({ "ok": true, "queued": true }).to_string())
         }
@@ -1323,6 +1345,13 @@ fn handle(
         ("GET", "/export/trajectory") => Ok(queue.request(Intent::TrajectoryExport).to_string()),
         ("POST", "/backup") => Ok(queue.request(Intent::Backup).to_string()),
         ("POST", "/backup/restore") => {
+            // A restore writes the duck's whole life, quests and rules. It
+            // is the person's own document handed back by the phone, so it
+            // is refused from the network even with the token: a client
+            // that could rewrite the history could invent one.
+            if let Some(refusal) = refuse_restore(remote) {
+                return Ok(refusal);
+            }
             // The format check lives HERE, before anything is queued: a
             // document without the version, or with somebody else's, is
             // refused at the door and the duck never sees a field of it.
@@ -1759,6 +1788,17 @@ mod tests {
             0,
             "the cap holds across the next drain too"
         );
+    }
+
+    /// The duck's own record is the phone's to write: a client on the
+    /// network may drive the duck, but it may not write its history.
+    #[test]
+    fn only_the_phone_may_write_the_ducks_own_record() {
+        let phone = std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
+        let network = std::net::IpAddr::V4(std::net::Ipv4Addr::new(192, 168, 1, 20));
+        assert!(refuse_restore(phone).is_none(), "the phone restores its own");
+        let refusal = refuse_restore(network).expect("the network may not");
+        assert!(refusal.contains(RESTORE_IS_LOCAL), "{refusal}");
     }
 
     /// The token is not a constant, and two cores do not share one.
