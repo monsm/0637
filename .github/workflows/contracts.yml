@@ -66,7 +66,10 @@ jobs:
           python3 -m pip install --quiet --user pyyaml 2>/dev/null ||             python3 -m pip install --quiet --user --break-system-packages pyyaml 2>/dev/null || true
           python3 scripts/check-ui-features.py .
       - name: UI batches stay out of the core (D0)
-        run: python3 scripts/check-ui-scope.py .
+        run: |
+          # The whole pushed range, not only the last commit: a ten-commit
+          # push must not pass on its final commit alone.
+          python3 scripts/check-ui-scope.py . "${{ github.event.before }}"
       - name: Protected paths (warning)
         if: github.event_name == 'push'
         run: python3 scripts/check-protected-paths.py . ${{ github.event.before }}
