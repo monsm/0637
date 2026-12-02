@@ -1614,7 +1614,10 @@ impl<T: RobotIo> DuckRuntime<T> {
         // A shutdown still sitting or easing into its rest pose owns the
         // body: powering on mid-sit would forget the controller's seat while
         // the legs are still folded. The request waits for the rest to land.
-        let mid_rest = matches!(self.shutdown, Shutdown::Sitting { .. } | Shutdown::Resting { .. });
+        let mid_rest = matches!(
+            self.shutdown,
+            Shutdown::Sitting { .. } | Shutdown::Resting { .. }
+        );
         if mid_rest {
             return Err(RuntimeError::Policy(REST_IN_PROGRESS.to_owned()));
         }
@@ -6515,7 +6518,10 @@ mod tests {
         runtime.request_rest();
         runtime.tick().expect("the rest starts");
         assert!(matches!(runtime.shutdown, Shutdown::Resting { .. }));
-        assert!(runtime.power_on().is_err(), "a mid-rest power-on is refused");
+        assert!(
+            runtime.power_on().is_err(),
+            "a mid-rest power-on is refused"
+        );
     }
 
     /// A neighbour's duck answered our greeting. When the official "yes"

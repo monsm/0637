@@ -270,25 +270,22 @@ final class ProgressStore: ObservableObject {
         let mealCount = max(0, fed)
         let walkCount = max(0, Int(longestWalk.rounded(.down)))
         queue.async {
-            if !self.lifeBaselineReady {
-                self.lifeBaselineReady = true
-                self.coreSkillsTotal = skills
-                self.corePets = petCount
-                self.coreSoundPets = soundPetCount
-                self.coreMetres = metreCount
-                self.coreFed = mealCount
-                self.coreLongestWalk = walkCount
-                let snapshot = self.makeSnapshot()
-                DispatchQueue.main.async { self.apply(snapshot) }
+            // The first read only sets the baseline (history before this
+            // feature existed is not back-filled), but it DOES judge the
+            // badges against the facts it just learned: a restored duck with
+            // a real longest walk has earned that medal.
+            let first = !self.lifeBaselineReady
+            self.lifeBaselineReady = true
+            if !first,
+               skills == self.coreSkillsTotal,
+               petCount == self.corePets,
+               soundPetCount == self.coreSoundPets,
+               metreCount == self.coreMetres,
+               mealCount == self.coreFed,
+               walkCount == self.coreLongestWalk
+            {
                 return
             }
-            guard skills != self.coreSkillsTotal
-                || petCount != self.corePets
-                || soundPetCount != self.coreSoundPets
-                || metreCount != self.coreMetres
-                || mealCount != self.coreFed
-                || walkCount != self.coreLongestWalk
-            else { return }
             self.coreSkillsTotal = skills
             self.corePets = petCount
             self.coreSoundPets = soundPetCount
