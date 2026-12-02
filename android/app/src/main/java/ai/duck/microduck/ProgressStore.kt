@@ -363,7 +363,6 @@ class ProgressStore(
             lifeSoundPets = lifeSoundPets,
             lifeMetres = lifeMetres,
             lifeFed = lifeFed,
-            lifeLongestWalk = lifeLongestWalk,
         )
     }
 
@@ -518,6 +517,8 @@ object DuckProgress {
     }
 
     fun creditPets(petsNow: Int): Boolean = instance?.creditPets(petsNow) ?: false
+
+    fun settleWalk(metres: Double): Int = instance?.settleWalk(metres) ?: 0
 
     fun achievementProgress(id: String): Pair<Int, Int>? =
         instance?.achievementProgress(id)

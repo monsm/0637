@@ -22,8 +22,8 @@ Daemon will be stopped at the end of the build
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:processDebugJavaRes UP-TO-DATE
 > Task :app:javaPreCompileDebugUnitTest
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
@@ -33,13 +33,15 @@ Daemon will be stopped at the end of the build
 IntentClientTest > behaviour summary prefers the playing emotion, then the idle takeover STANDARD_OUT
     BEHAVIOUR TEST expected=[yes fast 1.5/2.0s] actual=[yes fast 1.5/2.0s] language=English
 
-VetbookCardTest > the core's trait verdicts translate to the card's words FAILED
-    java.lang.IllegalArgumentException: not a vet book: {"format": "microduck-vetbook/1", "highlights": {"metres":21.0,"rolls":12,"pickups":0,"pets":25,"bond":80}, "traits": {"explorer":"2026-11-18","performer":"2026-11-19","bonded":"}}
-        at ai.duck.microduck.VetbookCardTest.parsed(VetbookCardTest.kt:38)
-        at ai.duck.microduck.VetbookCardTest.the core's trait verdicts translate to the card's words(VetbookCardTest.kt:162)
+ProgressStoreTest > walking keeps the best single walk and the lifetime total FAILED
+    java.lang.AssertionError
+        at org.junit.Assert.fail(Assert.java:87)
+        at org.junit.Assert.assertTrue(Assert.java:42)
+        at org.junit.Assert.assertTrue(Assert.java:53)
+        at ai.duck.microduck.ProgressStoreTest.walking keeps the best single walk and the lifetime total(ProgressStoreTest.kt:117)
 
 218 tests completed, 1 failed
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/unittest-1796099984749.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/unittest-1796216283230.json
 
 FAILURE: Build failed with an exception.
 
