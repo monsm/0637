@@ -328,7 +328,11 @@ struct DidItHappenToday: View {
             let today = life[field] as? Double ?? 0
             let base = started?[field] as? Double ?? 0
             let delta = max(today - base, 0)
-            let yes = delta > 0
+            // The verdict must match the number the child reads: a delta
+            // that rounds to 0.0 m would otherwise answer "yes" beside
+            // "今天走了 0.0 米".
+            let shown = field == "metres" ? (delta * 10).rounded() / 10 : delta.rounded()
+            let yes = shown > 0
             await controller.startWhenFree(yes ? "yes" : "no")
             let word = yes ? Copy.todayYes : Copy.todayNo
             fact = word + " · " +
