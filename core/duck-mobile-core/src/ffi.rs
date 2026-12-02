@@ -4704,7 +4704,11 @@ pub unsafe extern "C" fn duck_core_set_twist(
     wz: c_double,
 ) {
     if !core.is_null() {
-        (*core).runtime.set_twist([vx, vy, wz]);
+        // The duck the client is watching: a selected branch in a branch
+        // session, exactly as the pad and the HTTP API drive it. Writing
+        // `core.runtime` unconditionally drove the original duck nobody
+        // was looking at.
+        on_active(&mut *core, |runtime| runtime.set_twist([vx, vy, wz]));
     }
 }
 
@@ -4717,7 +4721,7 @@ pub unsafe extern "C" fn duck_core_set_head(
     roll: c_double,
 ) {
     if !core.is_null() {
-        (*core).runtime.set_head([neck, head, yaw, roll]);
+        on_active(&mut *core, |runtime| runtime.set_head([neck, head, yaw, roll]));
     }
 }
 
@@ -4729,7 +4733,7 @@ pub unsafe extern "C" fn duck_core_set_body(
     pitch: c_double,
 ) {
     if !core.is_null() {
-        (*core).runtime.set_body(z, roll, pitch);
+        on_active(&mut *core, |runtime| runtime.set_body(z, roll, pitch));
     }
 }
 
@@ -4741,7 +4745,7 @@ pub unsafe extern "C" fn duck_core_set_body(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn duck_core_release_body(core: *mut DuckCore) {
     if !core.is_null() {
-        (*core).runtime.release_body();
+        on_active(&mut *core, |runtime| runtime.release_body());
     }
 }
 
@@ -4779,7 +4783,9 @@ pub unsafe extern "C" fn duck_core_carry(
     active: c_int,
 ) {
     if !core.is_null() {
-        (*core).runtime.set_carry([dx, dy, dz], active != 0);
+        on_active(&mut *core, |runtime| {
+            runtime.set_carry([dx, dy, dz], active != 0)
+        });
     }
 }
 
@@ -4792,7 +4798,11 @@ pub unsafe extern "C" fn duck_core_next_sound(core: *mut DuckCore) -> *const c_c
         return std::ptr::null();
     }
     let core = &mut *core;
-    let Some(tag) = core.runtime.take_sound() else {
+    // The voice belongs to the duck being watched: a selected branch's own
+    // queue, not the original's.
+    let mut queued = None;
+    on_active(&mut *core, |runtime| queued = runtime.take_sound());
+    let Some(tag) = queued else {
         return std::ptr::null();
     };
     // An emotion's voice is the official wav, rendered through the same
@@ -4864,7 +4874,7 @@ pub unsafe extern "C" fn duck_core_queue_sound(core: *mut DuckCore, tag: *const 
     if !known {
         return -1;
     }
-    (*core).runtime.queue_sound(&tag);
+    on_active(&mut *core, |runtime| runtime.queue_sound(&tag));
     0
 }
 
@@ -4885,10 +4895,13 @@ pub unsafe extern "C" fn duck_core_push(
     if core.is_null() {
         return -1;
     }
-    match (*core).runtime.push([vx, vy, vz]) {
-        Ok(()) => 0,
-        Err(_) => -1,
-    }
+    let mut outcome = -1;
+    on_active(&mut *core, |runtime| {
+        if runtime.push([vx, vy, vz]).is_ok() {
+            outcome = 0;
+        }
+    });
+    outcome
 }
 
 /// 1 if a skill started or a running chain was refreshed, 0 if refused.
