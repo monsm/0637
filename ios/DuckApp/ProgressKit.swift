@@ -143,6 +143,8 @@ final class ProgressStore: ObservableObject {
     @Published private(set) var lifeSoundPets = 0
     @Published private(set) var lifeMetres = 0
     @Published private(set) var lifeFed = 0
+    /// The core's own longest unbroken walk, in metres.
+    @Published private(set) var lifeLongestWalk = 0
     /// 当前连续活跃天数（今天活跃则含今天；今天还没结束不算断）。
     @Published private(set) var streak = 0
     /// 历史最长连续天数。
@@ -168,6 +170,8 @@ final class ProgressStore: ObservableObject {
     private var coreSoundPets = 0
     private var coreMetres = 0
     private var coreFed = 0
+    /// The core's own longest unbroken walk, in metres.
+    private var coreLongestWalk = 0
     /// The first /state read only establishes the lifetime baselines; it
     /// never unlocks a badge or fires the launch celebration. Real changes
     /// after it are what the wall may credit.
@@ -228,7 +232,8 @@ final class ProgressStore: ObservableObject {
                 lifePets: self.corePets,
                 lifeSoundPets: self.coreSoundPets,
                 lifeMetres: self.coreMetres,
-                lifeFed: self.coreFed
+                lifeFed: self.coreFed,
+                lifeLongestWalk: self.coreLongestWalk
             )
             var fresh: [Achievement] = []
             for achievement in Achievement.catalog where self.file.unlocked[achievement.id] == nil {
@@ -256,12 +261,14 @@ final class ProgressStore: ObservableObject {
     /// today (the day it was noticed), never back-filled to an invented day.
     /// Delta-based "firsts" stay on the local ledger, so a first read credits
     /// nothing by itself.
-    func updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
+    func updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int,
+                    longestWalk: Double = 0) {
         let skills = max(0, skillsTotal)
         let petCount = max(0, pets)
         let soundPetCount = max(0, soundPets)
         let metreCount = max(0, Int(metres.rounded(.down)))
         let mealCount = max(0, fed)
+        let walkCount = max(0, Int(longestWalk.rounded(.down)))
         queue.async {
             if !self.lifeBaselineReady {
                 self.lifeBaselineReady = true
@@ -270,6 +277,7 @@ final class ProgressStore: ObservableObject {
                 self.coreSoundPets = soundPetCount
                 self.coreMetres = metreCount
                 self.coreFed = mealCount
+                self.coreLongestWalk = walkCount
                 let snapshot = self.makeSnapshot()
                 DispatchQueue.main.async { self.apply(snapshot) }
                 return
@@ -279,12 +287,14 @@ final class ProgressStore: ObservableObject {
                 || soundPetCount != self.coreSoundPets
                 || metreCount != self.coreMetres
                 || mealCount != self.coreFed
+                || walkCount != self.coreLongestWalk
             else { return }
             self.coreSkillsTotal = skills
             self.corePets = petCount
             self.coreSoundPets = soundPetCount
             self.coreMetres = metreCount
             self.coreFed = mealCount
+            self.coreLongestWalk = walkCount
             let now = Date()
             let key = Self.dayKey(now)
             let facts = ProgressStore.Facts(
@@ -296,7 +306,8 @@ final class ProgressStore: ObservableObject {
                 lifePets: self.corePets,
                 lifeSoundPets: self.coreSoundPets,
                 lifeMetres: self.coreMetres,
-                lifeFed: self.coreFed
+                lifeFed: self.coreFed,
+                lifeLongestWalk: self.coreLongestWalk
             )
             var fresh: [Achievement] = []
             for achievement in Achievement.catalog where self.file.unlocked[achievement.id] == nil {
@@ -337,7 +348,7 @@ final class ProgressStore: ObservableObject {
         case "pet_100":
             return (min(max(totals[.pet] ?? 0, lifePets), 100), 100)
         case "walk_30_single":
-            return (min(bestWalk, 30), 30)
+            return (min(lifeLongestWalk, 30), 30)
         case "sound_pet_first":
             return (min(lifeSoundPets, 1), 1)
         case "sound_pet_100":
@@ -371,6 +382,8 @@ final class ProgressStore: ObservableObject {
         var lifeSoundPets: Int = 0
         var lifeMetres: Int = 0
         var lifeFed: Int = 0
+        /// The core's own longest unbroken walk, in metres.
+        var lifeLongestWalk: Int = 0
         func total(_ event: ProgressEvent) -> Int { totals[event.rawValue] ?? 0 }
     }
 
@@ -391,6 +404,9 @@ final class ProgressStore: ObservableObject {
         var lifeSoundPets = 0
         var lifeMetres = 0
         var lifeFed = 0
+        /// The core's own longest unbroken walk, in metres. The single-walk
+        /// badge is judged on this, not on the phone's session accumulator.
+        var lifeLongestWalk = 0
     }
 
     /// 只在 queue 上调用（file 只允许 queue 触碰）。
@@ -419,6 +435,7 @@ final class ProgressStore: ObservableObject {
         snapshot.lifeSoundPets = coreSoundPets
         snapshot.lifeMetres = coreMetres
         snapshot.lifeFed = coreFed
+        snapshot.lifeLongestWalk = coreLongestWalk
         return snapshot
     }
 
@@ -438,6 +455,7 @@ final class ProgressStore: ObservableObject {
         lifeSoundPets = snapshot.lifeSoundPets
         lifeMetres = snapshot.lifeMetres
         lifeFed = snapshot.lifeFed
+        lifeLongestWalk = snapshot.lifeLongestWalk
     }
 
     // MARK: 日期与统计（均在 queue 上调用）
@@ -558,7 +576,7 @@ struct Achievement: Identifiable {
                     isMet: { $0.isLateNight }),
         Achievement(id: "walk_30_single", name: "一次散步 30 米", detail: "一口气散步走满 30 米",
                     icon: "hare", tint: .duckGood,
-                    isMet: { $0.bestWalk >= 30 }),
+                    isMet: { $0.lifeLongestWalk >= 30 }),
         Achievement(id: "sound_pet_first", name: Copy.achSoundPetFirstName,
                     detail: Copy.achSoundPetFirstDetail,
                     icon: "waveform", tint: .duckData,

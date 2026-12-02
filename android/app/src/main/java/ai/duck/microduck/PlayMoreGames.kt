@@ -154,7 +154,13 @@ fun KickRally(core: DuckCore?, quests: QuestBoardUi = QuestBoardUi()) {
         val verb = if (left) "kick_left" else "kick_right"
         val last = step >= 6
         scope.launch {
-            if (startWhenFree(core, verb) && last) startWhenFree(core, "excited")
+            if (!startWhenFree(core, verb)) {
+                // The turn was right; the body never kicked. Say so instead
+                // of letting the round look performed.
+                notice = Copy.gameMissed
+                return@launch
+            }
+            if (last) startWhenFree(core, "excited")
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
@@ -326,7 +332,11 @@ fun MoodFreeze(core: DuckCore?) {
                 banner = if (mood == "excited") Copy.freezeMove else Copy.freezeStop
                 // Each mood really plays before its clock runs: the banner
                 // must not call a round the duck never performed.
-                startWhenFree(core, mood)
+                if (!startWhenFree(core, mood)) {
+                    banner = Copy.gameMissed
+                    delay(800)
+                    continue
+                }
                 delay(
                     when (mood) {
                         "excited" -> 3600
@@ -507,6 +517,9 @@ fun ReverseCommand(core: DuckCore?) {
     )
     var round by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    // The last requested mood never reached the body: the round finished,
+    // but the duck did not perform it, and the status says so.
+    var missed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val prompt = pairs[round % pairs.size].first
     val answer = pairs[round % pairs.size].second
@@ -522,7 +535,10 @@ fun ReverseCommand(core: DuckCore?) {
         // duck finishing its last move, not the child being wrong.
         notice = ""
         round += 1
-        scope.launch { startWhenFree(core, mood) }
+        missed = false
+        scope.launch {
+            if (!startWhenFree(core, mood)) missed = true
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -530,7 +546,8 @@ fun ReverseCommand(core: DuckCore?) {
             Spacer(Modifier.weight(1f))
             Text(
                 if (notice.isNotEmpty()) notice
-                else if (round >= 4) Copy.rallyDone else skillLabel(prompt),
+                else if (round >= 4) (if (missed) Copy.gameMissed else Copy.rallyDone)
+                else skillLabel(prompt),
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = DuckTheme.Type.Caption,
                 modifier = Modifier.testTag("reverse-status").semantics { liveRegion = LiveRegionMode.Polite },
@@ -556,6 +573,8 @@ fun PostureMirror(core: DuckCore?) {
     val poses = listOf("sit", "stand", "ground_pick", "roulade")
     var round by remember { mutableStateOf(0) }
     var notice by remember { mutableStateOf("") }
+    // The last requested pose never reached the body.
+    var missed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun press(name: String) {
         if (round >= poses.size) return
@@ -567,8 +586,10 @@ fun PostureMirror(core: DuckCore?) {
         // and the pose is asked for until the core takes it.
         notice = ""
         round += 1
+        missed = false
         scope.launch {
-            if (name == "ground_pick") pickWhenFree(core) else startWhenFree(core, name)
+            val landed = if (name == "ground_pick") pickWhenFree(core) else startWhenFree(core, name)
+            if (!landed) missed = true
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
@@ -577,7 +598,8 @@ fun PostureMirror(core: DuckCore?) {
             Spacer(Modifier.weight(1f))
             Text(
                 if (notice.isNotEmpty()) notice
-                else if (round >= poses.size) Copy.rallyDone else Copy.posturePrompt + " · " + skillLabel(poses[round]),
+                else if (round >= poses.size) (if (missed) Copy.gameMissed else Copy.rallyDone)
+                else Copy.posturePrompt + " · " + skillLabel(poses[round]),
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = DuckTheme.Type.Caption,
                 modifier = Modifier.testTag("posture-status").semantics { liveRegion = LiveRegionMode.Polite },
@@ -607,6 +629,15 @@ fun RedLightGreenLight(core: DuckCore?, input: DuckInput, quests: QuestBoardUi =
         }
         input.vx = 0.0
         input.wz = 0.0
+    }
+    // Closing the sheet while the light is green cancels the effect above
+    // mid-delay, so the stop below the loop never runs: the stick would keep
+    // the last push with no one watching. The dispose clears it.
+    DisposableEffect(Unit) {
+        onDispose {
+            input.vx = 0.0
+            input.wz = 0.0
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -755,6 +786,9 @@ fun LittleLedger(core: DuckCore?) {
             if (skills != null) {
                 for (key in skills.keys()) tricks += skills.optInt(key, 0)
             }
+            // `skills` is a lifetime map; the day baseline is the only honest
+            // way to call part of it today's.
+            tricks = (tricks - (day?.optInt("skills_total", 0) ?: 0)).coerceAtLeast(0)
             lines = listOf(
                 Copy.ledgerWalk + " " + Copy.todayMetres(delta("metres")),
                 Copy.ledgerPets + " " + Copy.todayCount(delta("pets").toInt()),

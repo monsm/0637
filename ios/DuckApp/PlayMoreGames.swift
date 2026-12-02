@@ -123,9 +123,13 @@ struct KickRally: View {
         let verb = left ? "kick_left" : "kick_right"
         let last = step >= 6
         Task { @MainActor in
-            if await controller.startWhenFree(verb), last {
-                await controller.startWhenFree("excited")
+            guard await controller.startWhenFree(verb) else {
+                // The turn was right; the body never kicked. Say so instead
+                // of letting the round look performed.
+                notice = Copy.gameMissed
+                return
             }
+            if last { await controller.startWhenFree("excited") }
         }
     }
 
@@ -281,7 +285,11 @@ struct MoodFreeze: View {
                 banner = mood == "excited" ? Copy.freezeMove : Copy.freezeStop
                 // Each mood really plays before its clock runs: the banner
                 // must not call a round the duck never performed.
-                await controller.startWhenFree(mood)
+                guard await controller.startWhenFree(mood) else {
+                    banner = Copy.gameMissed
+                    try? await Task.sleep(nanoseconds: 800 * 1_000_000)
+                    continue
+                }
                 let ms: UInt64 = mood == "excited" ? 3600 : (mood == "angry" ? 2800 : 2000)
                 try? await Task.sleep(nanoseconds: ms * 1_000_000)
             }
@@ -417,6 +425,9 @@ struct ReverseCommand: View {
     private let faces = ["laugh", "sad", "excited", "curious"]
     @State private var round = 0
     @State private var notice = ""
+    /// The last requested mood never reached the body: the round finished,
+    /// but the duck did not perform it, and the status says so.
+    @State private var missed = false
 
     private var answer: String { pairs[round % pairs.count].1 }
     private var prompt: String { pairs[round % pairs.count].0 }
@@ -431,7 +442,10 @@ struct ReverseCommand: View {
         // moves on and the mood is asked for until taken.
         notice = ""
         round += 1
-        Task { @MainActor in await controller.startWhenFree(mood) }
+        missed = false
+        Task { @MainActor in
+            if !(await controller.startWhenFree(mood)) { missed = true }
+        }
     }
 
     var body: some View {
@@ -439,7 +453,10 @@ struct ReverseCommand: View {
             HStack {
                 Text(Copy.reverseTitle).font(.duckLabel.weight(.semibold)).foregroundStyle(.white)
                 Spacer(minLength: DuckSpace.sm)
-                Text(notice.isEmpty ? (round >= 4 ? Copy.rallyDone : SkillLabel.of(prompt)) : notice)
+                Text(notice.isEmpty
+                     ? (round >= 4 ? (missed ? Copy.gameMissed : Copy.rallyDone)
+                        : SkillLabel.of(prompt))
+                     : notice)
                     .font(.duckCaption)
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityIdentifier("reverse-status")
@@ -468,6 +485,8 @@ struct PostureMirror: View {
     private let poses = ["sit", "stand", "ground_pick", "roulade"]
     @State private var round = 0
     @State private var notice = ""
+    /// The last requested pose never reached the body.
+    @State private var missed = false
 
     private func press(_ name: String) {
         guard round < poses.count else { return }
@@ -479,12 +498,15 @@ struct PostureMirror: View {
         // and the pose is asked for until the core takes it.
         notice = ""
         round += 1
+        missed = false
         Task { @MainActor in
+            let landed: Bool
             if name == "ground_pick" {
-                await controller.pickWhenFree()
+                landed = await controller.pickWhenFree()
             } else {
-                await controller.startWhenFree(name)
+                landed = await controller.startWhenFree(name)
             }
+            if !landed { missed = true }
         }
     }
 
@@ -494,7 +516,8 @@ struct PostureMirror: View {
                 Text(Copy.postureTitle).font(.duckLabel.weight(.semibold)).foregroundStyle(.white)
                 Spacer(minLength: DuckSpace.sm)
                 Text(notice.isEmpty
-                     ? (round >= poses.count ? Copy.rallyDone
+                     ? (round >= poses.count
+                        ? (missed ? Copy.gameMissed : Copy.rallyDone)
                         : Copy.posturePrompt + " · " + SkillLabel.of(poses[round]))
                      : notice)
                     .font(.duckCaption)
@@ -554,6 +577,13 @@ struct RedLightGreenLight: View {
         }
         .onChange(of: green) { _, on in
             if on { drive() } else { controller.joystick = .zero }
+        }
+        .onDisappear {
+            // Closing the sheet while the light is green must stop the walk:
+            // the drive loop lives with this card, and a green light left
+            // behind would keep pushing the stick with no one watching.
+            green = false
+            controller.joystick = .zero
         }
     }
 
@@ -716,6 +746,9 @@ struct LittleLedger: View {
             if let skills = life["skills"] as? [String: Any] {
                 for key in skills.keys { tricks += skills[key] as? Int ?? 0 }
             }
+            // `skills` is a lifetime map; the day baseline is the only honest
+            // way to call part of it today's.
+            tricks = max(tricks - (day?["skills_total"] as? Int ?? 0), 0)
             lines = [
                 Copy.ledgerWalk + " " + Copy.todayMetres(delta("metres")),
                 Copy.ledgerPets + " " + Copy.todayCount(Int(delta("pets"))),

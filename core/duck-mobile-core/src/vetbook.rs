@@ -31,6 +31,11 @@ pub struct Life {
     pub sitting_s: f64,
     /// Paused by the pickup detector: somebody is holding the duck.
     pub held_s: f64,
+    /// The longest unbroken walk, in metres: one run of walking that a stop,
+    /// a fall, bedtime or a mode change ended. Counted from real position
+    /// changes, never from a phone-side session accumulator.
+    #[serde(default)]
+    pub longest_walk: f64,
     /// Board boots and daemon starts: here, app launches.
     pub boots: u64,
     pub starts: u64,
@@ -280,6 +285,11 @@ pub struct DayStarted {
     pub ground_picks: u64,
     #[serde(default)]
     pub sit_downs: u64,
+    /// The sum of every skill counter when the day began. The shells report
+    /// today's tricks as the lifetime sum minus this baseline — never the
+    /// lifetime total under a "today" label.
+    #[serde(default)]
+    pub skills_total: u64,
 }
 
 /// How many events are kept.
@@ -641,6 +651,7 @@ impl Book {
             whistles: self.life.whistles,
             ground_picks: self.life.ground_picks,
             sit_downs: self.life.sit_downs,
+            skills_total: self.life.skills.values().copied().sum(),
         }
     }
 
@@ -691,6 +702,7 @@ impl Book {
                 baseline.whistles = baseline.whistles.min(self.life.whistles);
                 baseline.ground_picks = baseline.ground_picks.min(self.life.ground_picks);
                 baseline.sit_downs = baseline.sit_downs.min(self.life.sit_downs);
+                baseline.skills_total = baseline.skills_total.min(self.started_now().skills_total);
                 baseline
             }
             None => {
@@ -993,6 +1005,7 @@ impl Book {
             "claps": self.life.claps,
             "whistles": self.life.whistles,
             "metres": self.life.metres,
+            "longest_walk": self.life.longest_walk,
             "power_offs": self.life.power_offs,
             "skills": self.life.skills,
             "emotions": self.life.emotions,
@@ -1425,6 +1438,28 @@ mod tests {
         assert_eq!(row.pets, 0);
         assert_eq!(row.falls, 0);
         assert_eq!(row.metres, 0.0, "a negative delta is not a fact either");
+    }
+
+    /// The day's trick count is the lifetime sum minus the day's own
+    /// baseline: a lifetime total must never be labelled "today".
+    #[test]
+    fn a_day_carries_the_skill_sum_it_started_with() {
+        let mut book = Book::default();
+        book.life.skills.insert("roulade".to_owned(), 3);
+        book.life.skills.insert("kick_left".to_owned(), 2);
+        book.roll_day("2026-11-18");
+        book.life.skills.insert("roulade".to_owned(), 5);
+        let baseline = &book.summary()["day_started"]["skills_total"];
+        assert_eq!(
+            baseline,
+            &serde_json::json!(5),
+            "the baseline is the sum at the day's start, not now"
+        );
+        assert_eq!(
+            book.summary()["skills"]["roulade"],
+            serde_json::json!(5),
+            "the lifetime counter keeps counting"
+        );
     }
 
     /// No day has ever been posted: there is no baseline, so there is no

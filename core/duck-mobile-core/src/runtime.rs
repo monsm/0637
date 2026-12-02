@@ -913,6 +913,11 @@ pub struct DuckRuntime<T: RobotIo> {
     /// command channel as the stick, so the real walk policy executes it and
     /// a fall is still possible — that is the point.
     path_task: Option<PathTask>,
+    /// Whether the last painted route ended by reaching its final waypoint.
+    /// A route that a fall, bedtime, a mode swap or the child's own stick
+    /// interrupted ends `false`: the shell must not call that a completed
+    /// walk.
+    path_finished: bool,
     /// The chorus being performed, if any, and the id of the last one heard
     /// so a bounced packet cannot restart the same song.
     chorus: Option<ChorusTask>,
@@ -970,6 +975,11 @@ pub struct DuckRuntime<T: RobotIo> {
     /// A rewind or mode switch can jump the estimate; a step that large is a
     /// teleport, not walking.
     book_position: Option<[f64; 3]>,
+    /// The metres of the walk now in progress, and whether one is open. The
+    /// longest unbroken walk the duck ever made is a core fact: a tick that
+    /// is walking adds to the run and the run closes when walking stops.
+    walk_run_m: f64,
+    walk_run_open: bool,
     /// The last words a person said to the duck, and the tick. A user's own
     /// model reads this with /state to decide what to do next.
     last_heard: Option<(String, u64)>,
@@ -1174,6 +1184,7 @@ impl<T: RobotIo> DuckRuntime<T> {
             api_lease: ApiLease::default(),
             pending_swap: None,
             path_task: None,
+            path_finished: false,
             chorus: None,
             last_chorus_id: None,
             twist_ema: [0.0; 3],
@@ -1198,6 +1209,8 @@ impl<T: RobotIo> DuckRuntime<T> {
             rules: crate::rules::Rules::default(),
             last_peer_event: None,
             book_position: None,
+            walk_run_m: 0.0,
+            walk_run_open: false,
             last_heard: None,
             pet_glow_until: None,
             last_idle_ritual: None,
@@ -1463,6 +1476,10 @@ impl<T: RobotIo> DuckRuntime<T> {
         self.last_peer_event = from.last_peer_event.clone();
         self.last_heard = from.last_heard.clone();
         self.voice = from.voice.clone();
+        // The estimate starts over, so a walk open before the rewind ends on
+        // it: the run must not span a jump the duck never took.
+        self.walk_run_open = false;
+        self.walk_run_m = 0.0;
         self.book_position = None;
     }
 
@@ -1591,6 +1608,17 @@ impl<T: RobotIo> DuckRuntime<T> {
     /// Power the duck back on after a shutdown. The battery has to have been
     /// charged (or the app restarted) for this to be a sensible request.
     pub fn power_on(&mut self) -> Result<(), RuntimeError> {
+        // A shutdown still sitting or easing into its rest pose owns the
+        // body: powering on mid-sit would forget the controller's seat while
+        // the legs are still folded. The request waits for the rest to land.
+        if matches!(
+            self.shutdown,
+            Shutdown::Sitting { .. } | Shutdown::Resting { .. }
+        ) {
+            return Err(RuntimeError::Policy(
+                "the duck is sitting down; wait for the rest pose".to_owned(),
+            ));
+        }
         self.powered_off = false;
         self.shutdown = Shutdown::Idle;
         self.shutdown_requested = false;
@@ -2077,19 +2105,24 @@ impl<T: RobotIo> DuckRuntime<T> {
     pub fn start_path(&mut self, points: Vec<[f32; 2]>) {
         let [x, y, _] = self.position();
         self.path_task = Some(PathTask::start(points, [x, y, self.yaw()]));
+        self.path_finished = false;
     }
 
-    /// Stop the painted route. A no-op when nothing is walking.
+    /// Stop the painted route. A no-op when nothing is walking. A stopped
+    /// route is not a finished one: `path_finished` stays false until a
+    /// route really reaches its last waypoint.
     pub fn cancel_path(&mut self) {
         if self.path_task.take().is_some() {
             // The route was the one driving: stop with it rather than let
             // the last twist coast until the deadman notices.
             self.command.twist = [0.0; 3];
+            self.path_finished = false;
         }
     }
 
     /// The painted route as `/state` publishes it, on every publish: the
-    /// accepted points and how far the walk has got, or the inactive shape.
+    /// accepted points and how far the walk has got, or the inactive shape
+    /// with the last route's honest outcome.
     pub fn path_summary(&self) -> serde_json::Value {
         match &self.path_task {
             Some(task) => task.summary(),
@@ -2098,6 +2131,7 @@ impl<T: RobotIo> DuckRuntime<T> {
                 "reached": 0,
                 "total": 0,
                 "points": [],
+                "finished": self.path_finished,
             }),
         }
     }
@@ -2123,6 +2157,9 @@ impl<T: RobotIo> DuckRuntime<T> {
             }
             PathDrive::Done => {
                 self.cancel_path();
+                // cancel_path clears the flag (a stop is not a finish);
+                // reaching the last waypoint is the one real finish.
+                self.path_finished = true;
                 let _ = self.celebrate_emotion("excited");
                 None
             }
@@ -2200,7 +2237,16 @@ impl<T: RobotIo> DuckRuntime<T> {
         if self.powered_off || self.shutting_down() || !matches!(self.bringup, Bringup::Ready) {
             return Err("the duck is not standing");
         }
-        self.start_ground_pick()?;
+        // Somebody else's treat does not stir a sleeping duck: the night
+        // stays, and no hand is invented. The caller still notes that the
+        // gift came; only the eating waits for the duck to be awake.
+        if self.care.asleep {
+            return Ok(false);
+        }
+        // The peck runs WITHOUT `care.touch`: a gift is not a hand, so it
+        // must not end a night nor be written as a touch. `feed_from_away`
+        // below is the only care effect a gift has.
+        self.controller.start_ground_pick()?;
         self.book.life.fed += 1;
         // The book's line says where the treat came from; the gift's arrival
         // is recorded by the caller, once, whether or not the duck was in a
@@ -3580,6 +3626,10 @@ impl<T: RobotIo> DuckRuntime<T> {
             self.odometry = odometry::Odometry::alpha();
         }
         self.powered_off = checkpoint.powered_off;
+        // A restored duck is not still walking: the position jumped, so any
+        // walk in progress is closed against what came before.
+        self.walk_run_open = false;
+        self.walk_run_m = 0.0;
         self.book_position = Some(self.position());
         self.emotion_playing =
             checkpoint
@@ -5024,18 +5074,32 @@ impl<T: RobotIo> DuckRuntime<T> {
         // `robotd` keeps the same facts in its vet book; a phone keeps them
         // in memory and hands them to the shell to store.
         let position = self.position();
+        let walking_now = driving && command.twist.iter().any(|value| value.abs() > 1e-3);
+        let mut step = 0.0;
         if let Some(last) = self.book_position {
             let dx = position[0] - last[0];
             let dy = position[1] - last[1];
-            let step = (dx * dx + dy * dy).sqrt();
+            step = (dx * dx + dy * dy).sqrt();
             // 5 cm in 20 ms is 2.5 m/s: faster than any gait, slower than a
             // checkpoint restore or a mode switch teleport.
             if step < 0.05 {
                 self.book.life.metres += step;
             }
         }
+        // The longest unbroken walk is the core's own book, not a phone-side
+        // session accumulator: a tick that is walking adds its step to the
+        // run, and the run closes on the first tick that is not, keeping the
+        // longer of the run and the best so far.
+        if walking_now && step < 0.05 {
+            self.walk_run_m += step;
+            self.walk_run_open = true;
+        } else if self.walk_run_open {
+            self.book.life.longest_walk = self.book.life.longest_walk.max(self.walk_run_m);
+            self.walk_run_m = 0.0;
+            self.walk_run_open = false;
+        }
         self.book_position = Some(position);
-        let walking = driving && command.twist.iter().any(|value| value.abs() > 1e-3);
+        let walking = walking_now;
         let standing = driving && !walking && !pickup_paused;
         let sitting = matches!(self.shutdown, Shutdown::Sitting { .. })
             || (self.controller.is_sitting() && !pickup_paused);
@@ -6429,6 +6493,36 @@ mod tests {
         let mut runtime = ready_runtime(false);
         assert_eq!(runtime.gift_treat(), Ok(true));
         assert_eq!(runtime.take_sound().as_deref(), Some("chirp"));
+    }
+
+    /// A neighbour's treat must not stir a sleeping duck: the night stays,
+    /// no hand is invented, and the duck eats nothing until it is awake.
+    #[test]
+    fn a_gift_treat_does_not_wake_a_sleeping_duck() {
+        let mut runtime = ready_runtime(false);
+        runtime.care.enter_night(runtime.clock.tick);
+        let fed = runtime.book().life.fed;
+        assert_eq!(runtime.gift_treat(), Ok(false));
+        assert!(runtime.care.asleep, "a gift must not end the night");
+        assert!(!runtime.care.woken_by_touch, "a gift is not a hand");
+        assert_eq!(runtime.book().life.fed, fed, "a sleeping duck ate nothing");
+    }
+
+    /// Powering on mid-rest would forget the seat while the legs are still
+    /// easing into it; the request waits for the rest to land.
+    #[test]
+    fn power_on_waits_for_a_rest_in_progress() {
+        let mut runtime = ready_runtime(false);
+        runtime.request_rest();
+        runtime.tick().expect("the rest starts");
+        assert!(
+            matches!(runtime.shutdown, Shutdown::Resting { .. }),
+            "the rest is in flight"
+        );
+        assert!(
+            runtime.power_on().is_err(),
+            "a mid-rest power-on is refused"
+        );
     }
 
     /// A neighbour's duck answered our greeting. When the official "yes"

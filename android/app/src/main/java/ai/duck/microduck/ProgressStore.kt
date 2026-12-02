@@ -70,6 +70,8 @@ data class GrowthFacts(
     val lifeSoundPets: Int = 0,
     val lifeMetres: Int = 0,
     val lifeFed: Int = 0,
+    /** The core's own longest unbroken walk, in metres. */
+    val lifeLongestWalk: Int = 0,
 ) {
     fun total(event: ProgressEvent): Int = totals[event.wire] ?: 0
 }
@@ -91,7 +93,7 @@ object GrowthAchievements {
         Entry("walk_100") { maxOf(it.total(ProgressEvent.Walk), it.lifeMetres) >= 100 },
         Entry("pet_100") { maxOf(it.total(ProgressEvent.Pet), it.lifePets) >= 100 },
         Entry("late_night") { it.isLateNight },
-        Entry("walk_30_single") { it.bestWalk >= 30 },
+        Entry("walk_30_single") { it.lifeLongestWalk >= 30 },
         Entry("sound_pet_first") { it.lifeSoundPets >= 1 },
         Entry("sound_pet_100") { it.lifeSoundPets >= 100 },
     )
@@ -156,6 +158,8 @@ class ProgressStore(
     private var lifeSoundPets = 0
     private var lifeMetres = 0
     private var lifeFed = 0
+    // The core's own longest unbroken walk, in metres.
+    private var lifeLongestWalk = 0
     /// The first /state read only establishes the lifetime baselines; it
     /// never unlocks a badge or fires the launch celebration.
     private var lifeBaselineReady = false
@@ -190,6 +194,7 @@ class ProgressStore(
             lifeSoundPets = lifeSoundPets,
             lifeMetres = lifeMetres,
             lifeFed = lifeFed,
+            lifeLongestWalk = lifeLongestWalk,
         )
         for (entry in GrowthAchievements.catalog) {
             if (unlocked[entry.id] == null && entry.met(facts)) {
@@ -214,12 +219,20 @@ class ProgressStore(
      * thresholds (100 pets / 100 m) be judged against the core's own numbers.
      */
     @Synchronized
-    fun updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
+    fun updateLife(
+        skillsTotal: Int,
+        pets: Int,
+        soundPets: Int,
+        metres: Double,
+        fed: Int,
+        longestWalk: Double = 0.0,
+    ) {
         val skills = skillsTotal.coerceAtLeast(0)
         val petCount = pets.coerceAtLeast(0)
         val soundPetCount = soundPets.coerceAtLeast(0)
         val metreCount = metres.toInt().coerceAtLeast(0)
         val mealCount = fed.coerceAtLeast(0)
+        val walkCount = longestWalk.toInt().coerceAtLeast(0)
         if (!lifeBaselineReady) {
             lifeBaselineReady = true
             lifeSkillsTotal = skills
@@ -227,19 +240,22 @@ class ProgressStore(
             lifeSoundPets = soundPetCount
             lifeMetres = metreCount
             lifeFed = mealCount
+            lifeLongestWalk = walkCount
             save()
             _snapshot.value = makeSnapshot()
             return
         }
         if (skills == lifeSkillsTotal && petCount == lifePets &&
             soundPetCount == lifeSoundPets &&
-            metreCount == lifeMetres && mealCount == lifeFed
+            metreCount == lifeMetres && mealCount == lifeFed &&
+            walkCount == lifeLongestWalk
         ) return
         lifeSkillsTotal = skills
         lifePets = petCount
         lifeSoundPets = soundPetCount
         lifeMetres = metreCount
         lifeFed = mealCount
+        lifeLongestWalk = walkCount
         val today = clock()
         val key = today.toString()
         val facts = GrowthFacts(
@@ -252,6 +268,7 @@ class ProgressStore(
             lifeSoundPets = lifeSoundPets,
             lifeMetres = lifeMetres,
             lifeFed = lifeFed,
+            lifeLongestWalk = lifeLongestWalk,
         )
         for (entry in GrowthAchievements.catalog) {
             if (unlocked[entry.id] == null && entry.met(facts)) {
@@ -278,7 +295,7 @@ class ProgressStore(
         "pet_100" -> minOf(
             maxOf(totals[ProgressEvent.Pet.wire] ?: 0, lifePets), 100,
         ) to 100
-        "walk_30_single" -> minOf(bestWalk, 30) to 30
+        "walk_30_single" -> minOf(lifeLongestWalk, 30) to 30
         "sound_pet_first" -> minOf(lifeSoundPets, 1) to 1
         "sound_pet_100" -> minOf(lifeSoundPets, 100) to 100
         else -> null
@@ -307,6 +324,7 @@ class ProgressStore(
             lifeSoundPets = lifeSoundPets,
             lifeMetres = lifeMetres,
             lifeFed = lifeFed,
+            lifeLongestWalk = lifeLongestWalk,
         )
     }
 

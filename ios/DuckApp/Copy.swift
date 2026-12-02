@@ -1062,6 +1062,12 @@ enum Copy {
     static var aiOff: String { pick("off", "未开启") }
     static var aiThinking: String { pick("thinking…", "思考中…") }
     static var aiOffline: String { pick("no answer", "没有回应") }
+    /// The model asked for a trick the duck refused: it was busy, and the
+    /// note says so instead of naming a move that never happened.
+    static var aiBusy: String { pick("the duck was busy", "鸭子这会儿忙") }
+    /// A game round the duck never performed: the child's turn was right,
+    /// but the body stayed busy and the move did not happen.
+    static var gameMissed: String { pick("the duck didn't keep up", "鸭子没跟上") }
     static var aiNeedEndpoint: String { pick("Set an endpoint first", "请先填写接口地址") }
     static var aiEndpoint: String { pick("Endpoint", "接口地址") }
     static var aiModel: String { pick("Model", "模型") }

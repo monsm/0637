@@ -397,7 +397,11 @@ object AIMotion {
  * Returns the line the shell shows. Only the duck's own verbs are possible;
  * a move is bounded and always ends with a zero twist.
  */
-fun executeAIDecision(decision: AIDecision, safeSay: String? = decision.say): String {
+fun executeAIDecision(
+    decision: AIDecision,
+    safeSay: String? = decision.say,
+    core: DuckCore? = null,
+): String {
     // A talk-only turn: the duck answers without moving. The caller owns the
     // speaker; this only shapes the pill, and must use the guarded words.
     if (decision.action == "talk") return safeSay.orEmpty()
@@ -418,11 +422,17 @@ fun executeAIDecision(decision: AIDecision, safeSay: String? = decision.say): St
             JSONObject().put("vx", 0.0).put("vy", 0.0).put("wz", 0.0).toString(),
         )
     }
+    // The pill waits for the duck: a skill the core refuses is not a move,
+    // and the note must not claim one.
+    var actionTaken = true
     when (decision.action) {
-        "skill" -> postDuckCommand(
-            "/skill",
-            JSONObject().put("name", decision.value).toString(),
-        )
+        "skill" -> {
+            // The core's own door: a refusal here is the duck saying "not
+            // right now", and the pill says that instead of naming a trick
+            // that never happened.
+            val started = core?.skill(decision.value) ?: 0
+            actionTaken = started != 0
+        }
         "sound" -> postDuckCommand(
             "/sound",
             JSONObject().put("tag", decision.value).toString(),
@@ -471,5 +481,6 @@ fun executeAIDecision(decision: AIDecision, safeSay: String? = decision.say): St
             }
         }.start()
     }
+    if (!actionTaken) return Copy.aiBusy
     return if (decision.why.isEmpty()) "AI · $shown" else "AI · $shown — ${decision.why}"
 }
