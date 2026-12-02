@@ -8,6 +8,10 @@ set -uo pipefail
 
 APK="android/app/build/outputs/apk/debug/app-debug.apk"
 
+# The repo root: the screenshot checker lives in scripts/, and this script
+# runs from the workflow's workspace.
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
 # The emulator may report boot before system_server is fully up; installs
 # fail with "Can't find service: activity" until then.
 adb wait-for-device
@@ -1202,20 +1206,9 @@ fi
 # shot is taken after the switch below.
 sleep 3
 adb exec-out screencap -p > ui-b1-android.png || true
-python3 - <<'PY' || exit 1
-import struct
-try:
-    with open('ui-b1-android.png', 'rb') as handle:
-        header = handle.read(24)
-except Exception as exc:
-    raise SystemExit(f"::error::no first-screen screenshot: {exc}")
-if header[:8] != b'\x89PNG\r\n\x1a\n':
-    raise SystemExit("::error::the first-screen screenshot is not a PNG")
-width, height = struct.unpack('>II', header[16:24])
-if height <= width:
-    raise SystemExit(f"::error::the acceptance screenshot is not portrait: {width}x{height}")
-print(f"portrait screenshot: {width}x{height}")
-PY
+# The acceptance screenshot is portrait, and it is not blank: a black frame
+# is a valid portrait PNG, so the check decodes the pixels.
+python3 "$ROOT/scripts/check-screenshot.py" ui-b1-android.png || exit 1
 
 # Switch the shell to Chinese through the More drawer -> 鸭子的脸 (the duck
 # panel) -> Language. The IA reorder (2026-11-16) moved the language switch

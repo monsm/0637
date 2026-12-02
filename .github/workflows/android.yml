@@ -26,6 +26,11 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # The third-party versions the cache key is derived from, and the same
+    # values the fetch scripts read: one pin, two readers.
+    env:
+      MUJOCO_VERSION: 3.10.0
+      ORT_ANDROID_VERSION: 1.24.2
     steps:
       - uses: actions/checkout@v4
         id: checkout
@@ -100,7 +105,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: android/third_party
-          key: mcpnjs-dhqmow-3.10.9-v1
+          # Derived, not a magic string: a MuJoCo or ONNX Runtime bump
+          # changes the key and the old cache is never mistaken for it.
+          key: android-third-party-mujoco-${{ env.MUJOCO_VERSION }}-ort-${{ env.ORT_ANDROID_VERSION }}
 
       - name: Cache Rust
         id: cacherust
