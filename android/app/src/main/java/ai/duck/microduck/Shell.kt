@@ -925,6 +925,29 @@ fun Shell(
             micState = MicState.Denied
         }
     }
+    // The one room-mic switch: the instrument row and the sound game.
+    val toggleMic: () -> Unit = {
+        when (micState) {
+            MicState.Off -> {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    micFeed = MicFeed(petSound = petSoundStaged).also { it.start() }
+                    micState = MicState.On
+                } else {
+                    audioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+            MicState.On -> {
+                micFeed?.stop()
+                micFeed = null
+                micState = MicState.Off
+            }
+            MicState.Denied -> audioLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
     // Spoken commands: a second, independent channel. It is a command path
     // (the core maps 翻滚/坐下/开心 to skills), never a sense, and it is off
     // until the toggle is tapped. The holder is created here on the main
@@ -1597,29 +1620,7 @@ fun Shell(
                     SpeechState.Listening -> speechFeed.stop()
                 }
             },
-            onToggleMic = {
-                when (micState) {
-                    MicState.Off -> {
-                        val granted = ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.RECORD_AUDIO,
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (granted) {
-                            micFeed = MicFeed(petSound = petSoundStaged)
-                            micFeed?.start()
-                            micState = MicState.On
-                        } else {
-                            audioLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                    }
-                    MicState.On -> {
-                        micFeed?.stop()
-                        micFeed = null
-                        micState = MicState.Off
-                    }
-                    MicState.Denied -> audioLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            },
+            onToggleMic = toggleMic,
             quests = quests,
             // One sheet at a time, like the More drawer: the instrument
             // closes itself before handing over, or two ModalBottomSheets
@@ -1683,7 +1684,7 @@ fun Shell(
             quests = quests,
             input = input,
             micState = micState,
-            onToggleMic = onToggleMic,
+            onToggleMic = toggleMic,
             stick = stick,
             surfaceIsDirector = surface == Surface.Director,
             onToggleDirector = {
