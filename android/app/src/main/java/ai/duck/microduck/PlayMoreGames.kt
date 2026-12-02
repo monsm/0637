@@ -701,6 +701,21 @@ fun FastForwardDay() {
     var baseline by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var result by remember { mutableStateOf("") }
     var care by remember { mutableStateOf(CareUi()) }
+    val scope = rememberCoroutineScope()
+
+    // The before → after must be read at the stopping instant, not from the
+    // last 1 Hz poll: a second of 60× care is a real minute of hunger.
+    fun finish() {
+        if (!fast) return
+        fast = false
+        postDuckCommand("/config", "{\"care_time_scale\":1}")
+        val base = baseline ?: return
+        scope.launch {
+            val now = withContext(Dispatchers.IO) { fetchCare() } ?: care
+            care = now
+            result = Copy.fastResult(base.first, now.hunger, base.second, now.mood)
+        }
+    }
     LaunchedEffect(Unit) {
         while (true) {
             care = withContext(Dispatchers.IO) { fetchCare() } ?: care
@@ -710,11 +725,7 @@ fun FastForwardDay() {
     LaunchedEffect(fast) {
         if (!fast) return@LaunchedEffect
         delay(20_000)
-        fast = false
-        postDuckCommand("/config", "{\"care_time_scale\":1}")
-        baseline?.let { (h0, m0) ->
-            result = Copy.fastResult(h0, care.hunger, m0, care.mood)
-        }
+        finish()
     }
     DisposableEffect(Unit) {
         onDispose { postDuckCommand("/config", "{\"care_time_scale\":1}") }
@@ -745,11 +756,7 @@ fun FastForwardDay() {
                 fast = true
                 postDuckCommand("/config", "{\"care_time_scale\":60}")
             } else {
-                fast = false
-                postDuckCommand("/config", "{\"care_time_scale\":1}")
-                baseline?.let { (h0, m0) ->
-                    result = Copy.fastResult(h0, care.hunger, m0, care.mood)
-                }
+                finish()
             }
         }
     }
