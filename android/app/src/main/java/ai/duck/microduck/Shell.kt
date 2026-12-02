@@ -557,12 +557,8 @@ fun Shell(
         // how long the quiet lasted.
         var lastNightActive = false
         var lastNightQuiet = 0.0
-        // Growth ledger baselines: the first read only sets them.
-        var walkBaseline: Double? = null
-        var walkSession = 0.0
+        // Growth ledger baseline: the first read only sets it.
         var lastSkillsTotal: Int? = null
-        // The core's own pet counter; a stroke is credited when it rises.
-        var lastPetsTotal: Int? = null
         var lastSelfTick = 0L
         // Lifelike autonomy (2026-11-26): one act per spell, re-armed only by
         // the state falling back.
@@ -779,38 +775,14 @@ fun Shell(
                     DuckProgress.record(ProgressEvent.Feed)
                     DuckHaptics.success(hapticView)
                 }
-                // A stroke is credited when the core's own counter rises:
-                // the tap only asks, and the duck's book is the proof that
-                // the hand really landed.
-                val petsBefore = lastPetsTotal
-                if (petsBefore == null) {
-                    lastPetsTotal = lifeNow.pets
-                } else {
-                    if (lifeNow.pets > petsBefore) {
-                        repeat(minOf(lifeNow.pets - petsBefore, 10)) {
-                            dance.record("pet", label = Copy.danceStepPet)
-                            DuckProgress.record(ProgressEvent.Pet)
-                        }
-                        DuckHaptics.pet(hapticView)
-                    }
-                    lastPetsTotal = lifeNow.pets
+                // A stroke is credited when the core's own counter rises.
+                if (DuckProgress.creditPets(lifeNow.pets)) {
+                    dance.record("pet", label = Copy.danceStepPet)
+                    DuckHaptics.pet(hapticView)
                 }
-                val base = walkBaseline
-                if (base == null) {
-                    walkBaseline = lifeNow.metres
-                } else {
-                    val delta = lifeNow.metres - base
-                    if (delta > 0.05) {
-                        walkSession += delta
-                        walkBaseline = lifeNow.metres
-                    } else if (walkSession > 0.0) {
-                        DuckProgress.record(ProgressEvent.Walk, walkSession.roundToInt())
-                        walkSession = 0.0
-                        walkBaseline = lifeNow.metres
-                    } else {
-                        walkBaseline = lifeNow.metres
-                    }
-                }
+                // Walking is credited in sessions; a quiet poll settles one.
+                val walked = DuckProgress.settleWalk(lifeNow.metres)
+                if (walked > 0) DuckProgress.record(ProgressEvent.Walk, walked)
                 // Every real skill counts as a trick — kick, roll, ground
                 // pick — not only roulade. The first read only sets the
                 // baseline; history before this feature existed is not

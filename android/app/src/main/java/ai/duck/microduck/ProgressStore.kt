@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /**
  * The growth ledger (Android), modelled line for line on iOS
@@ -160,6 +161,12 @@ class ProgressStore(
     private var lifeFed = 0
     // The core's own longest unbroken walk, in metres.
     private var lifeLongestWalk = 0
+    // The core's own pet counter, the last one seen.
+    private var lastPetsTotal: Int? = null
+    // Walking settles in sessions: metres add while the duck walks and are
+    // credited on the first quiet poll.
+    private var walkBaseline: Double? = null
+    private var walkSession = 0.0
     /// The first /state read only establishes the lifetime baselines; it
     /// never unlocks a badge or fires the launch celebration.
     private var lifeBaselineReady = false
@@ -219,6 +226,38 @@ class ProgressStore(
      * thresholds (100 pets / 100 m) be judged against the core's own numbers.
      */
     @Synchronized
+    /**
+     * The core's own pet counter: each rise credits one stroke in today's
+     * ledger. The first read only sets the baseline; history before this
+     * feature existed is not back-filled. Answers whether a stroke landed.
+     */
+    fun creditPets(petsNow: Int): Boolean {
+        val last = lastPetsTotal
+        lastPetsTotal = petsNow
+        if (last == null || petsNow <= last) return false
+        repeat(minOf(petsNow - last, 10)) { record(ProgressEvent.Pet) }
+        return true
+    }
+
+    /**
+     * Walking is credited in sessions: a moving metre adds to the open
+     * session, and the first quiet poll settles it. Answers the metres to
+     * credit now (zero while the duck is still walking).
+     */
+    fun settleWalk(metres: Double): Int {
+        val base = walkBaseline
+        walkBaseline = metres
+        if (base == null) return 0
+        val delta = metres - base
+        if (delta > 0.05) {
+            walkSession += delta
+            return 0
+        }
+        val settled = walkSession.roundToInt()
+        walkSession = 0.0
+        return settled
+    }
+
     fun updateLife(
         skillsTotal: Int,
         pets: Int,
@@ -467,9 +506,18 @@ object DuckProgress {
         instance?.refresh()
     }
 
-    fun updateLife(skillsTotal: Int, pets: Int, soundPets: Int, metres: Double, fed: Int) {
-        instance?.updateLife(skillsTotal, pets, soundPets, metres, fed)
+    fun updateLife(
+        skillsTotal: Int,
+        pets: Int,
+        soundPets: Int,
+        metres: Double,
+        fed: Int,
+        longestWalk: Double = 0.0,
+    ) {
+        instance?.updateLife(skillsTotal, pets, soundPets, metres, fed, longestWalk)
     }
+
+    fun creditPets(petsNow: Int): Boolean = instance?.creditPets(petsNow) ?: false
 
     fun achievementProgress(id: String): Pair<Int, Int>? =
         instance?.achievementProgress(id)
