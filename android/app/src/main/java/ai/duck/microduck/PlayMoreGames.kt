@@ -389,7 +389,15 @@ fun DidItHappenToday(core: DuckCore?) {
             val today = life.optDouble(field, 0.0)
             val base = started?.optDouble(field, 0.0) ?: 0.0
             val delta = (today - base).coerceAtLeast(0.0)
-            val yes = delta > 0.0
+            // The verdict must match the number the child reads: a delta
+            // that rounds to 0.0 m would otherwise answer "yes" beside
+            // "今天走了 0.0 米".
+            val shown = if (field == "metres") {
+                kotlin.math.round(delta * 10) / 10
+            } else {
+                kotlin.math.round(delta)
+            }
+            val yes = shown > 0.0
             startWhenFree(core, if (yes) "yes" else "no")
             fact = if (field == "metres") {
                 (if (yes) Copy.todayYes else Copy.todayNo) + " · " + Copy.todayMetres(delta)
