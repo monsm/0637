@@ -29,8 +29,8 @@ fetch_from_pypi() {
   mkdir -p "$wheel_dir"
   # Read the PyPI metadata with the stdlib only: the runner's python3 may
   # not ship pip (ubuntu 24.04 is PEP 668), and all this needs is the URL.
-  local url
-  url="$(python3 - "$VERSION" <<'PY'
+  local url digest
+  read -r url digest <<<"$(python3 - "$VERSION" <<'PY'
 import json, sys, urllib.request
 version = sys.argv[1]
 with urllib.request.urlopen(
@@ -40,7 +40,10 @@ with urllib.request.urlopen(
 for entry in payload["urls"]:
     name = entry["filename"]
     if "manylinux" in name and "x86_64" in name:
-        print(entry["url"])
+        # URL and the digest PyPI publishes for this exact file; the
+        # download below is checked against the digest, so a truncated or
+        # swapped wheel is refused instead of becoming the duck's runtime.
+        print(entry["url"], entry.get("digests", {}).get("sha256", ""))
         break
 PY
 )" || true
@@ -51,6 +54,17 @@ PY
   local wheel
   wheel="$wheel_dir/$(basename "$url")"
   curl -L --fail --retry 3 -o "$wheel" "$url"
+  # The digest PyPI published for this exact file. A truncated download or a
+  # swapped wheel must not become the duck's runtime.
+  if [ -n "$digest" ]; then
+    local got
+    got="$(sha256sum "$wheel" | cut -d' ' -f1)"
+    if [ "$got" != "$digest" ]; then
+      echo "error: $wheel sha256 $got does not match PyPI's $digest" >&2
+      rm -f "$wheel"
+      return 1
+    fi
+  fi
   rm -rf "$wheel_dir/extracted"
   unzip -q -o "$wheel" -d "$wheel_dir/extracted"
   local src

@@ -192,6 +192,10 @@ pub struct QueuedIntent {
     pub intent: Intent,
 }
 
+/// The most intents that may wait for one tick. The shells push a handful
+/// per second; a flood faster than the 50 Hz drain is not a person.
+const MAX_QUEUED: usize = 1024;
+
 struct Commands {
     items: VecDeque<QueuedIntent>,
     /// The core's answers, by ticket. Bounded: a route that gave up waiting
@@ -308,6 +312,23 @@ impl IntentQueue {
         let id = commands.next_id;
         if awaited {
             commands.awaited.insert(id);
+        }
+        // The queue is drained once per tick, so an authorized client that
+        // pushes faster than the duck ticks would otherwise grow it without
+        // end. A cap with a fire-and-forget eviction keeps a flood from
+        // taking the app down: the oldest intent nobody is waiting on goes
+        // first. If every queued intent is awaited (a pathological burst),
+        // the oldest still goes and its waiter simply times out with `None`,
+        // which is the same answer as a tick that never ran.
+        if commands.items.len() >= MAX_QUEUED {
+            let victim = commands
+                .items
+                .iter()
+                .position(|queued| !commands.awaited.contains(&queued.id))
+                .unwrap_or(0);
+            if let Some(dropped) = commands.items.remove(victim) {
+                commands.awaited.remove(&dropped.id);
+            }
         }
         commands.items.push_back(QueuedIntent { id, intent });
         id
@@ -1717,6 +1738,27 @@ mod tests {
             None,
             "t0ken"
         ));
+    }
+
+    /// The queue is drained once per tick, so a client that pushes faster
+    /// than the duck ticks must not be able to grow it without end. Pushes
+    /// beyond the cap evict an intent nobody is waiting on; every awaited
+    /// one is still dropped in turn and its waiter times out.
+    #[test]
+    fn a_flood_of_intents_is_bounded() {
+        let queue = IntentQueue::new();
+        for _ in 0..(MAX_QUEUED * 3) {
+            queue.push(Intent::Twist([0.0, 0.0, 0.0]));
+        }
+        assert!(
+            queue.drain().len() <= MAX_QUEUED,
+            "a flood is capped, not grown"
+        );
+        assert_eq!(
+            queue.drain().len(),
+            0,
+            "the cap holds across the next drain too"
+        );
     }
 
     /// The token is not a constant, and two cores do not share one.
