@@ -781,7 +781,10 @@ final class DuckUITests: XCTestCase {
 
         // 声音指挥官: with the room microphone off — its default — the game
         // must say so and offer the switch instead of waiting in silence for
-        // a clap nothing can hear.
+        // a clap nothing can hear. The switch's own chip proves the mic is
+        // off, so a failure here says which of the two went wrong.
+        let micChip = scrollTo("sound-mic-on")
+        XCTAssertTrue(micChip.exists, "Sound Simon offers no way to switch the mic on")
         let soundClap = scrollTo("sound-clap")
         XCTAssertTrue(soundClap.exists && soundClap.isHittable, "no sound-clap chip")
         soundClap.tap()
@@ -796,8 +799,6 @@ final class DuckUITests: XCTestCase {
             usleep(200_000)
         }
         XCTAssertTrue(explained, "Sound Simon did not explain the microphone is off")
-        let micChip = scrollTo("sound-mic-on")
-        XCTAssertTrue(micChip.exists, "Sound Simon offers no way to switch the mic on")
     }
 
     /// The seven more games (2026-11-26), in sheet order after the five:

@@ -2420,6 +2420,12 @@ for _ in $(seq 1 40); do
   emotion_idle && break
   sleep 0.4
 done
+# The room microphone is off by default, and the game says so instead of
+# waiting for a clap it cannot hear. The permission is granted here, the
+# game's own switch is tapped, and only then does the round start listening.
+adb shell pm grant ai.duck.microduck android.permission.RECORD_AUDIO > /dev/null 2>&1 || true
+tap_games_control "声音指挥官" "麦克风已开" > /dev/null 2>&1 || true
+sleep 1
 tap_games_control "声音指挥官" "拍手让它笑" > /dev/null 2>&1 || { echo "::error::no sound-clap chip"; exit 1; }
 if [ -n "$QUEST_CLAP_TITLE" ]; then
   games_text_visible "$QUEST_CLAP_TITLE" || {
