@@ -382,6 +382,41 @@ fn steers(twist: [f64; 3]) -> bool {
     twist.iter().any(|value| value.abs() > 1e-3)
 }
 
+/// The official pad's drive bounds (`robotd-params` `PadDriveParams::default`):
+/// forward/back 0.4 m/s, strafe ±0.3 m/s, turn ±1.0 rad/s. The pad clamps
+/// before the policy sees the command; every other door clamps here.
+fn clamp_twist(twist: [f64; 3]) -> [f64; 3] {
+    let limits = robotd_params::PadDriveParams::default();
+    [
+        twist[0].clamp(limits.vx_min, limits.vx_max),
+        twist[1].clamp(limits.vy_min, limits.vy_max),
+        twist[2].clamp(limits.vyaw_min, limits.vyaw_max),
+    ]
+}
+
+/// The official pad's head bounds: every axis ±2.5 rad
+/// (`PadHeadParams::default`, `PadHeadParams::all(2.5)`).
+fn clamp_head(head: [f64; 4]) -> [f64; 4] {
+    let limits = robotd_params::PadHeadParams::default();
+    [
+        head[0].clamp(-limits.neck_pitch_max, limits.neck_pitch_max),
+        head[1].clamp(-limits.head_pitch_max, limits.head_pitch_max),
+        head[2].clamp(-limits.head_yaw_max, limits.head_yaw_max),
+        head[3].clamp(-limits.head_roll_max, limits.head_roll_max),
+    ]
+}
+
+/// The official pad's body bounds (`PadBodyParams::default`): height
+/// [-0.025, 0.010] m, the two tilts ±0.2618 rad.
+fn clamp_body(z: f64, roll: f64, pitch: f64) -> (f64, f64, f64) {
+    let limits = robotd_params::PadBodyParams::default();
+    (
+        z.clamp(limits.z_min, limits.z_max),
+        roll.clamp(-limits.roll_max, limits.roll_max),
+        pitch.clamp(-limits.pitch_max, limits.pitch_max),
+    )
+}
+
 /// One chorus being performed: the same official moves as every other duck
 /// in the room, each landing on its own tick. The lead and the joiners share
 /// this task; only the role differs in what /state reports.
@@ -2053,6 +2088,12 @@ impl<T: RobotIo> DuckRuntime<T> {
     }
 
     pub fn set_twist(&mut self, twist: [f64; 3]) {
+        // Every door that writes the command block goes through here, so the
+        // bound belongs here: the official pad clamps its axes to
+        // `PadDriveParams` before they reach the policy, and a client that
+        // posts a raw twist must not be able to write a bigger one into the
+        // observation.
+        let twist = clamp_twist(twist);
         // A stick with a direction is attention; the shells' 50 Hz zero
         // keepalive is not, or the duck could never doze while the app is open.
         if steers(twist) {
@@ -2079,7 +2120,9 @@ impl<T: RobotIo> DuckRuntime<T> {
     /// while it keeps sending twists.
     pub fn set_api_twist(&mut self, twist: [f64; 3]) {
         let now = TickTime::of(&self.clock);
-        self.api_lease.take(twist, now);
+        // The lease stores what the tick will write, so it is clamped here —
+        // a client posting a raw twist must not reach the policy unbounded.
+        self.api_lease.take(clamp_twist(twist), now);
         // The lease also feeds the duck's twist when the stick is silent, and
         // the deadman ages the loop's one twist clock — so an API driver has
         // to stamp that same clock, or `Safety::gate` would zero the leased
@@ -2180,7 +2223,9 @@ impl<T: RobotIo> DuckRuntime<T> {
     }
 
     pub fn set_head(&mut self, head: [f64; 4]) {
-        self.command.head = head;
+        // The official pad clamps every head axis to `PadHeadParams`
+        // (2.5 rad); the same bound holds for the HTTP and C-ABI doors.
+        self.command.head = clamp_head(head);
         // Any head command wakes the idle look-around.
         self.last_head_command = TickTime::of(&self.clock);
         // A person steering the head is paying attention; the idle sweep does
@@ -2191,6 +2236,9 @@ impl<T: RobotIo> DuckRuntime<T> {
     }
 
     pub fn set_body(&mut self, z: f64, roll: f64, pitch: f64) {
+        // The official pad's body ranges: height [-0.025, 0.010] m, the two
+        // tilts ±0.2618 rad. A client posting a pose is bound by the same.
+        let (z, roll, pitch) = clamp_body(z, roll, pitch);
         self.command.body.z = z;
         self.command.body.roll = roll;
         self.command.body.pitch = pitch;
@@ -5498,6 +5546,22 @@ mod tests {
         // The app pushes the joystick's twist every 20 ms; the lease must
         // survive that, otherwise an external agent could never drive.
         assert_eq!(lease.active(TickTime(10)), Some([0.4, 0.0, 0.0]));
+    }
+
+    /// A client posting an unbounded twist or pose must not reach the policy
+    /// out of the official pad's range: the command block is clamped at the
+    /// one place every door writes it.
+    #[test]
+    fn the_command_block_is_clamped_to_the_pads_bounds() {
+        assert_eq!(clamp_twist([10.0, -8.0, 5.0]), [0.4, -0.3, 1.0]);
+        assert_eq!(clamp_twist([-0.4, 0.3, -1.0]), [-0.4, 0.3, -1.0]);
+
+        assert_eq!(clamp_head([9.0, -9.0, 9.0, -9.0]), [2.5, -2.5, 2.5, -2.5]);
+
+        let (z, roll, pitch) = clamp_body(1.0, 1.0, 1.0);
+        assert_eq!((z, roll, pitch), (0.010, 0.2618, 0.2618));
+        let (z, roll, pitch) = clamp_body(-1.0, -1.0, -1.0);
+        assert_eq!((z, roll, pitch), (-0.025, -0.2618, -0.2618));
     }
 
     #[test]
