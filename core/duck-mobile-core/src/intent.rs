@@ -1211,6 +1211,15 @@ fn handle(
             r#"{"jsonrpc":"2.0","id":0,"method":"tools/list"}"#,
             &queue,
         )),
+        // A sensor reading is the PHONE's own hardware: the microphone in
+        // the room, the IMU in the hand. A client on the network could
+        // otherwise forge a clap, count it in the life record and fire the
+        // child's rules, so the door is loopback only.
+        ("POST", "/sensor") if !loopback(remote) => Ok(json!({
+            "ok": false,
+            "error": "sensor readings come from the phone, not the network",
+        })
+        .to_string()),
         ("POST", "/sensor") => match value["sensor"].as_str() {
             Some(sensor) => {
                 let reading = crate::sensors::Reading {
@@ -1642,6 +1651,14 @@ fn handle(
             ]));
             Ok(json!({ "ok": true }).to_string())
         }
+        // A reload names a directory on the duck's own filesystem. The
+        // shells choose it; a client on the network naming any readable
+        // directory could load a policy set from anywhere the duck can read.
+        ("POST", "/reload") if !loopback(remote) => Ok(json!({
+            "ok": false,
+            "error": "a policy directory is chosen by the phone, not the network",
+        })
+        .to_string()),
         ("POST", "/reload") => match value["dir"].as_str() {
             // Loading a policy set is seconds of ONNX work.
             Some(dir) => Ok(queue
