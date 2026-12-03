@@ -3273,13 +3273,16 @@ final class DuckController: ObservableObject {
     /// take.
     private func playShow() {
         showBeatAt(0, attempts: 0)
-        // The show closes with a real fourth beat: the loaded skill this duck
-        // has run least, through the same non-recording skill door. If the
-        // core refuses persistently (busy, asleep), the practice is skipped.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 7.0) { [weak self] in
-            guard let self, let name = practiceSkill(self.lifeSkillCounts) else { return }
-            self.showBeatWhenFree(name, attempts: 0)
-        }
+    }
+
+    /// The show closes with a real fourth beat: the loaded skill this duck
+    /// has run least, through the same non-recording skill door. It is
+    /// chained after the last beat lands, not fired on a fixed timer: a
+    /// retried beat extends the show, and a +7 s timer would let the
+    /// closing beat jump ahead of beats that are still waiting their turn.
+    private func closeShow() {
+        guard let name = practiceSkill(lifeSkillCounts) else { return }
+        showBeatWhenFree(name, attempts: 0)
     }
 
     /// One beat of the show, retried after a short breath when the core says
@@ -3288,7 +3291,11 @@ final class DuckController: ObservableObject {
     /// skipped: the show degrades rather than stalling forever, and it never
     /// claims a move the core did not take.
     private func showBeatAt(_ index: Int, attempts: Int) {
-        guard index < showBeats.count else { return }
+        guard index < showBeats.count else {
+            // The three beats are done, in order; now the closing one.
+            closeShow()
+            return
+        }
         let landed = showBeat(showBeats[index])
         // No dance.record here: the show is the duck's own, not the child's
         // choreography, even if a recording is open.
