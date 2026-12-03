@@ -170,14 +170,43 @@ if ! echo "$LOOK" | grep -q '"ok":true'; then
   exit 1
 fi
 # robotd's face LEDs, as state: status, gauge, seven-colour flashlight.
-FLASH=$(curl -sf --max-time 5 -X POST -H 'Content-Type: application/json'   -d '{"color":"cyan"}' http://127.0.0.1:8765/flashlight || true)
-if ! echo "$FLASH" | grep -q '"color":"cyan"'; then
-  echo "::error::flashlight did not set cyan: $FLASH"
+# One-shot intents get a 300 ms answer budget on the next control tick; on a
+# loaded runner a tick can miss it and the reply says "pending" even though
+# the queued change still lands, so the check reads the published face.
+curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' \
+  -d '{"color":"cyan"}' http://127.0.0.1:8765/flashlight > /dev/null || true
+FLASH_COLOR=""
+for _ in $(seq 1 25); do
+  FLASH_COLOR=$(curl -sf --max-time 5 http://127.0.0.1:8765/state | python3 -c "
+import json,sys
+try:
+    leds = json.load(sys.stdin).get('leds') or {}
+    print(leds.get('color') or '')
+except Exception: print('')
+" 2>/dev/null || true)
+  [ "$FLASH_COLOR" = "cyan" ] && break
+  sleep 0.2
+done
+if [ "$FLASH_COLOR" != "cyan" ]; then
+  echo "::error::flashlight did not set cyan: leds.color=${FLASH_COLOR:-none}"
   exit 1
 fi
-FLASH2=$(curl -sf --max-time 5 -X POST -H 'Content-Type: application/json'   -d '{}' http://127.0.0.1:8765/flashlight || true)
-if ! echo "$FLASH2" | grep -q '"flashlight":0'; then
-  echo "::error::flashlight did not toggle off: $FLASH2"
+curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' \
+  -d '{}' http://127.0.0.1:8765/flashlight > /dev/null || true
+FLASH_OFF=""
+for _ in $(seq 1 25); do
+  FLASH_OFF=$(curl -sf --max-time 5 http://127.0.0.1:8765/state | python3 -c "
+import json,sys
+try:
+    leds = json.load(sys.stdin).get('leds') or {}
+    print(leds.get('flashlight', 0))
+except Exception: print(-1)
+" 2>/dev/null || true)
+  [ "$FLASH_OFF" = "0" ] && break
+  sleep 0.2
+done
+if [ "$FLASH_OFF" != "0" ]; then
+  echo "::error::flashlight did not toggle off: leds.flashlight=${FLASH_OFF:-none}"
   exit 1
 fi
 # A still duck must actually glance. An emotion just ran and fades the idle

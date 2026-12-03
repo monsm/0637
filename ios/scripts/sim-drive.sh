@@ -48,7 +48,8 @@ api() {
   fi
 }
 
-# Pull one field out of the /state JSON without needing jq.
+# Pull one field out of the /state JSON without needing jq. A dotted key
+# reads into nested objects ("leds.color").
 field() {
   python3 -c "
 import json,sys
@@ -56,7 +57,9 @@ try:
     d = json.load(sys.stdin)
 except Exception:
     print(''); raise SystemExit
-value = d.get(sys.argv[1])
+value = d
+for part in sys.argv[1].split('.'):
+    value = value.get(part) if isinstance(value, dict) else None
 if isinstance(value, (list, tuple)):
     print(' '.join(f'{v:.4f}' for v in value))
 elif isinstance(value, bool):
@@ -341,12 +344,17 @@ echo "--- face ---"
 FACESTATE=$(api GET /state)
 printf '%s' "$FACESTATE" | grep -q '"leds"'
 check $? "state publishes the virtual face" ""
-FLASH=$(api POST /flashlight '{"color":"cyan"}' || true)
-printf '%s' "$FLASH" | grep -q '"color":"cyan"'
-check $? "flashlight sets an official colour" "$(printf '%s' "$FLASH" | head -c 120)"
-FLASH2=$(api POST /flashlight '{}' || true)
-printf '%s' "$FLASH2" | grep -q '"flashlight":0'
-check $? "flashlight toggles back off" "$(printf '%s' "$FLASH2" | head -c 120)"
+api POST /flashlight '{"color":"cyan"}' > /dev/null || true
+# One-shot intents get a 300 ms answer budget on the next control tick. On a
+# loaded runner a tick can miss it and the reply says "pending" even though
+# the queued change still lands, so the check reads the published face.
+FLASH_COLOR=$(poll_state leds.color cyan)
+[ "$FLASH_COLOR" = "cyan" ]
+check $? "flashlight sets an official colour" "leds.color=$FLASH_COLOR"
+api POST /flashlight '{}' > /dev/null || true
+FLASH_OFF=$(poll_state leds.flashlight 0)
+[ "$FLASH_OFF" = "0" ]
+check $? "flashlight toggles back off" "leds.flashlight=$FLASH_OFF"
 # The record survives an app restart: a shell can POST its saved book back.
 SAVED=$(api GET /life || true)
 printf '%s' "$SAVED" | python3 -c "
