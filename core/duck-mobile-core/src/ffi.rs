@@ -2431,7 +2431,8 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                 life.held_s = v;
             }
             if let Some(v) = num("boots") {
-                life.boots = v as u64 + 1;
+                // `f64 as u64` saturates; the +1 must not wrap on top of it.
+                life.boots = (v as u64).saturating_add(1);
             }
             if let Some(v) = num("falls") {
                 life.falls = v as u64;
