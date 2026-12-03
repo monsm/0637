@@ -3084,6 +3084,12 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             Err(reason) => refuse(core, format!("beak refused: {reason}")),
         },
         Intent::Push(velocity) => {
+            // Frozen time freezes the duck: an impulse applied while paused
+            // moves the body without the tick that would perform it, so the
+            // frozen duck can be shoved out of its checkpoint.
+            if core.runtime.clock().paused {
+                return refuse(core, "the duck is paused".to_owned());
+            }
             let _ = core.runtime.push(velocity);
             json!({ "ok": true })
         }
@@ -4899,6 +4905,11 @@ pub unsafe extern "C" fn duck_core_push(
     }
     let mut outcome = -1;
     on_active(&mut *core, |runtime| {
+        // Frozen time freezes the duck: a shove applied while paused moves
+        // the body without the tick that would perform it.
+        if runtime.clock().paused {
+            return;
+        }
         if runtime.push([vx, vy, vz]).is_ok() {
             outcome = 0;
         }
