@@ -411,13 +411,12 @@ struct StageProps: View {
             )
             .frame(width: 74, height: 16)
             .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
-            .overlay(
+            .overlay(alignment: .bottom) {
                 Capsule()
                     .fill(Color.duckFabricDeep.opacity(0.4))
                     .frame(height: 3)
-                    .alignment: .bottom
                     .offset(y: 1)
-            )
+            }
     }
 }
 
