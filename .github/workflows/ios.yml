@@ -141,7 +141,10 @@ jobs:
 
   build:
     runs-on: macos-latest
-    timeout-minutes: 60
+    # Green runs take 44-50 minutes, the UI test alone about 30. Run
+    # 49650918603 got a slow runner (smoke test 28 min, usually 5-10) and
+    # hit a 60-minute cap mid-test; 90 matches the device job and Android.
+    timeout-minutes: 90
     # The third-party versions the cache key is derived from, and the same
     # values the fetch scripts read: one pin, two readers.
     env:
@@ -376,20 +379,20 @@ jobs:
           # The Python session left the app running with the intent server on
           # :8765; the UI test launches its own instance.
           xcrun simctl terminate "$SIM_UDID" ai.duck.microduck > /dev/null 2>&1 || true
-          # The app's own log is NOT captured here on purpose. A
-          # background "simctl spawn log stream" inside this step was
-          # tried (run 49629549204, both attempts): the build job died
-          # with it, fifteen minutes in, with no step data and no logs to
-          # read. A step that outlives its own diagnostics is not worth
-          # the diagnostics: the flake this was meant to explain (the
-          # today card's silent read) was explained from the test log
-          # instead, and the card now says so when it cannot answer.
-          # If the app's log is ever needed again, capture it from the
-          # test's own side, not as a background job of this step.
-          # When a build job dies this way, the run's attempt list tells
-          # infra cancellations from code failures: a rerun of the same
-          # attempt keeps its own conclusion, so compare attempts before
-          # blaming the code.
+          # The app's own log is not captured in this step. A background
+          # "simctl spawn log stream" was tried here (1241cc9b, b7ba1466) and
+          # taken out (85b38a8b) while it was suspected of killing the build
+          # job. It was not the cause: run 49629549204 was never picked up by a
+          # macOS runner ("not acquired by Runner ... after multiple attempts"),
+          # and run 49650918603 ran without it and hit the job's time cap on a
+          # slow runner. It stays out because the flake it was for (the today
+          # card's silent read) was explained from the test log; if the app's
+          # log is ever needed, capture it from the test's own side.
+          # Before blaming the code for a dead job, read the job's annotations:
+          # "not acquired by Runner" and "exceeded the maximum execution time"
+          # come from the runner, "Canceling since a higher priority waiting
+          # request" is this workflow's own concurrency group. A rerun keeps
+          # each attempt's conclusion, so the attempt list shows which is which.
           if ! xcodebuild test \
             -project ios/Duck.xcodeproj \
             -scheme Duck \
