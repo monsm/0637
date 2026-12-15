@@ -3109,8 +3109,10 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             if core.runtime.clock().paused {
                 return refuse(core, "the duck is paused".to_owned());
             }
-            let _ = core.runtime.push(velocity);
-            json!({ "ok": true })
+            match core.runtime.push(velocity) {
+                Ok(()) => json!({ "ok": true }),
+                Err(reason) => refuse(core, format!("shove refused: {reason}")),
+            }
         }
         Intent::Carry(offset, active) => {
             core.runtime.set_carry(offset, active);

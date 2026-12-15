@@ -406,6 +406,32 @@ fn clamp_head(head: [f64; 4]) -> [f64; 4] {
     ]
 }
 
+/// The largest shove the walking policy was trained to survive: the final
+/// `push_magnitude` curriculum cap of the official velstand training, which
+/// `microduck_rl/scripts/infer_policy.py` (`PUSH_MAX = 1.0`) also uses for its
+/// own random push. In m/s of trunk velocity.
+const PUSH_MAX_MPS: f64 = 1.0;
+/// The one bound every shove door passes (the HTTP `/push`, the C ABI's
+/// `duck_core_push`, a phone shake through the IMU reading): a velocity with a
+/// non-finite component is refused, since MuJoCo would integrate a NaN into
+/// the whole body; a finite one longer than [`PUSH_MAX_MPS`] keeps its
+/// direction and is scaled down to it. Shoves within the training range pass
+/// unchanged.
+fn bound_push(velocity: [f64; 3]) -> Option<[f64; 3]> {
+    if velocity.iter().any(|value| !value.is_finite()) {
+        return None;
+    }
+    let magnitude = velocity.iter().map(|value| value * value).sum::<f64>().sqrt();
+    if !magnitude.is_finite() {
+        return None;
+    }
+    if magnitude <= PUSH_MAX_MPS {
+        return Some(velocity);
+    }
+    let scale = PUSH_MAX_MPS / magnitude;
+    Some(velocity.map(|value| value * scale))
+}
+
 /// The official pad's body bounds (`PadBodyParams::default`): height
 /// [-0.025, 0.010] m, the two tilts ±0.2618 rad.
 fn clamp_body(z: f64, roll: f64, pitch: f64) -> (f64, f64, f64) {
@@ -3455,8 +3481,13 @@ impl<T: RobotIo> DuckRuntime<T> {
         Some(fork)
     }
 
-    /// Shake/shove input: an external trunk velocity impulse.
+    /// Shake/shove input: an external trunk velocity impulse. Every door
+    /// lands here, so the bound is applied once ([`bound_push`]); the safety
+    /// layer's own pass-through is untouched.
     pub fn push(&mut self, velocity: [f64; 3]) -> Result<(), RuntimeError> {
+        let Some(velocity) = bound_push(velocity) else {
+            return Err(RuntimeError::Policy("a shove must be a finite velocity".to_owned()));
+        };
         self.safety.push(velocity)?;
         Ok(())
     }
@@ -5557,6 +5588,28 @@ mod tests {
         // The app pushes the joystick's twist every 20 ms; the lease must
         // survive that, otherwise an external agent could never drive.
         assert_eq!(lease.active(TickTime(10)), Some([0.4, 0.0, 0.0]));
+    }
+
+    /// A shove from any door is refused when it is not a number and is held
+    /// to the training cap when it is larger, keeping its direction; the
+    /// shells' own 0.6 m/s shove passes unchanged.
+    #[test]
+    fn a_shove_is_finite_and_within_the_training_cap() {
+        assert_eq!(bound_push([0.6, 0.0, 0.0]), Some([0.6, 0.0, 0.0]));
+        assert_eq!(bound_push([0.0, 0.0, 0.0]), Some([0.0, 0.0, 0.0]));
+        assert_eq!(bound_push([f64::NAN, 0.0, 0.0]), None);
+        assert_eq!(bound_push([0.0, f64::INFINITY, 0.0]), None);
+        assert_eq!(bound_push([0.0, 0.0, f64::NEG_INFINITY]), None);
+        assert_eq!(bound_push([f64::MAX, f64::MAX, 0.0]), None);
+        let held = bound_push([3.0, 4.0, 0.0]).expect("a finite shove is held, not refused");
+        assert!((held[0] - 0.6).abs() < 1e-12 && (held[1] - 0.8).abs() < 1e-12);
+        assert_eq!(held[2], 0.0);
+        let length = held.iter().map(|value| value * value).sum::<f64>().sqrt();
+        assert!((length - PUSH_MAX_MPS).abs() < 1e-12);
+
+        let mut runtime = test_runtime();
+        assert!(runtime.push([f64::NAN, 0.0, 0.0]).is_err());
+        assert!(runtime.push([0.6, 0.0, 0.0]).is_ok());
     }
 
     /// A client posting an unbounded twist or pose must not reach the policy
