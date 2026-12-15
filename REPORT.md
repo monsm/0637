@@ -328,7 +328,7 @@ Stage Deck 竖屏基线（iOS `2e2ed95` 142/142、Android `01aba14`）通过后�
 | 1 | 养成 | `care.rs`：饥饿/心情/亲密、久忽略变 sad、12 分钟打盹、摸/喂/开机唤醒、`idle_s` 而非绝对 tick 的持久化 | 陪伴卡三格 + 状态胶囊；4 s 存档 + 退出同步；恢复重试并核对发布值 | 同左；Activity 线程负责恢复 + 3 s 存档，`usesCleartextTraffic` 后本机 HTTP 才真正可用 | iOS 168/168（`06ddea8`）；Android `0.424/0.330` 跨进程恢复 |
 | 2 | 记忆 | `/export/vetbook.{json,md}`；`Life` 增加 claps/whistles；米数/启动/关机计数真正增长 | 终身记录三数 + 文件分享（临时目录） | 三数 + FileProvider/ACTION_SEND | 两端导出断言；走米数与关机计数断言 |
 | 3 | 拍照 | 无核心改动（画面读取由平台完成） | Metal drawable 同命令缓冲 blit 回读；`framebufferOnly=false`；相机静帧按 interface orientation 旋转；无相机/失败时合成棚拍背景；单飞快门 | `glReadPixels` 回读 + CameraX ImageProxy 旋转；MediaStore 保存 + FileProvider 分享；同样单飞与棚拍回退 | iOS UI 测试（快门→预览）+ smoke；Android `f210dee` smoke：`Director photo reached the preview with Save and Share` |
-| 4 | 声音 | RMS+过零主频分类拍手/口哨；每 tick 只响一次；`/state.sound_event` 与 life 计数 | 麦克风 10 Hz（真实时间戳） | 每 250 ms 一个读数（128 ms 分析窗）+ 真实时间戳 | 两端拍手/口哨断言；规则接管时不再被 alarm 覆盖 |
+| 4 | 声音 | RMS+过零主频分类拍手/口哨；每 tick 只响一次；`/state.sound_event` 与 life 计数 | 麦克风 10 Hz（真实时间戳） | 麦克风 10 Hz（128 ms 分析窗，相邻窗重叠）+ 真实时间戳 | 两端拍手/口哨断言；规则接管时不再被 alarm 覆盖 |
 | 5 | 积木规则 | `/rules` GET/POST，8 条上限；触发 clap/whistle/pet；动作 skill/emotion/sound；sit/stand 幂等、ground_pick 走环内置动词；失败不压制默认反应 | 大 chip 编辑器 + 最近触发胶囊 | 同左 + 菜单入口 | 两端「拍手→真 roulade」断言；`/state.rule_event` |
 | 6 | 多机 | UDP 8766 announce/greet/hello；按需启动；peer TTL 8 s；`/state.peers`、`peer_event`；greet 不再误标 replied | 邻居页、单发/群发问候、找回按钮 | 邻居页 + multicast lock + 机型名 | iOS 宿主机模拟第二只鸭子：发现、hello 应答、replied；Android socket/peer 列表 |
 | 7 | AI 伙伴 | `/state.last_heard`、`GET /heard`；`/posture` 幂等坐/站 | OpenAI 兼容端点、每 N 秒、Think now、HTTP 状态码、无效回答提示、移动可取消 | 同左；配置本地存储 | 两端编译 + UI 控件；真实模型需用户自己的端点 |
@@ -563,7 +563,7 @@ iOS 真机 IPA 仍等签名凭据，Android arm64 真机仍没跑，真实双手
 | iOS 真机 IPA | 流水线就绪，等签名凭据 |
 | 相机 / LiDAR / AR 模式 | ✅ 系统相机预览层作背景（Director 模式）；✅ 深度障碍已做（真机限定）：iOS ARKit world tracking + `sceneDepth` + 水平面检测、Android 后置 DEPTH16（不用 ARCore），两端生成 `obstacles.xml` 并由核心并入 MuJoCo 世界；⚠️ 深度读数仍未 POST 到 `/sensor`、8×8 ToF 降采样只有单元测试在调；未做 AR 锚定（iOS floor 偏移恒 0.0） |
 | 扬声器 | ✅ 官方声码合成器编译进核心，两端已接扬声器 |
-| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 每 250 ms 一个读数、分析窗 128 ms，带真实时间戳进 `/sensor`），用时才申请权限，拒绝显示「未授权」；常开监听按设计不做 |
+| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 同为 10 Hz、分析窗 128 ms（相邻窗重叠），带真实时间戳进 `/sensor`），用时才申请权限，拒绝显示「未授权」；常开监听按设计不做 |
 | roller 模式 | ✅ 整套 bundle + roller 场景切换；`/mode`、MCP `duck_mode`、两端界面切换 |
 | 电池关机 | ✅ 坐下→憩姿→断力矩；空电量（EMA ≤ 6.6 V）自动触发，`/power` 重新上电 |
 | 里程计 `/pose` | ✅ 官方接触式里程计编进核心，随 checkpoint 倒带 |

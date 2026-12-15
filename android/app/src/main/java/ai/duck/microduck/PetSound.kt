@@ -91,7 +91,7 @@ internal object Pcm {
      *
      * The RMS tick and the once-a-second sound-stroke window share one
      * request, so the phone makes no second connection and the core sees a
-     * reading and its audio atomically. [samples] null is the ordinary 4 Hz
+     * reading and its audio atomically. [samples] null is the ordinary 10 Hz
      * RMS tick; a non-null one adds `pcm16` and `rate` inside the same
      * `value` object. [tickMs] is the wall clock the existing feed already
      * publishes.

@@ -16,13 +16,14 @@ import kotlin.math.sqrt
  * The duck's own 61-D observation has no microphone in it; feeding room sound
  * straight into the policy would make it a different robot. So this is a twin
  * sensor, the same boundary `CameraBackdrop` draws: the level and the dominant
- * frequency are published to `/sensor` at 4 Hz for a client to read, and they
+ * frequency are published to `/sensor` at 10 Hz for a client to read, and they
  * never reach the control loop.
  *
  * One `AudioRecord` on its own reader thread (`duck-mic-read`), mono 16 kHz
- * PCM, read continuously into a 2-second ring. A scheduler on `duck-mic` keeps
- * the old cadence: every 250 ms it computes an RMS level and a zero-crossing
- * peak-frequency estimate over the newest 2048 samples and posts them.
+ * PCM, read continuously into a 2-second ring. A scheduler on `duck-mic` posts
+ * at the iOS cadence: every [POST_INTERVAL_MS] (100 ms) it computes an RMS
+ * level and a zero-crossing peak-frequency estimate over the newest 2048
+ * samples (128 ms, so consecutive windows overlap) and posts them.
  *
  * When [petSound] is on (the official `pet_detect.onnx` is staged), the same
  * continuous stream also feeds the sound-stroke contract: once a second the
@@ -77,7 +78,7 @@ class MicFeed(private val petSound: Boolean = false) {
                 }
             },
             0,
-            250,
+            POST_INTERVAL_MS,
             TimeUnit.MILLISECONDS,
         )
     }
@@ -195,7 +196,7 @@ class MicFeed(private val petSound: Boolean = false) {
         val seconds = window.size.toDouble() / SAMPLE_RATE
         val peakHz = if (seconds > 0) crossings.toDouble() / (2.0 * seconds) else 0.0
         val now = System.currentTimeMillis()
-        // One request per tick. The ordinary 4 Hz reading is the same
+        // One request per tick. The ordinary 10 Hz reading is the same
         // envelope J1 routes on; once a second that envelope also carries
         // the pet-detect window. The base64 + HTTP for that larger body run
         // on `duck-pet-sound`, never on this scheduler or the capture thread.
@@ -243,5 +244,10 @@ class MicFeed(private val petSound: Boolean = false) {
         const val READ_SAMPLES = 2048
         const val FULL_SCALE = 32768.0
         const val UPLOAD_INTERVAL_MS = 1000L
+        // Ten readings a second, the cadence iOS posts at: the core's clap
+        // watch ends a loud spell after 350 ms, and at 250 ms a short clap
+        // could fall between two readings. The 2048-sample window (128 ms)
+        // overlaps the next tick slightly, so no sound falls through a gap.
+        const val POST_INTERVAL_MS = 100L
     }
 }
