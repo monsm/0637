@@ -124,9 +124,11 @@ const PATH_SPEED: f64 = 0.35;
 const PATH_APPROACH: f64 = 0.4;
 /// Heading-error gain and its symmetric bound. A waypoint on the duck's
 /// left is a positive error and a positive `wz` is a left turn, the same
-/// frame the joystick and the policy use.
+/// frame the joystick and the policy use. The bound is the official pad's
+/// own turn rate (`PadDriveParams::vyaw_max`): the route may not ask for
+/// more than the stick it shares a channel with could give.
 const PATH_YAW_GAIN: f64 = 1.5;
-const PATH_MAX_WZ: f64 = 1.2;
+const PATH_MAX_WZ: f64 = 1.0;
 /// Past this heading error the duck turns in place before walking: lunging
 /// at a waypoint behind it is how a biped falls over.
 const PATH_TURN_FIRST: f64 = 1.1;
@@ -434,6 +436,21 @@ fn bound_push(velocity: [f64; 3]) -> Option<[f64; 3]> {
     }
     let scale = PUSH_MAX_MPS / magnitude;
     Some(velocity.map(|value| value * scale))
+}
+
+/// robotd's `slew`: one axis of a command's EMA, `ema += α·(target − ema)`.
+///
+/// A non-finite target is dropped, not folded in: `ema += α·(inf − ema)` is
+/// `inf` on this tick and on every tick after, because nothing finite can
+/// climb back out of it. The wire can produce one — the IPC door takes
+/// doubles straight from the shell — and the safety layer below refuses
+/// non-finite joint targets rather than clamping them, so a single bad
+/// command would otherwise freeze the duck on its hold pose until reboot
+/// (upstream `robotd/src/main.rs::slew`).
+fn slew(ema: &mut f64, target: f64, alpha: f64) {
+    if target.is_finite() {
+        *ema += alpha * (target - *ema);
+    }
 }
 
 /// The official pad's body bounds (`PadBodyParams::default`): height
@@ -2145,7 +2162,13 @@ impl<T: RobotIo> DuckRuntime<T> {
     /// follower drives through this too, so "drive" means the same thing
     /// whether the stick or a painted route asked for it.
     fn feed_twist(&mut self, twist: [f64; 3], now: TickTime) {
-        self.command.twist = twist;
+        // Every door that writes the command block goes through here, so the
+        // bound belongs here: the official pad clamps its axes to
+        // `PadDriveParams` before they reach the policy, and a route that
+        // asks for more than the pad would give has to be bound the same
+        // way. `PATH_MAX_WZ` is the route's own aim, not a licence to leave
+        // the pad's range.
+        self.command.twist = clamp_twist(twist);
         self.last_twist = now;
         self.twist_fresh = true;
     }
@@ -3488,7 +3511,15 @@ impl<T: RobotIo> DuckRuntime<T> {
     /// Shake/shove input: an external trunk velocity impulse. Every door
     /// lands here, so the bound is applied once ([`bound_push`]); the safety
     /// layer's own pass-through is untouched.
+    ///
+    /// Frozen time freezes the duck: an impulse applied while paused moves
+    /// the body without the tick that would perform it, so the frozen duck
+    /// would be shoved out of its checkpoint. The phone's shake is refused
+    /// here too, for the same reason the HTTP door and the C ABI refuse it.
     pub fn push(&mut self, velocity: [f64; 3]) -> Result<(), RuntimeError> {
+        if self.clock.paused {
+            return Err(RuntimeError::Policy("the duck is paused".to_owned()));
+        }
         let Some(velocity) = bound_push(velocity) else {
             return Err(RuntimeError::Policy(
                 "a shove must be a finite velocity".to_owned(),
@@ -4758,19 +4789,17 @@ impl<T: RobotIo> DuckRuntime<T> {
             self.twist_ema = [0.0; 3];
         }
         for axis in 0..3 {
-            self.twist_ema[axis] += CMD_ALPHA * (twist_target[axis] - self.twist_ema[axis]);
+            slew(&mut self.twist_ema[axis], twist_target[axis], CMD_ALPHA);
             command.twist[axis] = self.twist_ema[axis];
         }
         for axis in 0..4 {
-            if command.head[axis].is_finite() {
-                self.head_ema[axis] += HEAD_ALPHA * (command.head[axis] - self.head_ema[axis]);
-            }
+            slew(&mut self.head_ema[axis], command.head[axis], HEAD_ALPHA);
             command.head[axis] = self.head_ema[axis];
         }
         if self.body_active {
             let target = [command.body.z, command.body.roll, command.body.pitch];
             for axis in 0..3 {
-                self.body_ema[axis] += CMD_ALPHA * (target[axis] - self.body_ema[axis]);
+                slew(&mut self.body_ema[axis], target[axis], CMD_ALPHA);
             }
         } else {
             self.body_ema = [0.0; 3];
@@ -4804,17 +4833,24 @@ impl<T: RobotIo> DuckRuntime<T> {
                         playing.skill_delivered = true;
                         let _ = self.controller.sit_toggle();
                     }
-                    command.head = frame.head;
-                    command.body.z = frame.body[0];
-                    command.body.roll = frame.body[1];
-                    command.body.pitch = frame.body[2];
+                    // The emotion is a door into the command block like any
+                    // other, so it is bound by the same official pad's
+                    // ranges: a hand-edited or future timeline must not be
+                    // able to write a head or body pose the policy was never
+                    // trained on. Every shipped timeline is already inside
+                    // them, so nothing official changes.
+                    command.head = clamp_head(frame.head);
+                    let body = clamp_body(frame.body[0], frame.body[1], frame.body[2]);
+                    command.body.z = body.0;
+                    command.body.roll = body.1;
+                    command.body.pitch = body.2;
                     // `Frame::apply` zeroes the Snapshot's twist: an emotion
                     // holds the duck still. Every shipped timeline carries
                     // [0,0,0]; honour a future one that asks to move.
-                    command.twist = frame.twist.unwrap_or([0.0; 3]);
+                    command.twist = clamp_twist(frame.twist.unwrap_or([0.0; 3]));
                     self.twist_ema = command.twist;
-                    self.head_ema = frame.head;
-                    self.body_ema = frame.body;
+                    self.head_ema = command.head;
+                    self.body_ema = [body.0, body.1, body.2];
                     // A fresh head command keeps IdleHead out of the way, the
                     // same reason upstream zeroes `snapshot.head_age`.
                     self.last_head_command = TickTime::of(&self.clock);
@@ -5502,6 +5538,51 @@ mod tests {
         assert!((twist[2].abs() - PATH_MAX_WZ).abs() < 1e-12);
     }
 
+    /// The route drives through the same command channel as the stick, so
+    /// its twist is bound by the same official pad's ranges: a route may not
+    /// turn faster than the joystick beside it could.
+    #[test]
+    fn a_route_stays_inside_the_official_pads_bounds() {
+        let limits = robotd_params::PadDriveParams::default();
+        assert!(
+            PATH_MAX_WZ <= limits.vyaw_max,
+            "the route's turn rate ({PATH_MAX_WZ}) is inside the pad's ({})",
+            limits.vyaw_max
+        );
+        assert!(
+            PATH_SPEED <= limits.vx_max,
+            "the route's speed ({PATH_SPEED}) is inside the pad's ({})",
+            limits.vx_max
+        );
+        // A hard turn in place asks for the route's own bound, and the door
+        // clamps it to the pad's range whatever the route asked for.
+        let mut task = PathTask::start(vec![[-0.5, 0.0]], [0.0, 0.0, 0.0]);
+        let PathDrive::Drive(twist) = task.drive([0.0, 0.0, 0.0]) else {
+            panic!("half a metre behind is not reached");
+        };
+        let clamped = clamp_twist(twist);
+        assert!(clamped[2].abs() <= limits.vyaw_max);
+        assert!(clamped[0].abs() <= limits.vx_max);
+        assert!(clamped[1].abs() <= limits.vy_max);
+    }
+
+    /// A command that is not a number is dropped, not folded in: the EMA
+    /// would be `inf` on this tick and on every tick after, because nothing
+    /// finite can climb back out of it. Upstream's `slew` refuses such a
+    /// target, and the safety layer below refuses a non-finite joint target
+    /// rather than clamping it, so one bad command would otherwise freeze
+    /// the duck on its hold pose until reboot.
+    #[test]
+    fn a_non_finite_command_never_poisons_the_smoothing() {
+        let mut ema = 0.5;
+        slew(&mut ema, f64::NAN, CMD_ALPHA);
+        assert_eq!(ema, 0.5, "a NaN target must not enter the EMA");
+        slew(&mut ema, f64::INFINITY, CMD_ALPHA);
+        assert_eq!(ema, 0.5, "an infinite target must not enter the EMA");
+        slew(&mut ema, 0.75, CMD_ALPHA);
+        assert!((ema - 0.55).abs() < 1e-12, "a real target moves the EMA");
+    }
+
     /// The route layer's caps: 64 kept points and 20 m end to end fit, 65
     /// points or one extra centimetre do not, and nothing is queued either
     /// way the runtime sees it.
@@ -5615,6 +5696,22 @@ mod tests {
 
         let mut runtime = test_runtime();
         assert!(runtime.push([f64::NAN, 0.0, 0.0]).is_err());
+        assert!(runtime.push([0.6, 0.0, 0.0]).is_ok());
+    }
+
+    /// A frozen duck is not shoved: the impulse would move the body without
+    /// the tick that performs it, so the frozen duck would be shoved out of
+    /// its checkpoint. The phone's shake reaches the same door as the HTTP
+    /// one, so the refusal is the same.
+    #[test]
+    fn a_paused_duck_refuses_a_shove() {
+        let mut runtime = test_runtime();
+        runtime.set_paused(true);
+        assert!(
+            runtime.push([0.6, 0.0, 0.0]).is_err(),
+            "a frozen duck must not be shoved"
+        );
+        runtime.set_paused(false);
         assert!(runtime.push([0.6, 0.0, 0.0]).is_ok());
     }
 
