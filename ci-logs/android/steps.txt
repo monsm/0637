@@ -1,5 +1,5 @@
-run=49465482460
-sha=804345d5e99ebcc676540a472bbc1c7c324784a6
+run=49468876229
+sha=3f335b863dfc6274403a18dfa1aaac47b85c4adb
 checkout=success
 rusttoolchain=success
 upstream=success
@@ -10,5 +10,5 @@ rustcore=success
 apk=success
 unittest=success
 gradlesetup=success
-emulator=success
+emulator=cancelled
 alignment=success
