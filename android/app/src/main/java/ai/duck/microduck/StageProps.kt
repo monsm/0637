@@ -1,11 +1,7 @@
 package ai.duck.microduck
 
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -330,17 +327,6 @@ fun StagePropsStage(
     }
 
     val spec = if (reduce) tween<Float>(durationMillis = 0) else DuckMotion.slow()
-    // The look's light breathes on the idle gear: a prop being *seen* glows
-    // softly in and out, never a constant selection ring.
-    val breath by rememberInfiniteTransition(label = "prop-breath").animateFloat(
-        initialValue = if (reduce) 1f else 0.55f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "prop-breath-alpha",
-    )
     val flight by animateFloatAsState(ballFlight, spec, label = "prop-ball")
     val lift by animateFloatAsState(if (carried) 1f else 0f, spec, label = "prop-block")
     val spin by animateFloatAsState(hoopSpin, spec, label = "prop-hoop")
@@ -358,6 +344,40 @@ fun StagePropsStage(
     // The duck's own emotion, from /state: the same cues the animation reads.
     val emotion = if (asleep) "" else cues.emotion
     val cushionWarm = warmScale > 0.01f || emotion == "laugh" || emotion == "sad"
+
+    // The look's light breathes on the idle gear: a prop being *seen* glows
+    // softly in and out, never a constant selection ring.
+    //
+    // The breath only exists while a halo is on screen. It used to be an
+    // infinite transition that ran on every vsync for the life of the stage,
+    // and the Canvas below read it unconditionally, so the whole props layer
+    // (five contact shadows, five prop bodies) re-recorded every frame even
+    // when no prop was glowing and the value was never drawn. Now it is a
+    // wall-clock sample at 10 Hz (a 2.4 s half-cycle needs nothing faster),
+    // keyed on whether any glow predicate below is true; with no glow the
+    // loop is not running and the Canvas is still. Reduce Motion holds it at 1,
+    // the value the old transition started and stayed at.
+    val glowing = !reduce && (
+        look < -0.5f || look > 0.5f || flight != 0f || spin > 0.01f || carried ||
+            emotion == "excited" || emotion == "curious"
+        )
+    var breath by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(glowing) {
+        if (!glowing) {
+            breath = 1f
+            return@LaunchedEffect
+        }
+        val halfS = 2.4
+        val start = System.nanoTime()
+        while (true) {
+            val seconds = (System.nanoTime() - start) / 1_000_000_000.0
+            // One ping-pong of the breath: 0 -> 1 -> 0, eased like the old tween.
+            val cycle = (seconds % (halfS * 2.0)) / halfS
+            val leg = if (cycle <= 1.0) cycle else 2.0 - cycle
+            breath = 0.55f + 0.45f * FastOutSlowInEasing.transform(leg.toFloat())
+            delay(100L)
+        }
+    }
 
     BoxWithConstraints(modifier) {
     Canvas(Modifier.matchParentSize()) {
