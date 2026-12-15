@@ -1711,7 +1711,10 @@ mod tests {
         }
         assert_eq!(book.life.wake_ups, 2, "the second bring-up counts");
         assert_eq!(book.summary()["wake_ups"], serde_json::json!(2));
-        assert_eq!(book.summary()["starts"], serde_json::json!(book.life.starts));
+        assert_eq!(
+            book.summary()["starts"],
+            serde_json::json!(book.life.starts)
+        );
     }
 
     /// The cold-start trap: the restore lands after the day rolled, and a save

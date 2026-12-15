@@ -9256,6 +9256,9 @@ mod tests {
         };
         let answer = unsafe { apply_intent(&mut *core, Intent::Sensor(reading)) };
         assert_eq!(answer["ok"], json!(true), "{answer}");
+        // The registry the shell reads is published on the tick, so
+        // the tick comes before the read.
+        assert_eq!(unsafe { duck_core_tick(core) }, 0);
         let sensors = unsafe { (*core).intents.sensors_json() };
         assert!(
             !sensors.contains("magnetometer"),
@@ -9282,6 +9285,9 @@ mod tests {
         };
         let answer = unsafe { apply_intent(&mut *core, Intent::Sensor(reading)) };
         assert_eq!(answer["ok"], json!(true), "{answer}");
+        // The registry the shell reads is published on the tick, so
+        // the tick comes before the read.
+        assert_eq!(unsafe { duck_core_tick(core) }, 0);
         let sensors = unsafe { (*core).intents.sensors_json() };
         assert!(
             sensors.contains("\"mode\":\"ar\""),
