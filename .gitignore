@@ -51,6 +51,11 @@ work/refrender/
 # Audit scratch from workflow agents
 work/audit-backlash/
 work/audit_tmp/
+work/audit/
+work/audit-findings.json
+work/_core_rest_findings.json
+work/s183_dump.txt
+core_findings.txt
 
 # Scratch patch scripts
 work/patch_*.py
