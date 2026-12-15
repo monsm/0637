@@ -1,5 +1,5 @@
-run=49477840803
+run=49477911279
 sha=5074cd45255c5c558b34fdbee612914def4ccb42
-emulator=skipped
-unittest=skipped
-alignment=skipped
+emulator=success
+unittest=success
+alignment=success
