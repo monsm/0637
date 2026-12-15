@@ -134,6 +134,14 @@ private val ShellRouteStateSaver = listSaver<ShellRouteState, String>(
     restore = { ShellRouteState.fromSavedId(it.firstOrNull()) },
 )
 
+/// The single-press rewind step: 25 ticks at the core's 50 Hz = half a
+/// second, the same step the iOS shell takes (DuckController.rewind, the
+/// gobackward.5 button). Rewind-play stays its own coarser 200-tick stride;
+/// only the two shells' single presses had to agree.
+private const val REWIND_STEP_TICKS = 25
+/// The rewind-play cadence, shared by the sheet's loop and its chip.
+private const val REWIND_PLAY_TICKS = 200
+
 @Composable
 fun Shell(
     core: DuckCore?,
@@ -989,12 +997,77 @@ fun Shell(
     // Stop both feeds only when the shell leaves composition (the activity is
     // going away). Toggling the mic off stops it explicitly in onToggleMic; a
     // DisposableEffect keyed on micState would fire its onDispose the instant
-    // micState flips to On and kill the feed right after it started.
+    // micState flips to On and kill the feed right after it started. The pad
+    // leaves through the same door: a disposed shell owns no sender.
     DisposableEffect(Unit) {
         onDispose {
             micFeed?.stop()
             speechFeed.stop()
+            padSender.stop()
         }
+    }
+    // The pause door. A backgrounded phone cannot hold the stick the pad
+    // claims: the 30 Hz sender would keep driving a duck nobody is watching,
+    // so it stops here and the peer row's pad chip goes back to "send" - the
+    // same tap that dialled it dials it again, and the chip never claims a
+    // target the sender is not holding. The same door parks the away recap's
+    // baseline - the core's lifetime counters, read from one /state - so the
+    // recap measures the spell away instead of a window that has drifted.
+    val shellLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val awayScope = rememberCoroutineScope()
+    // The recap belongs to the return, not to the moment a sheet happens to
+    // open: "while you were away" is the spell between the pause and the
+    // resume, so it is measured when the app comes back. Whatever the person
+    // does in the foreground afterwards is foreground work and must not slip
+    // into a line that says the duck did it while it was away.
+    var awaySummary by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(shellLifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
+                    padSender.stop()
+                    padTargetName = ""
+                    // Off the main thread, joined briefly: a kill right after
+                    // the pause must not lose the baseline (MainActivity.onPause
+                    // joins its own save the same way).
+                    val park = Thread { AwayStore.park(context, fetchRawState()) }
+                    park.start()
+                    try { park.join(400) } catch (_: InterruptedException) {}
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                    awayScope.launch {
+                        var answered = false
+                        var summary: String? = null
+                        withContext(Dispatchers.IO) {
+                            val baseline = AwayStore.baseline(context)
+                            if (baseline != null) {
+                                for (attempt in 0 until 3) {
+                                    val state = fetchRawState()
+                                    if (state != null) {
+                                        answered = true
+                                        summary = awayRecap(state, baseline)
+                                        break
+                                    }
+                                    // A core that was asleep may need a
+                                    // moment to answer; a slow wake-up must
+                                    // not silence the recap.
+                                    if (attempt < 2) delay(750)
+                                }
+                            }
+                        }
+                        // A read that never answered says nothing, so an
+                        // older recap stays on screen rather than being
+                        // replaced by a guess. A window with nothing in it
+                        // clears the row: nothing happened away, so nothing
+                        // is claimed.
+                        if (answered) awaySummary = summary
+                    }
+                }
+                else -> {}
+            }
+        }
+        shellLifecycle.lifecycle.addObserver(observer)
+        onDispose { shellLifecycle.lifecycle.removeObserver(observer) }
     }
     // The instrument is the lab, the live stage is the room. The renderer
     // cannot see a Compose sheet, so the shell tells it which surface is up
@@ -1002,6 +1075,17 @@ fun Shell(
     LaunchedEffect(route) { input.instrumentOpen = route == DuckRoute.Instrument }
 
     val _unused = languageTick
+    // Director's indicator answers "is the camera really showing" the way
+    // iOS's does. MainActivity writes the availability into input.cameraActive
+    // (a @Volatile plain field, outside Compose), so the shell polls it into
+    // state — cheap, and the only way the overlay can recompose on it.
+    var cameraActive by remember { mutableStateOf(input.cameraActive) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            cameraActive = input.cameraActive
+            delay(500)
+        }
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Portrait is the product; landscape is the two-hand instrument and
         // demo layout. A width under 600 keeps phones (and a narrow split
@@ -1025,7 +1109,7 @@ fun Shell(
                 // The viewfinder's frame is scene, not chrome: it is drawn
                 // under the column so the rail and deck stay legible.
                 if (surface == Surface.Director) {
-                    DirectorOverlay(duck, Modifier.fillMaxSize())
+                    DirectorOverlay(duck, cameraActive, Modifier.fillMaxSize())
                 }
                 // A prop verb the child asked for — by touch or screen reader
                 // — is a dance step while recording; the duck's own self-play
@@ -1443,7 +1527,7 @@ fun Shell(
                 RoomLight(night = nightActive, modifier = Modifier.fillMaxSize())
             }
             if (surface == Surface.Director) {
-                DirectorOverlay(core, Modifier.fillMaxSize())
+                DirectorOverlay(core, cameraActive, Modifier.fillMaxSize())
             }
 
             // Path mode's row, the same one the portrait rail hosts, under the
@@ -1637,6 +1721,9 @@ fun Shell(
             },
             onToggleMic = toggleMic,
             quests = quests,
+            // The recap of the spell away, measured by the shell when the app
+            // came back: the sheet only shows what the shell already knows.
+            awaySummary = awaySummary,
             // One sheet at a time, like the More drawer: the instrument
             // closes itself before handing over, or two ModalBottomSheets
             // stack with two scrims and two back behaviors (P1-20).
@@ -2112,6 +2199,14 @@ private fun PeersSheet(
     Text(
         Copy.netPadNote,
         color = Color.White.copy(alpha = 0.6f),
+        fontSize = DuckTheme.Type.Micro,
+    )
+    // The same mic disclosure the instrument sheet carries (iOS shows
+    // voiceNote in both its PeersSheet and its instrument): the room's
+    // voice path records locally and hands the words to the duck only.
+    Text(
+        Copy.voiceNote,
+        color = Color.White.copy(alpha = 0.55f),
         fontSize = DuckTheme.Type.Micro,
     )
 
@@ -3390,7 +3485,11 @@ private fun SkillChip(name: String, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun DirectorOverlay(core: DuckCore?, modifier: Modifier = Modifier) {
+private fun DirectorOverlay(
+    core: DuckCore?,
+    cameraActive: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
             Box(
@@ -3407,12 +3506,25 @@ private fun DirectorOverlay(core: DuckCore?, modifier: Modifier = Modifier) {
                     .background(Color.Black.copy(alpha = 0.55f))
             )
         }
-        Text(
-            Copy.viewfinder,
-            color = Color.White.copy(alpha = 0.8f),
-            fontSize = DuckTheme.Type.Micro,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = DuckTheme.Space.lg, top = DuckTheme.Space.lg),
-        )
+        ) {
+            // The recording dot answers "is there a lens here at all": red
+            // over a live camera, orange over the dark studio (simulator,
+            // denied permission, no back camera). iOS draws the same pair.
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .background(if (cameraActive) Color.Red else DuckTheme.StateWarn, CircleShape),
+            )
+            Text(
+                if (cameraActive) Copy.viewfinder else Copy.cameraUnavailable,
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = DuckTheme.Type.Micro,
+                modifier = Modifier.padding(start = DuckTheme.Space.xs),
+            )
+        }
     }
 }
 
@@ -3456,8 +3568,22 @@ internal fun QuestCard(board: QuestBoardUi) {
                 )
             }
         }
+        // The score, the way iOS's progress board states it: the day's goals
+        // and how many are done, in one line.
+        Text(
+            "${Copy.goalsToday} · ${board.quests.count { it.done }}/${board.quests.size}",
+            color = Color.White.copy(alpha = 0.6f),
+            fontSize = DuckTheme.Type.Caption,
+        )
         if (board.quests.isEmpty()) {
-            Text("…", color = Color.White.copy(alpha = 0.6f), fontSize = DuckTheme.Type.Caption)
+            // The board has not arrived yet, not "no quests": say the
+            // difference, the way iOS's progress-quests-offline line does.
+            Text(
+                Copy.questsOffline,
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = DuckTheme.Type.Caption,
+                modifier = Modifier.testTag("progress-quests-offline"),
+            )
         } else {
             board.quests.forEachIndexed { index, quest ->
                 Column(
@@ -3698,6 +3824,7 @@ private fun InstrumentSheet(
     onToggleSpeech: () -> Unit,
     onToggleMic: () -> Unit,
     quests: QuestBoardUi,
+    awaySummary: String?,
     onPostcards: () -> Unit,
     onDex: () -> Unit,
     onDiary: () -> Unit,
@@ -3719,11 +3846,13 @@ private fun InstrumentSheet(
     var rewinding by remember { mutableStateOf(false) }
     LaunchedEffect(rewinding) {
         while (rewinding) {
-            core.seek(200)
+            core.seek(REWIND_PLAY_TICKS)
             delay(150)
         }
     }
     var speed by remember { mutableStateOf(core.speed()) }
+    // The reload door's own answer: empty while nothing was asked.
+    var reloadNote by remember { mutableStateOf("") }
     var branches by remember { mutableStateOf(0) }
     // Each branch's real work since its fork, beside the trunk's over the
     // same interval. Read from GET /branches; a failed read keeps the last.
@@ -3762,51 +3891,9 @@ private fun InstrumentSheet(
     // row says whether the duck is down for the night and how quietly.
     var night by remember { mutableStateOf(NightUi()) }
     var lifeRecord by remember { mutableStateOf(LifeUi()) }
-    // What the duck logged while the app was away; remembered across closes
-    // by hoisting it to the activity's state via a remembered ref.
-    var awaySummary by remember { mutableStateOf<String?>(null) }
-    // The recap must be recomputed every time the app comes back, not only the
-    // first time this sheet composed: a sheet left open across a background
-    // trip would otherwise never show it.
-    var resumeTick by remember { mutableStateOf(0) }
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick += 1
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(resumeTick) {
-        withContext(Dispatchers.IO) {
-            val current = fetchLifeEvents()
-            val known = AwayStore.load(context) ?: return@withContext
-            // Counts, not a set difference: an event name that happened
-            // before AND while away still has fresh occurrences to report.
-            val now = current.groupingBy { it }.eachCount()
-            val fresh = now.mapValues { (name, count) ->
-                count - (known[name] ?: 0)
-            }.filterValues { it > 0 }
-            if (fresh.isNotEmpty()) {
-                val parts = mutableListOf<String>()
-                val rituals = fresh["idle_ritual"] ?: 0
-                val falls = fresh.filterKeys { isFall(it) }.values.sum()
-                val feeds = fresh["feed"] ?: 0
-                val pets = fresh["pet"] ?: 0
-                // Moods count distinct official names, the same reading iOS
-                // shows; two laughs are one mood, not two.
-                val moods = fresh.keys.count { it.startsWith("emotion:") }
-                if (rituals > 0) parts.add(Copy.awayRituals(rituals))
-                if (falls > 0) parts.add(Copy.awayFalls(falls))
-                if (feeds > 0) parts.add(Copy.awayFeeds(feeds))
-                if (pets > 0) parts.add(Copy.awayPets(pets))
-                if (moods > 0) parts.add(Copy.awayMoods(moods))
-                if (parts.isNotEmpty()) withContext(Dispatchers.Main) {
-                    awaySummary = parts.joinToString(" · ")
-                }
-            }
-        }
-    }
+    // The recap of the spell away is measured by the shell, which watches the
+    // pause and the resume: the sheet shows the line the shell already
+    // brought back, and never measures a window of its own.
     LaunchedEffect(core) {
         while (true) {
             // Every read below is a blocking loopback HTTP call; keep all of
@@ -3975,6 +4062,14 @@ private fun InstrumentSheet(
                     }
                 }
             }
+            // The disclosure iOS puts beside the same toggle: the toggle
+            // asks for RECORD_AUDIO, so the sheet says what the ear does
+            // with the audio — recognised on this phone, never sent away.
+            Text(
+                Copy.voiceNote,
+                color = Color.White.copy(alpha = 0.55f),
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+            )
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -4219,7 +4314,7 @@ private fun InstrumentSheet(
                         if (rewinding) Copy.stateOn else Copy.rewindPlay,
                         "rewind-play",
                     ) { rewinding = !rewinding }
-                    ButtonChip(Copy.rewind) { core.seek(200) }
+                    ButtonChip(Copy.rewind) { core.seek(REWIND_STEP_TICKS) }
                     ButtonChip(Copy.fork) {
                         core.fork()
                         // The JNI call gives no verdict; the count is the truth.
@@ -4292,8 +4387,32 @@ private fun InstrumentSheet(
                     }
                 }
             }
+            // The same footer iOS's instrument sheet has: the reload door
+            // and the API line. A load that never happened says so - the
+            // core's own refusal, not a cheerful "loaded".
+            DuckChipWrap {
+                ButtonChip(Copy.reload, "instrument-reload") {
+                    scope.launch {
+                        // The refusal is read on the thread that made
+                        // the call: the core keeps its last error in a
+                        // thread-local, so a read on another thread
+                        // would find nothing.
+                        reloadNote = withContext(Dispatchers.IO) {
+                            val code = core.reload()
+                            if (code == 0) "" else (core.lastError() ?: "reload failed")
+                        }
+                    }
+                }
+            }
+            if (reloadNote.isNotEmpty()) {
+                Text(
+                    reloadNote,
+                    color = DuckTheme.StateBad,
+                    fontSize = DuckTheme.Type.Caption,
+                )
+            }
             Text(
-                "speed ${speed}× · ${Copy.branches} $branches · AI API :8765 · MCP /mcp",
+                "speed ${speed}× · ${Copy.branches} $branches · ${Copy.api}",
                 color = Color.White.copy(alpha = 0.6f),
                 fontSize = DuckTheme.Type.Caption,
             )
@@ -4465,41 +4584,188 @@ private fun PathOverlay(
 
 enum class MicState { Off, On, Denied }
 
-/// The events the duck had logged when the app last went to the background.
+/// What the duck had logged when the app last went to the background.
 /// Persisted: a process kill between background and return must not erase the
 /// baseline, or the recap would silently never appear after a cold start.
+///
+/// The recap does not subtract two snapshots of the event ring any more. The
+/// core keeps at most [MAX_RING_EVENTS] events and pushes the oldest out, so
+/// once the ring is full a fresh pet can evict a stale pet and a
+/// count-minus-count diff reports zero for a touch that really happened — a
+/// number that is not true. The kinds the core counts forever (pets, feeds,
+/// falls, moods) are read from /state.life's monotonic totals instead; the
+/// ring survives solely for idle_ritual, which has no counter, and only
+/// while the ring still had room.
 object AwayStore {
-    private const val KEY = "away_event_counts"
+    private const val KEY = "away_baseline"
+    /** vetbook.rs MAX_EVENTS — the core's own cap; the shell mirrors it, not guesses. */
+    private const val MAX_RING_EVENTS = 40
 
     @Volatile
-    private var cached: Map<String, Int>? = null
+    private var cached: AwayBaseline? = null
 
+    /**
+     * MainActivity's pause write: the event ring on its own. The shell's own
+     * park writes the lifetime counters beside it, so this one must not drop
+     * them — it only knows about the ring.
+     */
+    @Synchronized
     fun remember(context: Context, events: List<String>) {
         val counts = events.groupingBy { it }.eachCount()
-        cached = counts
-        val payload = org.json.JSONObject()
-        for ((name, count) in counts) payload.put(name, count)
-        context.getSharedPreferences("duck", Context.MODE_PRIVATE)
-            .edit().putString(KEY, payload.toString()).commit()
+        write(context, current(context).copy(ring = counts))
     }
 
-    fun load(context: Context): Map<String, Int>? {
+    /**
+     * Park one /state as the background baseline: the lifetime counters and
+     * the event ring from the same read, so the recap's two halves always
+     * describe the same moment.
+     *
+     * A read that failed parks nothing and drops an older baseline: a diff
+     * against a baseline from another trip would count the events that
+     * happened while the app was in front of the person.
+     */
+    @Synchronized
+    fun park(context: Context, state: String?) {
+        val life = state?.let(::parseLifeFromState)
+        if (life == null) {
+            write(context, current(context).copy(totals = null))
+            return
+        }
+        val totals = AwayTotals(life.pets, life.fed, life.falls, life.emotions)
+        val ring = parseLifeEvents(state).groupingBy { it }.eachCount()
+        write(context, AwayBaseline(totals, ring))
+    }
+
+    /**
+     * The parked baseline, or null when the app has never parked one. A
+     * baseline without counters is no baseline: the counters are the spine
+     * of the recap, and the ring alone cannot say what happened.
+     */
+    @Synchronized
+    fun baseline(context: Context): AwayBaseline? =
+        current(context).takeIf { it.totals != null }
+
+    /**
+     * Whether the recap's ritual line can be trusted. `current` is the ring
+     * just fetched, `known` the parked one: a full ring on either side means
+     * an event was dropped somewhere in the window, and a count diff over a
+     * window that drops events under-reports or stays silent.
+     */
+    fun ritualCountsTrusted(current: List<String>, known: Map<String, Int>): Boolean =
+        current.size < MAX_RING_EVENTS && known.values.sum() < MAX_RING_EVENTS
+
+    @Synchronized
+    private fun current(context: Context): AwayBaseline {
         cached?.let { return it }
         val raw = context.getSharedPreferences("duck", Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return null
-        val parsed = try {
-            val payload = org.json.JSONObject(raw)
-            buildMap<String, Int> {
-                for (name in payload.keys()) put(name, payload.optInt(name, 0))
+            .getString(KEY, null)
+        val parsed = if (raw == null) {
+            AwayBaseline()
+        } else {
+            try {
+                val payload = org.json.JSONObject(raw)
+                val totals = payload.optJSONObject("totals")
+                val emotions = totals?.optJSONObject("emotions")
+                val ring = payload.optJSONObject("ring")
+                AwayBaseline(
+                    totals = totals?.let {
+                        AwayTotals(
+                            pets = it.optInt("pets", 0),
+                            fed = it.optInt("fed", 0),
+                            falls = it.optInt("falls", 0),
+                            emotions = buildMap {
+                                if (emotions != null) {
+                                    for (name in emotions.keys()) put(name, emotions.optInt(name, 0))
+                                }
+                            },
+                        )
+                    },
+                    ring = buildMap {
+                        if (ring != null) {
+                            for (name in ring.keys()) put(name, ring.optInt(name, 0))
+                        }
+                    },
+                )
+            } catch (_: Throwable) {
+                // A corrupt baseline is no baseline: reporting the whole ring
+                // as "while you were away" would invent an absence that never
+                // was.
+                AwayBaseline()
             }
-        } catch (_: Throwable) {
-            // A corrupt baseline is no baseline: reporting the whole ring as
-            // "while you were away" would invent an absence that never was.
-            return null
         }
         cached = parsed
         return parsed
     }
+
+    @Synchronized
+    private fun write(context: Context, baseline: AwayBaseline) {
+        cached = baseline
+        val payload = org.json.JSONObject()
+        baseline.totals?.let { totals ->
+            val emotions = org.json.JSONObject()
+            for ((name, count) in totals.emotions) emotions.put(name, count)
+            payload.put(
+                "totals",
+                org.json.JSONObject()
+                    .put("pets", totals.pets)
+                    .put("fed", totals.fed)
+                    .put("falls", totals.falls)
+                    .put("emotions", emotions),
+            )
+        }
+        val ring = org.json.JSONObject()
+        for ((name, count) in baseline.ring) ring.put(name, count)
+        payload.put("ring", ring)
+        context.getSharedPreferences("duck", Context.MODE_PRIVATE)
+            .edit().putString(KEY, payload.toString()).commit()
+    }
+}
+
+/// The core's monotonic lifetime counters, parked at background and diffed on
+/// return. Counters never roll over and never evict, so a rise is exactly
+/// what happened while the app was away — the ring's counts can go silent
+/// once it is full, these cannot.
+data class AwayTotals(
+    val pets: Int,
+    val fed: Int,
+    val falls: Int,
+    val emotions: Map<String, Int>,
+)
+
+/// What the shell parked when the app went to the background: the lifetime
+/// counters and the event ring from one read of /state.
+data class AwayBaseline(
+    val totals: AwayTotals? = null,
+    val ring: Map<String, Int> = emptyMap(),
+)
+
+/// The recap of the spell away: the difference between the core's lifetime
+/// counters now and the ones parked at the pause.
+///
+/// The counters are the spine: pets, feeds, falls and moods come from
+/// /state.life's totals, which never evict, so a rise is exactly what the
+/// duck did while the app was away. Only idle_ritual has no counter in the
+/// core, so its line still reads the ring — and only while neither snapshot
+/// was full enough to have dropped an event.
+private fun awayRecap(state: String, baseline: AwayBaseline): String? {
+    val totals = baseline.totals ?: return null
+    val now = parseLifeFromState(state) ?: return null
+    val parts = mutableListOf<String>()
+    val pets = now.pets - totals.pets
+    val feeds = now.fed - totals.fed
+    val falls = now.falls - totals.falls
+    val moods = now.emotions.count { (name, count) -> count > (totals.emotions[name] ?: 0) }
+    val ring = parseLifeEvents(state)
+    val rituals = if (AwayStore.ritualCountsTrusted(ring, baseline.ring)) {
+        val counts = ring.groupingBy { it }.eachCount()
+        (counts["idle_ritual"] ?: 0) - (baseline.ring["idle_ritual"] ?: 0)
+    } else 0
+    if (rituals > 0) parts.add(Copy.awayRituals(rituals))
+    if (falls > 0) parts.add(Copy.awayFalls(falls))
+    if (feeds > 0) parts.add(Copy.awayFeeds(feeds))
+    if (pets > 0) parts.add(Copy.awayPets(pets))
+    if (moods > 0) parts.add(Copy.awayMoods(moods))
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
 /** The battery gauge as text: one filled circle per lit LED of the four. */

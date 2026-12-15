@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,16 +114,69 @@ private fun ControlRow(
 }
 
 /** One A/B load, shared by the row and its stacked large-type form. */
-private fun loadBranchB(folder: String, core: DuckCore?, context: Context, scope: CoroutineScope) {
-    core?.fork()
-    // The reload is seconds of ONNX work and its verdict is the honest answer
-    // for a folder the core refuses: the route returns the reason, and the
-    // reason is what shows.
+private fun loadBranchB(folder: String, context: Context, scope: CoroutineScope) {
     scope.launch {
-        val verdict = withContext(Dispatchers.IO) { loadBranchB(folder) }
+        val verdict = loadPolicyOnBranchB(folder)
         android.widget.Toast.makeText(
             context,
             verdict ?: Copy.abLoaded,
+            if (verdict == null) android.widget.Toast.LENGTH_SHORT
+            else android.widget.Toast.LENGTH_LONG,
+        ).show()
+    }
+}
+
+/**
+ * Push & compare: drop the last B, checkpoint, fork B, watch B, shove B,
+ * watch the trunk
+ * again — the sequence iOS pushCompare runs, for the same reason. The shove
+ * is not a global intent (ffi.rs apply_intent's global list has Mode, Fork,
+ * DropBranch, SelectBranch and friends but not Push), so it lands on the duck
+ * `core.selected` names, the trunk by default: a bare push after a fork is a
+ * shove of the duck on screen while the new fork sits untouched, and the old
+ * "B got the push" toast was false on both counts. Each post waits for the
+ * core's own answer before the next is sent; the intent queue drains in
+ * order, but parallel HTTP requests reach it in any order. A refused fork or
+ * select stops the chain (there is no B to shove), and the toast says what
+ * happened: a refusal is the core's own words, a delivered shove gets the
+ * switch-branches line. The trunk is re-selected afterwards so the screen
+ * keeps watching the duck it watched — the comparison is in /branches.
+ */
+private fun pushCompare(context: Context, scope: CoroutineScope) {
+    scope.launch {
+        val forkVerdict = withContext(Dispatchers.IO) {
+            // The last "branch-b" goes first: /branch/select picks the
+            // FIRST branch with that label, so without the drop a second
+            // press (or one after a Policy A/B load, which uses the same
+            // label) would select and shove the older fork, and every
+            // press would add another branch until the cap refused it.
+            postBranchVerdict("/branch/drop", """{"label":"branch-b"}""")
+            postBranchVerdict("/checkpoint", "{}")
+            postBranchVerdict("/fork", """{"label":"branch-b"}""")
+        }
+        val verdict = if (forkVerdict != null) {
+            forkVerdict
+        } else {
+            val selectVerdict = withContext(Dispatchers.IO) {
+                postBranchVerdict("/branch/select", """{"label":"branch-b"}""")
+            }
+            if (selectVerdict != null) {
+                selectVerdict
+            } else {
+                val pushVerdict = withContext(Dispatchers.IO) {
+                    postBranchVerdict("/push", """{"vx":0.6,"vy":0.0,"vz":0.0}""")
+                }
+                // Back to the trunk: the screen was watching the duck it is
+                // watching again. An empty label is the core's own trunk.
+                withContext(Dispatchers.IO) {
+                    postBranchVerdict("/branch/select", """{"label":""}""")
+                }
+                pushVerdict
+            }
+        }
+        android.widget.Toast.makeText(
+            context,
+            verdict ?: Copy.pushCompareDone,
             if (verdict == null) android.widget.Toast.LENGTH_SHORT
             else android.widget.Toast.LENGTH_LONG,
         ).show()
@@ -430,7 +485,7 @@ internal fun PlayMoreSheet(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("play-more-ab-folder"),
                     )
-                    ButtonChip(Copy.stateOn, "play-more-ab-load") { loadBranchB(abFolder, core, context, scope) }
+                    ButtonChip(Copy.stateOn, "play-more-ab-load") { loadBranchB(abFolder, context, scope) }
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -443,18 +498,12 @@ internal fun PlayMoreSheet(
                             modifier = Modifier.testTag("play-more-ab-folder"),
                         )
                     }
-                    ButtonChip(Copy.stateOn, "play-more-ab-load") { loadBranchB(abFolder, core, context, scope) }
+                    ButtonChip(Copy.stateOn, "play-more-ab-load") { loadBranchB(abFolder, context, scope) }
                 }
             }
             if (duckLargeText()) {
                 Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs)) {
-                    ButtonChip(Copy.pushCompare, "play-more-push") {
-                        core?.fork()
-                        postDuckCommand("/push", """{"vx":0.6,"vy":0.0,"vz":0.0}""")
-                        android.widget.Toast.makeText(
-                            context, Copy.pushCompareDone, android.widget.Toast.LENGTH_SHORT,
-                        ).show()
-                    }
+                    ButtonChip(Copy.pushCompare, "play-more-push") { pushCompare(context, scope) }
                     ButtonChip(
                         if (input.hudOn) Copy.stateOn else Copy.hud,
                         "play-more-hud",
@@ -462,13 +511,7 @@ internal fun PlayMoreSheet(
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
-                    ButtonChip(Copy.pushCompare, "play-more-push") {
-                        core?.fork()
-                        postDuckCommand("/push", """{"vx":0.6,"vy":0.0,"vz":0.0}""")
-                        android.widget.Toast.makeText(
-                            context, Copy.pushCompareDone, android.widget.Toast.LENGTH_SHORT,
-                        ).show()
-                    }
+                    ButtonChip(Copy.pushCompare, "play-more-push") { pushCompare(context, scope) }
                     ButtonChip(
                         if (input.hudOn) Copy.stateOn else Copy.hud,
                         "play-more-hud",
@@ -519,34 +562,141 @@ internal fun PlayMoreSheet(
 }
 
 /**
- * Load a policy folder on the forked branch, through the core's own /reload
- * route: the verdict comes back with the reason, so a folder the core refuses
- * names why instead of the old silence-then-toast-nothing. Null means loaded.
- * The old JNI reload's int said only "failed"; the route carries the reason
- * with the same verdict, so the sheet shows the core's own words. A lastError
- * JNI binding (native side) would let the direct call do this too - a wiring
- * point left for the ticket that owns jni.rs and DuckCore.kt.
+ * The intent routes' verdict, read off the JSON body: {"ok":true,…} is null
+ * (the core accepted the step), anything else the core's error text.
+ * Fixture-tested so the branch chains cannot drift from what the routes
+ * answer — a body that is not a verdict is refused, never accepted.
  */
-private fun loadBranchB(folder: String): String? {
+internal fun parseBranchVerdict(text: String): String? = try {
+    val json = org.json.JSONObject(text)
+    if (json.optBoolean("ok", false)) null
+    else json.optString("error", "request failed")
+} catch (_: Exception) {
+    "request failed"
+}
+
+/**
+ * One POST that reads the answer: the intent routes return {"ok":true,…} or
+ * {"ok":false,"error":…} — null on ok, the error text otherwise. The
+ * fire-and-forget postDuckCommand cannot carry a verdict, and both the A/B
+ * load and push & compare decide what to tell the person from it.
+ */
+private fun postBranchVerdict(path: String, body: String, timeoutMillis: Int = 20000): String? {
     return try {
-        val connection = java.net.URL("http://127.0.0.1:8765/reload")
+        val connection = java.net.URL("http://127.0.0.1:8765$path")
             .openConnection() as java.net.HttpURLConnection
         connection.requestMethod = "POST"
         connection.connectTimeout = 2000
-        // Loading a policy set is seconds of ONNX work; the route allows it
-        // 30 s.
-        connection.readTimeout = 35000
+        connection.readTimeout = timeoutMillis
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
-        val body = org.json.JSONObject(mapOf("dir" to folder)).toString()
         connection.outputStream.use { it.write(body.toByteArray()) }
-        val text = connection.inputStream.bufferedReader().use { it.readText() }
+        val code = connection.responseCode
+        val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
+            ?.bufferedReader()?.use { it.readText() } ?: ""
         connection.disconnect()
-        val json = org.json.JSONObject(text)
-        if (json.optBoolean("ok", false)) null
-        else json.optString("error", "reload failed")
+        // Refusals travel as HTTP 200 with {"ok":false}; a bad request is a
+        // 400 with the same JSON shape, so the error stream is read too.
+        parseBranchVerdict(text)
     } catch (_: Exception) {
-        "reload failed"
+        "no local server"
+    }
+}
+
+/**
+ * The whole A/B load on a worker thread. The core's /reload lands on
+ * `core.selected` — the trunk by default — so the bare /reload this used to
+ * send dressed branch A in the new set and left a fresh unlabeled fork on the
+ * old policy, the exact failure iOS's own comment warns about. The sequence
+ * is iOS loadPolicyOnBranchB's: drop the last B (every load otherwise adds a
+ * branch until the core's cap of eight refuses the next fork), fork a fresh
+ * labeled one, select it, and only then reload. The posts are chained, each
+ * waiting for the core's answer: parallel HTTP requests reach the core's
+ * intent queue in any order, and a reload that lands before its own fork
+ * selects nothing. Null means the folder loaded on branch B; otherwise the
+ * core's own reason travels to the sheet.
+ */
+private suspend fun loadPolicyOnBranchB(folder: String): String? {
+    // Dropping the old B is fire-and-forget on the iOS side too: the first
+    // load has nothing to drop and a failed drop must not abort the new one.
+    withContext(Dispatchers.IO) { postBranchVerdict("/branch/drop", """{"label":"branch-b"}""") }
+    val forkVerdict = withContext(Dispatchers.IO) {
+        postBranchVerdict("/fork", """{"label":"branch-b"}""")
+    }
+    if (forkVerdict != null) return forkVerdict
+    val selectVerdict = withContext(Dispatchers.IO) {
+        postBranchVerdict("/branch/select", """{"label":"branch-b"}""")
+    }
+    if (selectVerdict != null) return selectVerdict
+    // Loading a policy set is seconds of ONNX work; the route allows it 30 s.
+    return withContext(Dispatchers.IO) {
+        postBranchVerdict("/reload", """{"dir":${org.json.JSONObject.quote(folder)}}""", 35000)
+    }
+}
+
+/**
+ * The palm's heartbeat, owned by the process, not by the sheet. iOS's Heart
+ * lives on the DuckController and beats from the 50 Hz tick wherever the
+ * person happens to be in the app; a sheet-scoped Heart here would go silent
+ * the moment 这只鸭子 closes while `duck_heart_on` stays on — a heart that
+ * stops because a page closed is not a heart. The single instance is created
+ * with an application context (a sheet-scoped one would also leak the
+ * Activity's vibrator) and outlives every sheet; the process's own teardown
+ * reaps it.
+ *
+ * Two clocks, as on iOS: a 1 Hz /state poll on IO fills the bpm the row
+ * shows (and keeps the reading fresh for the beat), and a 50 ms tick on the
+ * main looper hands the last polled bpm to Heart.tick, whose own wall-clock
+ * check decides when a beat is due. The tick's rate IS the beat's ceiling:
+ * one tick per 1 s poll could deliver at most 60 bpm, so the duck's resting
+ * 72 was felt as 60 and its 118 max was clipped with it.
+ */
+internal object PalmHeart {
+    @Volatile private var heart: Heart? = null
+    @Volatile private var poll: Job? = null
+    /** The last bpm polled; the panel row shows it. 0 before the first read. */
+    @Volatile var bpm: Double = 0.0
+        private set
+
+    fun instance(context: Context): Heart {
+        val existing = heart
+        if (existing != null) return existing
+        synchronized(this) {
+            heart?.let { return it }
+            return Heart(context.applicationContext).also { heart = it }
+        }
+    }
+
+    /** Both loops start once for the process: the first caller starts them,
+     *  and they never stop — the toggle outlives the sheet that showed it,
+     *  so the loops do too. The scope carries its own SupervisorJob, so it
+     *  keeps running after the sheet's composition scope is gone. The poll
+     *  rides Dispatchers.IO so its loopback fetch is never on the main
+     *  thread (a fetch there throws into fetchCare's catch and the heart
+     *  silently never beats — the defect this replaces). The tick rides the
+     *  main looper, where Heart's own contract says the palm is felt. A
+     *  failed /state read keeps the last reading, the same honesty the
+     *  sheets' polls have. */
+    fun start() {
+        if (poll != null) return
+        synchronized(this) {
+            if (poll != null) return
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            poll = scope.launch {
+                while (true) {
+                    withContext(Dispatchers.IO) {
+                        fetchCare()?.let { bpm = it.heartBpm }
+                    }
+                    delay(1000)
+                }
+            }
+            scope.launch(Dispatchers.Main) {
+                while (true) {
+                    heart?.tick(bpm, System.currentTimeMillis())
+                    delay(50)
+                }
+            }
+        }
     }
 }
 
@@ -568,19 +718,24 @@ internal fun DuckPanelSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val prefs = remember(context) { context.getSharedPreferences("duck", android.content.Context.MODE_PRIVATE) }
     var heartOn by remember { mutableStateOf(prefs.getBoolean("duck_heart_on", false)) }
-    var bpm by remember { mutableStateOf(0.0) }
-    val heart = remember(context) { Heart(context) }
+    // The process owns the heart; the sheet only shows it. bpmState mirrors
+    // PalmHeart.bpm into Compose state so the row recomposes when it moves.
+    val heart = remember(context) { PalmHeart.instance(context) }
+    var bpmState by remember { mutableStateOf(PalmHeart.bpm) }
     LaunchedEffect(heartOn) {
         heart.setEnabled(heartOn)
         prefs.edit().putBoolean("duck_heart_on", heartOn).apply()
     }
     LaunchedEffect(Unit) {
+        // The poll and the tick are the process's; the sheet only mirrors
+        // the bpm into Compose state at 5 Hz so the row moves without
+        // recomposing the whole sheet. The mirror loop dies with the
+        // composition; the poll and beat do not — the toggle outlives the
+        // sheet that showed it.
+        PalmHeart.start()
         while (true) {
-            fetchCare()?.let {
-                bpm = it.heartBpm
-                heart.tick(it.heartBpm, System.currentTimeMillis())
-            }
-            delay(1000)
+            bpmState = PalmHeart.bpm
+            delay(200)
         }
     }
     var compassOn by remember { mutableStateOf(prefs.getBoolean("duck_compass_on", false)) }
@@ -609,7 +764,7 @@ internal fun DuckPanelSheet(
             PageHeader(Copy.thisDuck, "duck-panel-close", onClose)
             ControlRow(
                 Copy.heart,
-                note = if (heartOn && bpm > 0) "%.0f bpm".format(bpm) else Copy.heartRowNote,
+                note = if (heartOn && bpmState > 0) "%.0f bpm".format(bpmState) else Copy.heartRowNote,
                 state = if (heartOn) Copy.stateOn else Copy.stateOff,
                 tag = "duck-panel-heart",
             ) { heartOn = !heartOn }
@@ -681,6 +836,11 @@ internal fun ToolsSheet(
     var care by remember { mutableStateOf(CareUi()) }
     var tofStrip by remember { mutableStateOf("—") }
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    // The manual lamp scale, mirrored into snapshot state from the @Volatile
+    // the renderer reads: the row's percentage is what the tap must move.
+    // Seeded from the field, so a sheet reopened mid-darkness shows the
+    // darkness it is in.
+    var lampScale by remember { mutableStateOf(input.ambientScale) }
     // The days board replaces the tools page inside the same sheet rather
     // than stacking a second modal: one sheet at a time, and no new route
     // case (the route table is a frozen contract) — the alias page pattern.
@@ -700,9 +860,14 @@ internal fun ToolsSheet(
             }.start()
         }
     }
+    // Both reads are blocking loopback HTTP calls, and LaunchedEffect runs
+    // on the main dispatcher: a fetch there throws NetworkOnMainThreadException,
+    // fetchCare's catch swallows it, and the row keeps the stale number
+    // forever. Everything rides Dispatchers.IO, the same as the shell's own
+    // 1 Hz poll and the fetch beside it.
     LaunchedEffect(Unit) {
         while (true) {
-            care = fetchCare() ?: care
+            care = withContext(Dispatchers.IO) { fetchCare() } ?: care
             tofStrip = withContext(Dispatchers.IO) { fetchTofStrip() }
             delay(1000)
         }
@@ -742,14 +907,24 @@ internal fun ToolsSheet(
             }
             ControlRow(
                 Copy.roomLamp,
+                // The scale is a plain @Volatile the renderer reads per
+                // frame, so writing it recomposes nothing. The lamp row's
+                // percentage is mirror state updated on tap: a remembered
+                // copy of the same value, so the number follows the lamp
+                // instead of the last unrelated recomposition. The lux side
+                // needs no mirror — the sensor callback already fires
+                // whenever the room changes and the row recomposes with it.
                 note = if (input.ambientLux >= 0f) "${input.ambientLux.roundToInt()} lx"
-                else "${(input.ambientScale * 100).roundToInt()}%",
+                else "${(lampScale * 100).roundToInt()}%",
                 tag = "tools-lamp",
             ) {
                 if (input.ambientLux < 0f) {
                     val stops = listOf(0.55f, 0.7f, 0.85f, 1.0f, 1.15f)
-                    input.ambientScale =
-                        stops[(stops.indexOf(input.ambientScale.coerceIn(0.55f, 1.15f)) + 1) % stops.size]
+                    val next = stops[
+                        (stops.indexOf(input.ambientScale.coerceIn(0.55f, 1.15f)) + 1) % stops.size,
+                    ]
+                    input.ambientScale = next
+                    lampScale = next
                 }
             }
             Row(

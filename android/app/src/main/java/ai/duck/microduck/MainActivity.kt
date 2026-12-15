@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var input: DuckInput
     private var sensorManager: android.hardware.SensorManager? = null
     private var shakeListener: android.hardware.SensorEventListener? = null
+    private var compassListener: android.hardware.SensorEventListener? = null
+    private var luxListener: android.hardware.SensorEventListener? = null
     private var shakeUsesRaw = false
     private val shakeDetector = ShakeDetector()
     private val gravitySeparator = GravitySeparator()
@@ -104,8 +106,13 @@ class MainActivity : ComponentActivity() {
         // No sensor, no row - the number is never invented. The listeners are
         // explicit SensorEventListener objects: registerListener's overloads
         // make a bare lambda's SAM conversion ambiguous.
+        //
+        // Both listeners belong to the activity and are registered only while
+        // it is in front (startRoomSensors): the sensor manager holds a
+        // strong reference to a listener and, through it, to this activity,
+        // so a finished activity has to let go of them.
         val compassPrefs = getSharedPreferences("duck", Context.MODE_PRIVATE)
-        val compassListener = object : android.hardware.SensorEventListener {
+        compassListener = object : android.hardware.SensorEventListener {
             private var bearing = Float.NaN
             override fun onSensorChanged(event: android.hardware.SensorEvent) {
                 if (event.sensor.type != android.hardware.Sensor.TYPE_ROTATION_VECTOR) return
@@ -126,6 +133,11 @@ class MainActivity : ComponentActivity() {
                 // third column of the device->world rotation (negated); the
                 // mapping follows the interface orientation exactly as iOS.
                 if (!compassPrefs.getBoolean("duck_tilt_on", false)) return
+                // The same guards iOS keeps: the duck must be up, in nobody's
+                // hand, and the stick idle. A child holding the duck steers
+                // it, so the phone's attitude must not fight that hand.
+                val duck = core ?: return
+                if (!duck.ready || duck.carrying) return
                 if (input.vx != 0.0 || input.wz != 0.0) return
                 val portrait = resources.configuration.orientation ==
                     android.content.res.Configuration.ORIENTATION_PORTRAIT
@@ -135,27 +147,21 @@ class MainActivity : ComponentActivity() {
                 val yaw = if (portrait) gx * 0.9f else -gz * 0.9f
                 val pitch = if (portrait) -gy * 0.45f else gx * 0.45f
                 if (kotlin.math.abs(yaw) > 0.07f || kotlin.math.abs(pitch) > 0.07f) {
-                    core?.setHead(0.0, pitch.toDouble(), yaw.toDouble(), 0.0)
+                    duck.setHead(0.0, pitch.toDouble(), yaw.toDouble(), 0.0)
                 }
             }
             override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
         }
-        sensorManager?.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR)?.let { rotation ->
-            sensorManager.registerListener(compassListener, rotation, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
-        }
         // The room's lamp, when the device has a real lux sensor: the scale
         // follows the room, clamped to the readable band. No sensor leaves
         // the sheet's manual stops in charge; the number is never invented.
-        val luxListener = object : android.hardware.SensorEventListener {
+        luxListener = object : android.hardware.SensorEventListener {
             override fun onSensorChanged(event: android.hardware.SensorEvent) {
                 if (event.sensor.type != android.hardware.Sensor.TYPE_LIGHT) return
                 input.ambientLux = event.values[0]
                 input.ambientScale = (event.values[0] / 200f).coerceIn(0.55f, 1.15f)
             }
             override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
-        }
-        sensorManager?.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT)?.let { light ->
-            sensorManager.registerListener(luxListener, light, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
         }
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
@@ -279,6 +285,9 @@ class MainActivity : ComponentActivity() {
         // shake is a shove on the trunk. Registered only while the activity
         // is in front; a sensor-less device stays quiet.
         startShake()
+        // The room's own sensors join the shake listener here: the compass
+        // and the lamp are foreground work too.
+        startRoomSensors()
         // A pause stopped the speaker; coming back resumes it. The core loop
         // stays alive across a pause so the duck keeps its own life. The first
         // launch has no core yet — composition starts it.
@@ -346,10 +355,48 @@ class MainActivity : ComponentActivity() {
         shakeListener = null
     }
 
+    /**
+     * The room's own sensors: the compass/tilt rotation vector and the lux
+     * meter. They run only while the activity is in front, the way the
+     * shake listener does: a phone in a pocket must not steer the duck's
+     * head, and the sensor manager holds a strong reference to a listener
+     * that would keep this activity alive past its own life.
+     */
+    private fun startRoomSensors() {
+        val manager = sensorManager ?: return
+        val compass = compassListener
+        if (compass != null) {
+            manager.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR)?.let { rotation ->
+                manager.registerListener(
+                    compass,
+                    rotation,
+                    android.hardware.SensorManager.SENSOR_DELAY_NORMAL,
+                )
+            }
+        }
+        val lux = luxListener
+        if (lux != null) {
+            manager.getDefaultSensor(android.hardware.Sensor.TYPE_LIGHT)?.let { light ->
+                manager.registerListener(lux, light, android.hardware.SensorManager.SENSOR_DELAY_NORMAL)
+            }
+        }
+    }
+
+    private fun stopRoomSensors() {
+        val manager = sensorManager ?: return
+        compassListener?.let { listener ->
+            runCatching { manager.unregisterListener(listener) }
+        }
+        luxListener?.let { listener ->
+            runCatching { manager.unregisterListener(listener) }
+        }
+    }
+
     override fun onPause() {
         // Background means no disturbance channel: the phone is not being
         // shaken at a duck it cannot see.
         stopShake()
+        stopRoomSensors()
         // A finger that was driving when the app left must not keep the duck
         // walking in a pocket: drop the stick and the deadman at the door.
         input.vx = 0.0
@@ -388,6 +435,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         companionReady = false
         stopShake()
+        stopRoomSensors()
         ChatVoice.shutdown()
         voice?.stop()
         voice = null

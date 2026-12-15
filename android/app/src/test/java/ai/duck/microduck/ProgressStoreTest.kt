@@ -11,6 +11,8 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * JVM tests for the Android growth ledger (docs/PROGRESS_ANDROID.md).
@@ -204,5 +206,32 @@ class ProgressStoreTest {
         assertEquals(today.minusDays(6).toString(), week.first().id)
         // 2026-11-16 is a Monday: Sunday=0 … Saturday=6 → Monday is 1.
         assertEquals(1, week.last().weekday)
+    }
+
+    @Test
+    fun `updateLife takes the ledger's lock, like every other writer`() {
+        val s = store()
+        val started = CountDownLatch(1)
+        val finished = CountDownLatch(1)
+        val worker = Thread {
+            started.countDown()
+            s.updateLife(
+                skillsTotal = 1,
+                pets = 2,
+                soundPets = 3,
+                metres = 4.0,
+                fed = 0,
+            )
+            finished.countDown()
+        }
+        synchronized(s) {
+            worker.start()
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            // The lock is held here, so the lifetime mirror on the other
+            // thread cannot be inside updateLife yet. The annotation has
+            // to sit on updateLife itself, not on some other writer.
+            assertFalse(finished.await(300, TimeUnit.MILLISECONDS))
+        }
+        assertTrue(finished.await(5, TimeUnit.SECONDS))
     }
 }

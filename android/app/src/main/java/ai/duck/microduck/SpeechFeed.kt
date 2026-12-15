@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /** What the voice-command toggle is doing right now. */
@@ -66,12 +67,14 @@ class SpeechFeed(private val context: Context) {
     var onUtterance: ((String) -> Unit)? = null
 
     private val handler = Handler(Looper.getMainLooper())
-    private val poster = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "duck-heard").apply {
-            priority = Thread.NORM_PRIORITY
-            isDaemon = true
-        }
-    }
+    /**
+     * The 'duck-heard' poster: the one thread that carries a final transcript
+     * to the core. It is made when the channel opens and released when the
+     * channel closes, the same rule MicFeed follows with its own executors: a
+     * feed that is torn down must not leave an idle thread behind, and the
+     * shell makes one feed per activity.
+     */
+    private var poster: ExecutorService? = null
 
     @Volatile private var enabled = false
     private var recognizer: SpeechRecognizer? = null
@@ -207,7 +210,16 @@ class SpeechFeed(private val context: Context) {
         listening = false
         failures = 0
         state = SpeechState.Listening
+        poster = newPoster()
         listen()
+    }
+
+    /** A fresh poster thread for a channel that has just opened. */
+    private fun newPoster(): ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "duck-heard").apply {
+            priority = Thread.NORM_PRIORITY
+            isDaemon = true
+        }
     }
 
     /** Turn the channel off and release the recognizer. */
@@ -273,6 +285,10 @@ class SpeechFeed(private val context: Context) {
         failures = 0
         handler.removeCallbacks(restart)
         handler.removeCallbacks(watchdog)
+        // The channel is closed: the poster thread goes with it. shutdown()
+        // lets a transcript already on its way to the core land.
+        poster?.shutdown()
+        poster = null
         val recognizer = this.recognizer
         this.recognizer = null
         if (recognizer != null) {
@@ -304,7 +320,10 @@ class SpeechFeed(private val context: Context) {
         lastPosted = text
         lastPostedAt = now
         val body = """{"text":"${escape(text)}"}"""
-        poster.execute {
+        // A closed channel has no poster: the transcript is not on its way
+        // to the core, and the ear is off anyway.
+        val executor = poster ?: return
+        executor.execute {
             try {
                 val connection = URL("http://127.0.0.1:8765/heard")
                     .openConnection() as HttpURLConnection

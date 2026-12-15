@@ -73,9 +73,22 @@ class DuckCore(
         if (handle != 0L) nativeReleaseBody(handle)
     }
 
+    /**
+     * A hand is on the duck: the carry command's own flag, mirrored from the
+     * core's carry state so a reader outside the shell can ask the same
+     * question the shell asks. The phone's tilt-to-look must not fight a
+     * child who is holding the duck, the way iOS's controller refuses to
+     * tilt while it carries.
+     */
+    @Volatile var carrying: Boolean = false
+        private set
+
     /** A hand on the duck: metres from where it was grabbed; [active] false lets go. */
-    fun carry(dx: Double, dy: Double, dz: Double, active: Boolean) = synchronized(lock) {
-        if (handle != 0L) nativeCarry(handle, dx, dy, dz, active)
+    fun carry(dx: Double, dy: Double, dz: Double, active: Boolean) {
+        carrying = active
+        synchronized(lock) {
+            if (handle != 0L) nativeCarry(handle, dx, dy, dz, active)
+        }
     }
 
     /** Ride the duck: the joyride hold. [hold] true grabs it, false lets go. */
@@ -393,8 +406,13 @@ class DuckInput {
     @Volatile var ambientScale: Float = 1.0f
     /** The last lux reading, or -1 when the device has no light sensor. */
     @Volatile var ambientLux: Float = -1.0f
-    /** The observation HUD overlay is up: a few real numbers over the stage. */
-    @Volatile var hudOn: Boolean = false
+    /**
+     * The observation HUD overlay is up: a few real numbers over the stage.
+     * Snapshot state, not @Volatile: the tools toggle and the stage overlay
+     * both read it in composition, so the flip has to recompose them — a
+     * plain var leaves the old picture on screen.
+     */
+    var hudOn by mutableStateOf(false)
     /**
      * The second player's verb column is up on the stage's right edge.
      * Snapshot state, not @Volatile: the drawer's toggle row and the stage
