@@ -777,7 +777,15 @@ final class DuckUITests: XCTestCase {
             }
             usleep(200_000)
         }
-        XCTAssertTrue(answered, "the today card never answered with a fact")
+        // The failure says what the card showed: an empty label means the
+        // card never answered, and the duck's own "not arrived yet" line
+        // means it could not reach the record. Guessing between them is
+        // what made the next run hard to read.
+        XCTAssertTrue(
+            answered,
+            "the today card never answered with a fact "
+                + "(label: \(fact.exists ? fact.label : "no today-fact element"))"
+        )
 
         // 声音指挥官: with the room microphone off — its default — the game
         // must say so and offer the switch instead of waiting in silence for

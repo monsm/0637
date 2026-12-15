@@ -189,6 +189,9 @@ val quack get() = pick("Quack", "叫一声")
     val todayFalls get() = pick("Did it fall today?", "今天摔过吗")
     val todayFed get() = pick("Did it eat today?", "今天吃过吗")
     val todayYes get() = pick("Yes", "是")
+    /** The card could not reach the duck's own record. It says so instead
+     *  of staying blank: a card that does nothing looks broken. */
+    val todayNoAnswer get() = pick("The duck's day has not arrived yet", "还没收到鸭子今天的记录")
     val todayNo get() = pick("No", "不是")
     fun todayMetres(m: Double) = String.format(pick("Today: %.1f m", "今天走了 %.1f 米"), m)
     fun todayCount(n: Int) = String.format(pick("Today: %d times", "今天 %d 次"), n)

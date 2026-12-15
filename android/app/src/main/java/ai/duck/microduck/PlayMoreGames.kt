@@ -389,10 +389,23 @@ fun DidItHappenToday(core: DuckCore?) {
 
     fun ask(field: String, tag: String) {
         scope.launch {
-            val state = withContext(Dispatchers.IO) { fetchRawState() } ?: return@launch
-            val life = try {
-                JSONObject(state).optJSONObject("life") ?: return@launch
-            } catch (_: Throwable) {
+            // The fact is the answer; the duck's nod is a bonus. The answer
+            // goes on the screen as soon as the record is read: a duck that is
+            // busy with a move must not hide what the card already knows, and
+            // a card that cannot reach the duck says so instead of staying
+            // blank.
+            val state = withContext(Dispatchers.IO) { fetchRawState() }
+            val life = if (state == null) {
+                null
+            } else {
+                try {
+                    JSONObject(state).optJSONObject("life")
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            if (life == null) {
+                fact = Copy.todayNoAnswer
                 return@launch
             }
             val started = life.optJSONObject("day_started")
@@ -408,12 +421,15 @@ fun DidItHappenToday(core: DuckCore?) {
                 kotlin.math.round(delta)
             }
             val yes = shown > 0.0
-            startWhenFree(core, if (yes) "yes" else "no")
             fact = if (field == "metres") {
                 (if (yes) Copy.todayYes else Copy.todayNo) + " · " + Copy.todayMetres(delta)
             } else {
                 (if (yes) Copy.todayYes else Copy.todayNo) + " · " + Copy.todayCount(delta.toInt())
             }
+            // The duck nods after the answer is on the screen: the body may
+            // be busy with a move of its own, and the fact does not wait for
+            // it.
+            startWhenFree(core, if (yes) "yes" else "no")
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {

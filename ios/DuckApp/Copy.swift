@@ -475,6 +475,11 @@ enum Copy {
     static var todayFalls: String { pick("Did it fall today?", "今天摔过吗") }
     static var todayFed: String { pick("Did it eat today?", "今天吃过吗") }
     static var todayYes: String { pick("Yes", "是") }
+    /// The card could not reach the duck's own record. It says so
+    /// instead of staying blank: a card that does nothing looks broken.
+    static var todayNoAnswer: String {
+        pick("The duck's day has not arrived yet", "还没收到鸭子今天的记录")
+    }
     static var todayNo: String { pick("No", "不是") }
     static func todayMetres(_ m: Double) -> String {
         String(format: pick("Today: %.1f m", "今天走了 %.1f 米"), m)
