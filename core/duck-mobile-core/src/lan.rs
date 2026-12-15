@@ -140,6 +140,11 @@ struct Inner {
     /// The last pair attempt from each source, for the throttle. Bounded:
     /// an entry older than a few windows is dropped before a new one lands.
     pair_attempts: Vec<(std::net::IpAddr, u128)>,
+    /// The last greet accepted from each source, for the same kind of
+    /// throttle. The per-peer window alone cannot stop a host that rotates
+    /// ids: every new id has no window, and each first greet creates a row
+    /// and fires an emotion. One host is one greeting a second.
+    greet_sources: Vec<(std::net::IpAddr, u128)>,
 }
 
 /// The shared half: the listener thread and the shell both use it.
@@ -168,6 +173,7 @@ impl Lan {
             emotions: Vec::new(),
             pair_code: None,
             pair_attempts: Vec::new(),
+            greet_sources: Vec::new(),
         }));
         let socket = Arc::new(socket);
         let listener_socket = socket.clone();
@@ -420,15 +426,17 @@ impl Lan {
         Ok(count)
     }
 
-    /// The room size right now: peers inside the TTL. The chorus publishes
-    /// this as its honest "singing with N ducks".
+    /// The room this duck can really perform with: peers inside the TTL that
+    /// have paired. The chorus publishes this as its "singing with N ducks",
+    /// and the ensemble assigns roles only to paired peers, so counting a
+    /// visible stranger here would promise a part no packet ever gives it.
     pub fn peer_count(&self) -> u32 {
         let now = now_ms();
         match self.inner.lock() {
             Ok(inner) => inner
                 .peers
                 .iter()
-                .filter(|peer| now.saturating_sub(peer.last_seen_ms) <= PEER_TTL_MS)
+                .filter(|peer| peer.paired && now.saturating_sub(peer.last_seen_ms) <= PEER_TTL_MS)
                 .count() as u32,
             Err(_) => 0,
         }
@@ -569,14 +577,30 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             if to != "all" && to != inner.id {
                 return None;
             }
-            // A LAN flood must not become a chorus of emotions. One greet
-            // per peer per second is both a greeting and a reply.
+            // A LAN flood must not become a chorus of emotions. One greet per
+            // peer per second is both a greeting and a reply — but that window
+            // is keyed on the row, and a host that rotates well-formed ids has
+            // a fresh row every packet, so it never pays. The source window is
+            // what holds there: one host is one greeting a second, whatever id
+            // it says it is, the same shape the pair verb's throttle has.
+            let remember = 1_000 * 8;
+            inner
+                .greet_sources
+                .retain(|(_, at)| now.saturating_sub(*at) < remember);
+            if inner
+                .greet_sources
+                .iter()
+                .any(|(addr, at)| *addr == source.ip() && now.saturating_sub(*at) < 1_000)
+            {
+                return None;
+            }
             if let Some(peer) = inner.peers.iter_mut().find(|peer| peer.id == from) {
                 if now.saturating_sub(peer.last_greet_ms) < 1_000 {
                     return None;
                 }
                 peer.last_greet_ms = now;
             }
+            inner.greet_sources.push((source.ip(), now));
             inner.events.push(PeerEvent::Greeted {
                 from: from.to_owned(),
                 name: name.clone(),
@@ -893,6 +917,8 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
     }
 }
 
+/// Remember a sighting of `id`. A peer that is already known keeps its row
+/// (and its trust, when it still speaks from the same address).
 fn upsert(inner: &mut Inner, id: &str, name: &str, source: SocketAddr, now: u128) {
     if let Some(peer) = inner.peers.iter_mut().find(|peer| peer.id == id) {
         // Trust belongs to an id AT an address: an id that suddenly speaks
@@ -908,15 +934,22 @@ fn upsert(inner: &mut Inner, id: &str, name: &str, source: SocketAddr, now: u128
         return;
     }
     if inner.peers.len() >= MAX_PEERS {
-        // Drop the stalest rather than refusing every new duck.
-        if let Some((index, _)) = inner
+        // Drop the stalest row that is nobody's trusted neighbour. Evicting a
+        // paired duck would cost the room a part it was already playing, and
+        // a host that rotates ids is exactly the traffic that fills the table
+        // — so the stranger's row goes first, and a full table of paired
+        // ducks refuses the new sighting instead.
+        let victim = inner
             .peers
             .iter()
             .enumerate()
+            .filter(|(_, peer)| !peer.paired)
             .min_by_key(|(_, peer)| peer.last_seen_ms)
-        {
-            inner.peers.remove(index);
-        }
+            .map(|(index, _)| index);
+        let Some(index) = victim else {
+            return;
+        };
+        inner.peers.remove(index);
     }
     inner.peers.push(Peer {
         id: id.to_owned(),
@@ -1002,6 +1035,7 @@ mod tests {
             emotions: vec!["laugh".to_owned(), "excited".to_owned()],
             pair_code: None,
             pair_attempts: Vec::new(),
+            greet_sources: Vec::new(),
         }
     }
 
@@ -1192,6 +1226,113 @@ mod tests {
 
     fn source(port: u16) -> SocketAddr {
         format!("192.168.1.9:{port}").parse().unwrap()
+    }
+
+    /// A host that rotates well-formed ids must not turn into a stream of
+    /// greetings: one source is one greet a second, whatever id it claims,
+    /// so a flood cannot fire an emotion per packet or evict the paired
+    /// neighbour's row.
+    #[test]
+    fn a_host_rotating_ids_cannot_flood_greets() {
+        let mut duck = inner();
+        with_paired_peer(&mut duck);
+        let paired_row = duck.peers[0].id.clone();
+        // The flood comes from another address than the neighbour's, so the
+        // test isolates the rotation, not the neighbour's own greeting.
+        let flood = "192.168.1.77:8767".parse().unwrap();
+        // Six fresh ids from one address inside the same second: the first
+        // is a greeting, the rest are the same host talking again.
+        let mut answered = 0;
+        for (index, id) in ["0badc0d1", "0badc0d2", "0badc0d3", "0badc0d4", "0badc0d5"]
+            .iter()
+            .enumerate()
+        {
+            let reply = ingest(
+                &mut duck,
+                &json!({ "v": 1, "type": "greet", "from": id, "name": "Flood" }),
+                flood,
+                20_000 + index as u128 * 10,
+            );
+            if reply.is_some() {
+                answered += 1;
+            }
+        }
+        assert_eq!(answered, 1, "one host, one greeting a second");
+        assert!(
+            duck.peers.iter().any(|peer| peer.id == paired_row && peer.paired),
+            "the paired neighbour keeps its row"
+        );
+        // Past the source window the next id is a new greeting again.
+        let later = ingest(
+            &mut duck,
+            &json!({ "v": 1, "type": "greet", "from": "0badc0d6", "name": "Flood" }),
+            flood,
+            21_500,
+        );
+        assert!(later.is_some(), "the window is a window, not a ban");
+    }
+
+    /// A host that rotates ids cannot evict the paired neighbour it will
+    /// never be: when the table is full the stalest stranger goes, and a
+    /// table of paired ducks refuses the new sighting outright.
+    #[test]
+    fn a_full_table_evicts_a_stranger_not_a_paired_duck() {
+        let mut duck = inner();
+        with_paired_peer(&mut duck);
+        let paired_row = duck.peers[0].id.clone();
+        // Fill the rest of the table with strangers, the paired duck oldest
+        // of all, so a plain "drop the stalest" would evict it.
+        duck.peers[0].last_seen_ms = 0;
+        let flood = "192.168.1.77:8767".parse().unwrap();
+        for index in 0..(MAX_PEERS - 1) {
+            ingest(
+                &mut duck,
+                &json!({ "v": 1, "type": "announce",
+                         "from": format!("{:08x}", 0xa000_0000u32 + index as u32),
+                         "name": "Stranger" }),
+                flood,
+                30_000 + index as u128 * 100,
+            );
+        }
+        assert_eq!(duck.peers.len(), MAX_PEERS, "the table is full");
+        // One more sighting from another address: the stalest stranger makes
+        // room, not the duck (which is the oldest row of all).
+        ingest(
+            &mut duck,
+            &json!({ "v": 1, "type": "announce", "from": "0badc0ff", "name": "Late" }),
+            "192.168.1.78:8767".parse().unwrap(),
+            31_000,
+        );
+        assert_eq!(duck.peers.len(), MAX_PEERS);
+        assert!(
+            duck.peers.iter().any(|peer| peer.id == paired_row && peer.paired),
+            "the paired neighbour keeps its row"
+        );
+    }
+
+    /// The chorus's "singing with N ducks" counts the peers it can actually
+    /// give a role to: an unpaired stranger is visible but not in the room.
+    #[test]
+    fn peer_count_counts_only_paired_neighbours() {
+        let socket = UdpSocket::bind(("127.0.0.1", 0)).expect("a socket");
+        let lan = Lan {
+            inner: Arc::new(Mutex::new(inner())),
+            socket: Arc::new(socket),
+        };
+        assert_eq!(lan.peer_count(), 0, "an empty room");
+        {
+            let mut inner = lan.inner.lock().unwrap();
+            with_peer(&mut inner);
+            // The TTL is wall-clock, so the sighting has to be "now".
+            inner.peers[0].last_seen_ms = now_ms();
+        }
+        assert_eq!(lan.peer_count(), 0, "a visible stranger is not singing");
+        {
+            let mut inner = lan.inner.lock().unwrap();
+            inner.peers[0].paired = true;
+            inner.peers[0].last_seen_ms = now_ms();
+        }
+        assert_eq!(lan.peer_count(), 1, "a paired neighbour is");
     }
 
     #[test]
@@ -1537,6 +1678,7 @@ mod tests {
                 emotions: vec!["laugh".to_owned()],
                 pair_code: None,
                 pair_attempts: Vec::new(),
+                greet_sources: Vec::new(),
             })),
             socket: Arc::new(socket),
         };

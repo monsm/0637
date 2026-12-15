@@ -26,7 +26,7 @@ pub fn tools() -> Value {
         },
         {
             "name": "duck_move",
-            "description": "Drive the duck. vx is forward (m/s, up to 0.6), vy is sideways, wz is yaw rate (rad/s). The command holds for one second unless repeated, and the safety layer can always preempt it.",
+            "description": "Drive the duck. vx is forward (m/s, up to 0.4), vy is sideways (m/s, up to 0.3), wz is yaw rate (rad/s, up to 1.0): the same bounds the on-screen stick gives, because the runtime clamps every command to the official pad's ranges. The command holds for 0.5 s unless repeated, and the safety layer can always preempt it.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -284,10 +284,16 @@ fn call(name: &str, arguments: &Value, queue: &IntentQueue) -> Result<Value, Str
     match name {
         "duck_state" => Ok(serde_json::from_str(&queue.state_json()).unwrap_or(json!({}))),
         "duck_move" => {
+            // The same bounds the runtime applies to every twist (the
+            // official pad's `PadDriveParams`), so the number this tool
+            // enqueues is the number the duck actually drives: a schema that
+            // promised more than the runtime gives would be a lie the client
+            // could not see.
+            let limits = robotd_params::PadDriveParams::default();
             queue.push(crate::intent::Intent::Twist([
-                number(arguments, "vx").clamp(-0.6, 0.6),
-                number(arguments, "vy").clamp(-0.4, 0.4),
-                number(arguments, "wz").clamp(-1.5, 1.5),
+                number(arguments, "vx").clamp(limits.vx_min, limits.vx_max),
+                number(arguments, "vy").clamp(limits.vy_min, limits.vy_max),
+                number(arguments, "wz").clamp(limits.vyaw_min, limits.vyaw_max),
             ]));
             Ok(json!({ "ok": true, "stream": true }))
         }
@@ -442,14 +448,22 @@ mod tests {
     fn a_move_enqueues_a_clamped_twist() {
         let queue = IntentQueue::new();
         let response = handle(
-            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"duck_move","arguments":{"vx":9.0}}}"#,
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"duck_move","arguments":{"vx":9.0,"vy":-9.0,"wz":9.0}}}"#,
             &queue,
         );
         assert!(response.contains("ok\\\":true"), "{response}");
         let intents = queue.drain();
         assert_eq!(intents.len(), 1);
+        // The tool's clamp is the runtime's own bound, so what the schema
+        // promises is what the queue carries: no number passes the tool that
+        // the policy would later be given a different value for.
+        let limits = robotd_params::PadDriveParams::default();
         match &intents[0].intent {
-            crate::intent::Intent::Twist(twist) => assert_eq!(twist[0], 0.6),
+            crate::intent::Intent::Twist(twist) => {
+                assert_eq!(twist[0], limits.vx_max);
+                assert_eq!(twist[1], limits.vy_min);
+                assert_eq!(twist[2], limits.vyaw_max);
+            }
             other => panic!("unexpected intent: {other:?}"),
         }
     }

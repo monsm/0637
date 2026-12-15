@@ -36,7 +36,10 @@ pub struct Life {
     /// changes, never from a phone-side session accumulator.
     #[serde(default)]
     pub longest_walk: f64,
-    /// Board boots and daemon starts: here, app launches.
+    /// Board boots and daemon starts: here, app launches. A phone has no
+    /// board to watch for a reboot, so `boots` and `starts` count the same
+    /// event — the app coming up — and both are seeded and restored the same
+    /// way, as upstream counts them in `started()`.
     pub boots: u64,
     pub starts: u64,
     /// Falls: the fall verdict going up.
@@ -134,6 +137,11 @@ pub struct Facts {
 #[serde(default)]
 pub struct Book {
     pub life: Life,
+    /// Whether the torque was on at the last tick. The vet book's own edge
+    /// tracker: `wake_ups` is a count of bring-ups, so it needs the
+    /// transition, not the state (upstream's `Vetbook::torqued`).
+    #[serde(default)]
+    pub last_torqued: bool,
     /// The last few things that happened, newest last. Capped, because a
     /// phone's storage is not a robot's.
     pub events: Vec<String>,
@@ -674,11 +682,21 @@ impl Book {
     /// restore and the completed rows stay what they are — history.
     pub fn restore_days(&mut self, saved: &serde_json::Value, today: &str) {
         if let Some(rows) = saved.get("days").and_then(serde_json::Value::as_array) {
-            self.days = rows
+            // One row per calendar day. `roll_day` cannot write a duplicate,
+            // but a hand-edited or corrupted save can, and the week and month
+            // readers would then count that day twice with nothing to show
+            // for it. The last occurrence wins, matching `roll_day`'s
+            // most-recent-write order.
+            let mut seen = std::collections::HashSet::new();
+            let mut kept: Vec<DayRecord> = rows
                 .iter()
                 .filter_map(|row| serde_json::from_value::<DayRecord>(row.clone()).ok())
                 .filter(|row| is_calendar_day(&row.day))
+                .rev()
+                .filter(|row| seen.insert(row.day.clone()))
                 .collect();
+            kept.reverse();
+            self.days = kept;
             let excess = self.days.len().saturating_sub(30);
             if excess > 0 {
                 self.days.drain(0..excess);
@@ -714,7 +732,10 @@ impl Book {
             }
         };
         if let Some(rows) = saved.get("months").and_then(serde_json::Value::as_array) {
-            self.months = rows
+            // One bucket per month for the same reason the day rows are
+            // deduped: a duplicate month row would be summed twice.
+            let mut seen = std::collections::HashSet::new();
+            let mut kept: Vec<MonthRecord> = rows
                 .iter()
                 .filter_map(|row| serde_json::from_value::<MonthRecord>(row.clone()).ok())
                 .filter(|row| {
@@ -722,7 +743,11 @@ impl Book {
                         && row.metres.is_finite()
                         && row.powered_s.is_finite()
                 })
+                .rev()
+                .filter(|row| seen.insert(row.month.clone()))
                 .collect();
+            kept.reverse();
+            self.months = kept;
             let excess = self.months.len().saturating_sub(12);
             if excess > 0 {
                 self.months.drain(0..excess);
@@ -892,6 +917,14 @@ impl Book {
         if facts.held {
             self.life.held_s += dt;
         }
+        // A bring-up to the home pose is the torque's rising edge, upstream's
+        // own rule (`robotd/src/vetbook.rs`: `if f.torqued && !self.torqued`).
+        // Counting it on the edge, not the level, is what makes it a number
+        // of times rather than a number of ticks.
+        if facts.torqued && !self.last_torqued {
+            self.life.wake_ups = self.life.wake_ups.saturating_add(1);
+        }
+        self.last_torqued = facts.torqued;
     }
 
     /// Count a skill, by name.
@@ -980,6 +1013,7 @@ impl Book {
             "sitting_s": self.life.sitting_s,
             "held_s": self.life.held_s,
             "boots": self.life.boots,
+            "starts": self.life.starts,
             "falls": self.life.falls,
             "soft_landings": self.life.soft_landings,
             "pickups": self.life.pickups,
@@ -1621,6 +1655,63 @@ mod tests {
             "the oldest rows fall off the front"
         );
         assert_eq!(book.days[29].day, "2026-10-05");
+    }
+
+    /// A save that names the same day twice is one day: the week and month
+    /// reports sum the rows, so a duplicate would be counted twice with no
+    /// error the parent could see. The last occurrence wins, as a rollover's
+    /// later write would.
+    #[test]
+    fn a_duplicated_day_row_is_counted_once() {
+        let mut book = Book::default();
+        let saved = serde_json::json!({
+            "days": [
+                {"day": "2026-11-17", "metres": 1.0, "powered_s": 10.0, "rolls": 0},
+                {"day": "2026-11-18", "metres": 2.0, "powered_s": 20.0, "rolls": 0},
+                {"day": "2026-11-18", "metres": 3.0, "powered_s": 30.0, "rolls": 0},
+            ],
+            "months": [
+                {"month": "2026-10", "metres": 1.0, "powered_s": 1.0, "rolls": 0},
+                {"month": "2026-10", "metres": 5.0, "powered_s": 5.0, "rolls": 0},
+            ],
+        });
+        book.restore_days(&saved, "2026-11-19");
+        assert_eq!(book.days.len(), 2, "one row per day: {:?}", book.days);
+        assert_eq!(book.days[1].metres, 3.0, "the last write wins");
+        assert_eq!(book.months.len(), 1, "one bucket per month");
+        assert_eq!(book.months[0].metres, 5.0);
+    }
+
+    /// `wake_ups` is the torque's rising edge, not its level: a duck held up
+    /// for a hundred ticks was brought up once. `starts` advances with the
+    /// launch the same way `boots` does.
+    #[test]
+    fn a_bring_up_is_counted_on_the_rising_edge() {
+        let mut book = Book::default();
+        let torqued = |dt: f64| Facts {
+            powered: true,
+            torqued: true,
+            dt,
+            ..Facts::default()
+        };
+        let limp = |dt: f64| Facts {
+            powered: true,
+            dt,
+            ..Facts::default()
+        };
+        for _ in 0..50 {
+            book.tick(torqued(0.02));
+        }
+        assert_eq!(book.life.wake_ups, 1, "one bring-up, not fifty ticks");
+        for _ in 0..10 {
+            book.tick(limp(0.02));
+        }
+        for _ in 0..10 {
+            book.tick(torqued(0.02));
+        }
+        assert_eq!(book.life.wake_ups, 2, "the second bring-up counts");
+        assert_eq!(book.summary()["wake_ups"], serde_json::json!(2));
+        assert_eq!(book.summary()["starts"], serde_json::json!(book.life.starts));
     }
 
     /// The cold-start trap: the restore lands after the day rolled, and a save

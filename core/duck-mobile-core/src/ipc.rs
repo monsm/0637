@@ -110,6 +110,14 @@ const MAX_CONNECTIONS: usize = 16;
 /// How long one accepted connection may keep the accept loop from noticing shutdown.
 const ACCEPT_POLL_MS: u64 = 20;
 
+/// How long a connection may sit with nothing to say before it gives its
+/// slot back. The official daemon keeps an idle client forever (a tokio task
+/// costs nothing); a phone process has 16 threads to spend, so an idle
+/// client that never subscribed is closed after this. A connection that has
+/// subscribed is a real session — its state writer keeps streaming — and it
+/// is not closed on this clock.
+const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// The robot-side behaviours, injected by the wiring ticket.
 ///
 /// Everything returns official wire types, so the answer's shape is guaranteed by
@@ -533,7 +541,14 @@ pub fn start_listener(listener: TcpListener, handlers: Arc<dyn RobotHandlers>) -
                     }
                 };
                 stream.set_nonblocking(false).ok();
-                if live.load(Ordering::SeqCst) >= MAX_CONNECTIONS {
+                // The cap is claimed on the accept thread, not inside the
+                // handler: a check here and an increment there leaves a
+                // window in which N connects all pass the check, so the cap
+                // does not bound anything under a burst. `fetch_add` returns
+                // the value before the increment, so this is check-and-take
+                // in one step, exactly as intent.rs does it.
+                if live.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+                    live.fetch_sub(1, Ordering::SeqCst);
                     // Over capacity: say so in the protocol's own vocabulary and let
                     // the client retry. The line is written best-effort; the
                     // connection closes either way.
@@ -549,16 +564,18 @@ pub fn start_listener(listener: TcpListener, handlers: Arc<dyn RobotHandlers>) -
                 }
                 let handlers = handlers.clone();
                 let registry = registry.clone();
-                let live = live.clone();
+                // The slot was claimed above; the handler's own copy is what
+                // gives it back when the connection ends.
+                let live_for_conn = live.clone();
                 // A refused thread drops only this connection, never the listener.
                 let spawned = std::thread::Builder::new()
                     .name("duck-robot-ipc-conn".to_owned())
                     .spawn(move || {
-                        live.fetch_add(1, Ordering::SeqCst);
                         let _ = serve_connection(stream, handlers, registry);
-                        live.fetch_sub(1, Ordering::SeqCst);
+                        live_for_conn.fetch_sub(1, Ordering::SeqCst);
                     });
                 if spawned.is_err() {
+                    live.fetch_sub(1, Ordering::SeqCst);
                     let _ = std::thread::sleep(Duration::from_millis(10));
                 }
             }
@@ -645,12 +662,37 @@ fn serve_connection(
     handlers: Arc<dyn RobotHandlers>,
     registry: Arc<Mutex<Vec<SubEntry>>>,
 ) -> std::io::Result<()> {
+    // An idle or half-open client must not hold one of the MAX_CONNECTIONS
+    // slots forever: a blocked read with no timeout never returns, and a
+    // local process that opens sixteen and says nothing takes the whole face
+    // down. The timeout is only for a connection that has not subscribed —
+    // a subscriber's session is what it exists for, and it waits as long as
+    // its stream is wanted — so it is set again at the top of every read.
     let write: WriteHalf = Arc::new(Mutex::new(stream.try_clone()?));
     let mut reader = BufReader::new(stream);
     let mut conn = ConnState::new(registry, write.clone());
 
     loop {
-        let incoming = read_line_capped(&mut reader, MAX_LINE)?;
+        let idle_timeout = if conn.guard.is_some() {
+            None
+        } else {
+            Some(IDLE_TIMEOUT)
+        };
+        reader.get_ref().set_read_timeout(idle_timeout)?;
+        let incoming = match read_line_capped(&mut reader, MAX_LINE) {
+            Ok(incoming) => incoming,
+            // A timeout here is an idle client, not a protocol error: close
+            // it and free the slot.
+            Err(error) => {
+                if matches!(
+                    error.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) {
+                    return Ok(());
+                }
+                return Err(error);
+            }
+        };
         let line = match incoming {
             Incoming::Eof => return Ok(()),
             Incoming::TooLong => {
