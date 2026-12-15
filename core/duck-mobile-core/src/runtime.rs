@@ -5607,11 +5607,8 @@ mod tests {
         assert_eq!(bound_push([0.0, f64::INFINITY, 0.0]), None);
         assert_eq!(bound_push([0.0, 0.0, f64::NEG_INFINITY]), None);
         assert_eq!(bound_push([f64::MAX, f64::MAX, 0.0]), None);
-        let held = bound_push([3.0, 4.0, 0.0])
-            .expect("a finite shove is held, not refused");
-        assert!(
-            (held[0] - 0.6).abs() < 1e-12 && (held[1] - 0.8).abs() < 1e-12
-        );
+        let held = bound_push([3.0, 4.0, 0.0]).expect("a finite shove is held, not refused");
+        assert!((held[0] - 0.6).abs() < 1e-12 && (held[1] - 0.8).abs() < 1e-12);
         assert_eq!(held[2], 0.0);
         let length = held.iter().map(|value| value * value).sum::<f64>().sqrt();
         assert!((length - PUSH_MAX_MPS).abs() < 1e-12);
