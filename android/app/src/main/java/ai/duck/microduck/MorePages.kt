@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -144,42 +145,56 @@ private fun loadBranchB(folder: String, context: Context, scope: CoroutineScope)
  */
 private fun pushCompare(context: Context, scope: CoroutineScope) {
     scope.launch {
-        val forkVerdict = withContext(Dispatchers.IO) {
-            // The last "branch-b" goes first: /branch/select picks the
-            // FIRST branch with that label, so without the drop a second
-            // press (or one after a Policy A/B load, which uses the same
-            // label) would select and shove the older fork, and every
-            // press would add another branch until the cap refused it.
-            postBranchVerdict("/branch/drop", """{"label":"branch-b"}""")
-            postBranchVerdict("/checkpoint", "{}")
-            postBranchVerdict("/fork", """{"label":"branch-b"}""")
-        }
-        val verdict = if (forkVerdict != null) {
-            forkVerdict
-        } else {
-            val selectVerdict = withContext(Dispatchers.IO) {
-                postBranchVerdict("/branch/select", """{"label":"branch-b"}""")
+        try {
+            val forkVerdict = withContext(Dispatchers.IO) {
+                // The last "branch-b" goes first: /branch/select picks the
+                // FIRST branch with that label, so without the drop a second
+                // press (or one after a Policy A/B load, which uses the same
+                // label) would select and shove the older fork, and every
+                // press would add another branch until the cap refused it.
+                postBranchVerdict("/branch/drop", """{"label":"branch-b"}""")
+                postBranchVerdict("/checkpoint", "{}")
+                postBranchVerdict("/fork", """{"label":"branch-b"}""")
             }
-            if (selectVerdict != null) {
-                selectVerdict
+            val verdict = if (forkVerdict != null) {
+                forkVerdict
             } else {
-                val pushVerdict = withContext(Dispatchers.IO) {
-                    postBranchVerdict("/push", """{"vx":0.6,"vy":0.0,"vz":0.0}""")
+                val selectVerdict = withContext(Dispatchers.IO) {
+                    postBranchVerdict("/branch/select", """{"label":"branch-b"}""")
                 }
-                // Back to the trunk: the screen was watching the duck it is
-                // watching again. An empty label is the core's own trunk.
+                if (selectVerdict != null) {
+                    selectVerdict
+                } else {
+                    val pushVerdict = withContext(Dispatchers.IO) {
+                        postBranchVerdict("/push", """{"vx":0.6,"vy":0.0,"vz":0.0}""")
+                    }
+                    // Back to the trunk: the screen was watching the duck it is
+                    // watching again. An empty label is the core's own trunk.
+                    withContext(Dispatchers.IO) {
+                        postBranchVerdict("/branch/select", """{"label":""}""")
+                    }
+                    pushVerdict
+                }
+            }
+            android.widget.Toast.makeText(
+                context,
+                verdict ?: Copy.pushCompareDone,
+                if (verdict == null) android.widget.Toast.LENGTH_SHORT
+                else android.widget.Toast.LENGTH_LONG,
+            ).show()
+        } finally {
+            // The sheet can close in the middle of the chain, and the
+            // coroutine goes with it: the core would keep watching
+            // branch B after the sheet is gone. NonCancellable makes
+            // the last post happen even so, which is what iOS gets for
+            // free - its chain runs on the controller and is never
+            // cancelled.
+            withContext(NonCancellable) {
                 withContext(Dispatchers.IO) {
                     postBranchVerdict("/branch/select", """{"label":""}""")
                 }
-                pushVerdict
             }
         }
-        android.widget.Toast.makeText(
-            context,
-            verdict ?: Copy.pushCompareDone,
-            if (verdict == null) android.widget.Toast.LENGTH_SHORT
-            else android.widget.Toast.LENGTH_LONG,
-        ).show()
     }
 }
 
@@ -654,6 +669,11 @@ private suspend fun loadPolicyOnBranchB(folder: String): String? {
 internal object PalmHeart {
     @Volatile private var heart: Heart? = null
     @Volatile private var poll: Job? = null
+    /** Whether the heart is on. The poll only reads while it is: a 1 Hz
+     *  loopback request for a heart that is switched off is work nobody
+     *  asked for. The tick keeps running either way, so the beat resumes
+     *  the moment the heart is switched on again. */
+    @Volatile private var enabled = false
     /** The last bpm polled; the panel row shows it. 0 before the first read. */
     @Volatile var bpm: Double = 0.0
         private set
@@ -677,6 +697,11 @@ internal object PalmHeart {
      *  main looper, where Heart's own contract says the palm is felt. A
      *  failed /state read keeps the last reading, the same honesty the
      *  sheets' polls have. */
+    /** Whether the heart is on; the poll reads only while it is. */
+    fun setEnabled(on: Boolean) {
+        enabled = on
+    }
+
     fun start() {
         if (poll != null) return
         synchronized(this) {
@@ -684,8 +709,10 @@ internal object PalmHeart {
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             poll = scope.launch {
                 while (true) {
-                    withContext(Dispatchers.IO) {
-                        fetchCare()?.let { bpm = it.heartBpm }
+                    if (enabled) {
+                        withContext(Dispatchers.IO) {
+                            fetchCare()?.let { bpm = it.heartBpm }
+                        }
                     }
                     delay(1000)
                 }
@@ -724,6 +751,8 @@ internal fun DuckPanelSheet(
     var bpmState by remember { mutableStateOf(PalmHeart.bpm) }
     LaunchedEffect(heartOn) {
         heart.setEnabled(heartOn)
+        // The process-owned poll reads only while the heart is on.
+        PalmHeart.setEnabled(heartOn)
         prefs.edit().putBoolean("duck_heart_on", heartOn).apply()
     }
     LaunchedEffect(Unit) {
