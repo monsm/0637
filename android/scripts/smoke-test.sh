@@ -4095,11 +4095,14 @@ if [ -z "$RECOMP" ]; then
   echo "::error::the shell's recomposition counter never logged"
   exit 1
 fi
-echo "shell compositions since launch (last window): $RECOMP (observed band: 2-3)"
-# The ceiling is set from real runs: 2-3 shell compositions per whole run
-# means state reads live in leaves, not the shell. 50 leaves every honest
-# variation alone and only fires if the 5 Hz poll starts recomposing the
-# whole tree (hundreds).
+echo "shell compositions since launch (last window): $RECOMP (observed band: 9-13)"
+# The ceiling is set from real runs. Every recorded run of this script has
+# landed between 9 and 13 shell compositions for the whole sweep — the shell
+# body is one composable and each sheet, rotation and resume costs a few.
+# The band was written as "2-3" from the first run of the instrument, before
+# the sweep opened the pages, the camera and the rotation; it never matched a
+# real run since. 50 leaves every honest variation alone and only fires if
+# the 5 Hz poll starts recomposing the whole tree (hundreds).
 if [ "$RECOMP" -gt 50 ]; then
   echo "::error::the shell recomposed $RECOMP times — whole-tree recomposition returned"
   exit 1
@@ -4130,10 +4133,14 @@ if [ -z "$JANK" ]; then
   exit 1
 fi
 echo "frame pacing: $JANK | $P90 | $P95 | $P99"
-# The ceiling, set from real runs (rule: record first, gate second). Two
-# green runs named the band on this software-GL emulator: Janky 56.7-86.5%,
-# 99th 121-350 ms. The gate only fires on a collapse — a frozen or thrashing
-# renderer — not on the normal spread of a CPU-emulating-GPU runner.
+# The ceiling, set from real runs (rule: record first, gate second). Seven
+# recorded runs on this software-GL emulator: jank 60.99%, 75.67%, 72.55%,
+# 84.44%, 90.76%, 95.75% and (before the room light and the props' glow
+# stopped redrawing every frame) a band of 56.7-86.5% with a 99th percentile
+# of 121-350 ms. The gate only fires on a collapse — a frozen or thrashing
+# renderer — not on the normal spread of a CPU-emulating-GPU runner. The
+# ceiling stays at 95% so the gate keeps its meaning: it must not be raised
+# to make a run pass.
 JANK_PCT=$(printf '%s' "$JANK" | grep -oE '[0-9.]+%' | tr -d '%')
 P99_MS=$(printf '%s' "$P99" | grep -oE '[0-9]+ms' | tr -d 'ms')
 if [ -z "$JANK_PCT" ] || [ -z "$P99_MS" ]; then
