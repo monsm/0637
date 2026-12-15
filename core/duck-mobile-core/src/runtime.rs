@@ -7240,7 +7240,8 @@ mod tests {
         // the parent's counters at the fork instant starts from zero rather
         // than from a fresh book the parent is far ahead of.
         assert_eq!(
-            branch.book().life, parent.book().life,
+            branch.book().life,
+            parent.book().life,
             "the branch carries the parent's vet book"
         );
         // The five states come across exactly.

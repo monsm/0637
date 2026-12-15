@@ -1259,7 +1259,9 @@ mod tests {
         }
         assert_eq!(answered, 1, "one host, one greeting a second");
         assert!(
-            duck.peers.iter().any(|peer| peer.id == paired_row && peer.paired),
+            duck.peers
+                .iter()
+                .any(|peer| peer.id == paired_row && peer.paired),
             "the paired neighbour keeps its row"
         );
         // Past the source window the next id is a new greeting again.
@@ -1305,7 +1307,9 @@ mod tests {
         );
         assert_eq!(duck.peers.len(), MAX_PEERS);
         assert!(
-            duck.peers.iter().any(|peer| peer.id == paired_row && peer.paired),
+            duck.peers
+                .iter()
+                .any(|peer| peer.id == paired_row && peer.paired),
             "the paired neighbour keeps its row"
         );
     }
