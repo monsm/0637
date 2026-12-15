@@ -385,9 +385,12 @@ jobs:
             --predicate 'process == "Duck"' > ios/build/uitest-syslog.log 2>&1 &
           UITEST_LOG_PID=$!
           # The stream is stopped at the end of this step, not by an EXIT
-          # trap: the trap line swallowed the rest of the script (the
-          # quotes ended the trap early and the shell read the rest as
-          # commands).
+          # trap (run 49614959599: the trap line did exactly that - the
+          # quotes ended the trap early, the shell read the rest of the
+          # step as commands, and the UI test never ran; twenty minutes
+          # of log archaeology for a step that never started). A trap
+          # with single quotes inside a run block is a footgun: the YAML
+          # does not protect the shell from its own quoting.
           if ! xcodebuild test \
             -project ios/Duck.xcodeproj \
             -scheme Duck \
