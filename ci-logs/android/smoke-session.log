@@ -1,14 +1,14 @@
 Performing Streamed Install
 Success
 Starting: Intent { cmp=ai.duck.microduck/.MainActivity (has extras) }
-app alive with pid 2225
+app alive with pid 2146
 8765
-{"bringup":2,"care":{"asleep":false,"bond":0.0998189814814803,"budget_base_s":0.04,"budget_s":null,"heart_bpm":77.7,"hunger":0.15579259259258713,"idle_s":15.64,"last_touch":0,"mood":0.3606699082069322,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":15.6}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":null,"gravity":[0.018519179665072327,0.0017657007412574012,-0.9998269461688974],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.14648412864439103,-0.12337481875810309,-0.045241370360929664,-0.01987136016377941],"takeover":1.0},"label":"walk","last_emotion_sound":"emotion:angry","last_heard":null,"last_ride_segment":null,"last_sound":"emotion:angry","leds":{"bars":2,"battery_percent":47.11665959510937,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":0,"day_started":{"claps":0,"day":"2026-12-15","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.04,"rolls":0,"sit_downs":0,"skills_total":0,"soft_landings":0,"whistles":0},"days":[],"emotions":{"angry":1},"events":["fell","emotion:angry","idle_ritual"],"falls":1,"fed":0,"friends":{},"ground_picks":0,"held_s":0.0,"longest_walk":0.0,"metres":0.33527142016139233,"months":[],"pets":0,"pickups":0,"power_offs":0,"powered_s":15.639999999999755,"sit_downs":0,"sitting_s":0.0,"skills":{},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":13.639999999999798,"torqued_s":15.639999999999755,"traits":{},"traits_backfilled":true,"unlocks":{"emotion:angry":"2026-12-15"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":0.0,"whistles":0},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":null,"pad":{"on":false,"port":4210},"path":{"active":false,"finished":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":null,"peers":{"peers":[]},"performance":{"fps":14.872314118939695,"ticks_per_second":50.565868004394964},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":1,"anchor_xy":[0.04105642080271733,-0.0299877646427505],"position":[0.005835039562126436,-0.014815313936613908,0.11611085794246373],"yaw":0.7815528948839895},"powered_off":false,"proprioception":{"battery_percent":47.08851581783564,"currents_ma":[24.033344949111623,72.39865429774738,52.58724296097427,203.87581568658499,61.9886930839491,67.16334834685419,175.6344009706119,32.009578736959426,43.04129393312442,0.0,20.628576137819923,71.86916727840685,105.52842476475854,306.4299072729258,116.8306527544892],"has_mouth":false,"imu":{"gravity":[0.018328633232291298,0.0015983690935149923,-0.9998307388853749],"gyro":[-0.03983563649057494,0.012405092440760417,-0.026207223275302283],"quat":[0.9245716682921558,-0.004229922979094009,0.008169351804329565,0.38089709848480974]},"imu_ready":true,"mouth":0.2726531597732502,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.003223121166229248,"picked_up":false,"positions":[0.048253615467986004,-0.07781827056353485,-0.4574760772327217,0.05036374962493434,0.49078533180491307,0.10660472651588128,0.2555956804948173,-0.0836668026018921,-0.024747906320196744,0.0,-0.008849606512003986,0.08170108546798255,0.44189804241540775,-0.03677712238327957,-0.4635256028463151],"targets":[0.013675737773525213,-0.14559923548418646,-0.40160981228065473,-0.10403511879325456,0.5495108204469097,0.16866469551567567,0.12240964012399147,-0.07683712853927585,-0.07157581071450637,0.07928787479061154,0.02275551912257772,0.1439453720116018,0.35745116690711504,0.18253241575228774,-0.5580600831457166],"velocities":[-0.009424636863082671,-0.00047636477513649905,0.0038763004660647047,0.00005831925485440644,0.008210150444711278,0.0007035592350603345,-0.000939626642302221,-0.007962607365504009,-0.01600107605912313,0.0,0.005760358698538816,0.0035100903715147,-0.001415042923628992,0.0002651522011892282,-0.002289359410421573],"volts":7.35341625308537},"quests":{"best_streak":0,"completed_today":0,"day":"2026-12-15","last_completed_day":"","quests":[{"done":false,"id":"roll","progress":0.0,"target":2.0,"title_en":"Roll over twice","title_zh":"翻两个滚"},{"done":false,"id":"pet","progress":0.0,"target":3.0,"title_en":"Pet the duck 3 times","title_zh":"摸摸鸭子 3 次"},{"done":false,"id":"hold","progress":0.0,"target":1.0,"title_en":"Pick the duck up","title_zh":"把鸭子抱起来"}],"streak":0},"rule_event":null,"sound_event":null,"speed":1.0,"tick":782,"trunk":[0.03679452532218896,-0.020448860609536972,0.11548643858076367]}
+{"bringup":2,"care":{"asleep":false,"bond":0.09983240740740632,"budget_base_s":0.06,"budget_s":null,"heart_bpm":77.7,"hunger":0.1553629629629579,"idle_s":14.48,"last_touch":0,"mood":0.35994849219141717,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":14.4}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":null,"gravity":[0.006629851824801299,0.0015404958246377238,-0.9999768357004042],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.0822816879163698,-0.018357268274222533,-0.15839846771144728,0.014740889848115231],"takeover":1.0},"label":"walk","last_emotion_sound":"emotion:angry","last_heard":null,"last_ride_segment":null,"last_sound":"emotion:angry","leds":{"bars":2,"battery_percent":47.1664688563186,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":0,"day_started":{"claps":0,"day":"2026-12-15","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.06,"rolls":0,"sit_downs":0,"skills_total":0,"soft_landings":0,"whistles":0},"days":[],"emotions":{"angry":1},"events":["fell","emotion:angry","idle_ritual"],"falls":1,"fed":0,"friends":{},"ground_picks":0,"held_s":0.0,"longest_walk":0.0,"metres":0.32974465674272235,"months":[],"pets":0,"pickups":0,"power_offs":0,"powered_s":14.47999999999978,"sit_downs":0,"sitting_s":0.0,"skills":{},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":12.479999999999823,"torqued_s":14.47999999999978,"traits":{},"traits_backfilled":true,"unlocks":{"emotion:angry":"2026-12-15"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":0.0,"whistles":0},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":null,"pad":{"on":false,"port":4210},"path":{"active":false,"finished":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":null,"peers":{"peers":[]},"performance":{"fps":10.900687898513231,"ticks_per_second":50.53955298401589},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":1,"anchor_xy":[0.02919300941930779,-0.04229744943800538],"position":[0.005176537138312121,-0.015836692307636787,0.11607724168335552],"yaw":0.7687789875692199},"powered_off":false,"proprioception":{"battery_percent":46.817606571971936,"currents_ma":[3.889593274908741,85.84971901765263,53.19759239441682,234.31240545473526,61.54313287675906,122.17521694198851,288.9408113198336,47.610802185609224,23.01313043079287,0.0,7.184013442688203,85.7432348133947,112.8093263022303,326.30734329699425,120.39085025736514],"has_mouth":false,"imu":{"gravity":[0.006334932914738391,0.00199599673997117,-0.9999779420677121],"gyro":[-0.023072648383320012,-0.01417610180268216,-0.018364445132525185],"quat":[0.9270212436012396,-0.002112970269252871,0.00256209343787468,0.3749941132149497]},"imu_ready":true,"mouth":0.31132448148965036,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.003130674362182617,"picked_up":false,"positions":[0.02626047364532477,-0.07738283653884773,-0.45676887768592533,0.04957371469786112,0.49948470787173843,0.10757854899349309,0.4404532881663379,-0.2573448155318458,-0.01094455694946593,0.0,-0.007652179602329985,0.08199231209982423,0.44695982100275033,-0.038456252229675046,-0.4804845324423002],"targets":[0.026778266969371044,-0.15285728502767668,-0.4023631221303609,-0.12273327842258017,0.5544555692163954,0.20305390017039682,0.19772968438832134,-0.21050042093962484,-0.04449440781651483,0.1029108409423324,0.015871975452555594,0.1551239417902008,0.3579935090640345,0.19371187668914247,-0.571632365700223],"velocities":[-0.02103279872244065,0.0005387098525843669,0.005474671759875861,-0.0005866060957083943,0.009600589981445704,0.00007119544521028137,-0.2569135740558797,0.27595677390957185,-0.0002768065595456946,0.0,0.0009588413235052405,-0.0003531583755219478,0.00013310931294719693,-0.0011083344526442622,0.0030854592683794684],"volts":7.3490817051515505},"quests":{"best_streak":0,"completed_today":0,"day":"2026-12-15","last_completed_day":"","quests":[{"done":false,"id":"roll","progress":0.0,"target":2.0,"title_en":"Roll over twice","title_zh":"翻两个滚"},{"done":false,"id":"pet","progress":0.0,"target":3.0,"title_en":"Pet the duck 3 times","title_zh":"摸摸鸭子 3 次"},{"done":false,"id":"hold","progress":0.0,"target":1.0,"title_en":"Pick the duck up","title_zh":"把鸭子抱起来"}],"streak":0},"rule_event":null,"sound_event":null,"speed":1.0,"tick":724,"trunk":[0.03611778745567441,-0.021295100221530378,0.11558831655887142]}
 emotions staged: 13
-performance: 49.75884638819846 ticks/s
-idle: takeover=1.0 head=0.5398547030916122
-care doze state: {"care":{"asleep":true,"bond":0.39879629629629565,"budget_base_s":0.04,"budget_s":null,"heart_bpm":46.0,"hunger":0.9385185185185198,"idle_s":20.56,"last_touch":503,"mood":-0.3159128226746943,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":30.6}},"care_time_scale":200.0}
-care: hunger 0.1604592592592494 -> 0.00038518518518518546, bond 0.12965925925925703 -> 0.14965347222221995, doze and wake ok
+performance: 49.475641859598646 ticks/s
+idle: takeover=1.0 head=0.4898262739206113
+care doze state: {"care":{"asleep":true,"bond":0.3986574074074067,"budget_base_s":0.06,"budget_s":null,"heart_bpm":46.0,"hunger":0.9429629629629643,"idle_s":17.46,"last_touch":456,"mood":-0.35283075750309234,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":26.5}},"care_time_scale":200.0}
+care: hunger 0.1589407407407323 -> 0.0003925925925925929, bond 0.12970624999999808 -> 0.149700462962961, doze and wake ok
 --- night ---
 night: on -> asleep and quiet, pet -> woken_by_touch, off ok
 parent: 1 min -> bed at 200x, pet wakes, 0 -> unlimited
@@ -17,3 +17,102 @@ room sounds: clap and whistle ok
 block rules: clap -> roulade ok (1 -> 2)
 block rules: clap -> blue lamp ok
 --- neighbours ---
+neighbours: the host peer is greeted with hello
+neighbours: gift emotion laugh received and recorded
+neighbours: treat sent to the host peer and the packet left the app
+neighbours: LAN socket, peer list and gifts ok
+neighbours: chorus joined, performed and led ok
+vet book export: markdown and json ok
+--- daily quests ---
+daily quests: 3 goals for 2026-12-15
+daily quests: progress stays honest after an action
+daily quests: a February streak survives March 1st (streak=3)
+daily quests: the shell's saved board restores with its progress (pet=0.5)
+fingerprint: "fingerprint":"69b4e43b681bead51f5736ff810c269316d5cb19903db6db3794b88c36bfe5c1"
+{"bringup":2,"care":{"asleep":false,"bond":0.21983425925925817,"budget_base_s":44.1400000000013,"budget_s":null,"heart_bpm":78.1,"hunger":0.1553037037036987,"idle_s":0.42,"last_touch":256,"mood":0.4699959730043527,"night":{"active":false,"started_tick":0},"parent":{"left_s":0.0,"used_s":12.8}},"care_time_scale":1.0,"carrying":false,"chorus":{"active":false,"moves":[],"peers":0,"role":"","started_tick":0},"emotion":null,"fallen":false,"gain":200,"gift_event":{"from":"c1feed01","from_name":"Sunny","kind":"emotion","ok":false,"tick":1995,"value":"laugh"},"gravity":[0.025372049500195566,0.06263299778787634,-0.9977140706095442],"health":{"reasons":[],"verdict":"healthy"},"idle":{"head":[0.0,0.0,0.0,0.0],"takeover":0.0},"label":"walk","last_emotion_sound":null,"last_heard":{"text":"站起来","tick":856},"last_ride_segment":null,"last_sound":"alarm","leds":{"bars":2,"battery_percent":46.4675603320034,"color":null,"flashlight":0,"gauge":"Two","status":"Healthy"},"life":{"boots":1,"claps":3,"day_started":{"claps":3,"day":"2026-12-15","falls":3,"fed":1,"ground_picks":1,"metres":1.7254639573195507,"pets":5,"pickups":0,"powered_s":44.1400000000013,"rolls":2,"sit_downs":0,"skills_total":2,"soft_landings":0,"whistles":1},"days":[{"claps":3,"day":"2026-12-15","falls":3,"fed":1,"ground_picks":1,"metres":1.7,"pets":5,"pickups":0,"powered_s":43.4,"rolls":2,"sit_downs":0,"soft_landings":0,"whistles":1},{"claps":0,"day":"2026-03-01","falls":0,"fed":0,"ground_picks":0,"metres":0.0,"pets":0,"pickups":0,"powered_s":0.7,"rolls":0,"sit_downs":0,"soft_landings":0,"whistles":0}],"emotions":{"angry":1,"curious":1,"excited":1,"laugh":2,"sad":1},"events":["fell","emotion:angry","idle_ritual","emotion:curious","skill:roulade","fell","feed","ground_pick","pet","pet","pet","woken_by_touch","emotion:excited","quest:pet","pet","clap","emotion:laugh","whistle","emotion:sad","sad","clap","skill:roulade","quest:roll","clap","fell","gift:emotion:laugh","chorus","pet","emotion:laugh","chorus","fell","fell"],"falls":5,"fed":1,"friends":{"c1feed01":{"choruses":1,"first_day":"2026-12-15","gifts":0,"name":"Sunny"}},"ground_picks":1,"held_s":0.0,"longest_walk":0.0,"metres":2.9160081250884105,"months":[{"claps":3,"falls":3,"fed":1,"ground_picks":1,"metres":1.7,"month":"2026-12","pets":5,"pickups":0,"powered_s":43.4,"rolls":2,"sit_downs":0,"soft_landings":0,"whistles":1},{"claps":0,"falls":0,"fed":0,"ground_picks":0,"metres":0.0,"month":"2026-03","pets":0,"pickups":0,"powered_s":0.7,"rolls":0,"sit_downs":0,"soft_landings":0,"whistles":0}],"pets":5,"pickups":0,"power_offs":0,"powered_s":56.9400000000033,"sit_downs":0,"sitting_s":0.0,"skills":{"roulade":2},"soft_landings":0,"sound_pets":0,"stand_ups":0,"standing_s":48.140000000001926,"torqued_s":56.9400000000033,"traits":{},"traits_backfilled":true,"unlocks":{"emotion:angry":"2026-12-15","emotion:curious":"2026-12-15","emotion:excited":"2026-12-15","emotion:laugh":"2026-12-15","emotion:sad":"2026-12-15","skill:roulade":"2026-12-15"},"unlocks_backfilled":true,"wake_ups":0,"walking_s":2.800000000000002,"whistles":1},"limited_by":[],"mode":"walk","night":{"active":false,"quiet_s":0.0,"started_tick":0},"notice":"no such sound: bark","pad":{"on":false,"port":4210},"path":{"active":false,"finished":false,"points":[],"reached":0,"total":0},"paused":false,"peer_event":{"from":"c1feed01","kind":"greeted","name":"Sunny","tick":1966},"peers":{"id":"77ea7983","name":"CI Android","pair_code_set":true,"peers":[],"port":8766},"performance":{"fps":7.926311633020158,"ticks_per_second":50.53023666050351},"pet_detect":{"petting":false,"since_tick":null},"pose":{"anchor_foot":0,"anchor_xy":[0.24326124944650837,0.28671800205518294],"position":[0.2752697876899067,0.259226890215519,0.11857528290138367],"yaw":0.734160610433517},"powered_off":false,"proprioception":{"battery_percent":43.68431420411352,"currents_ma":[74.63646424397365,59.09036512821566,325.6226388862193,529.0176784004692,139.27130635647458,109.83211280056034,46.90003819903421,232.84507101434758,36.510884214340464,0.0,87.15628273449559,100.98708973379793,129.2937700205316,352.07747418731975,100.40612275400477],"has_mouth":false,"imu":{"gravity":[0.026853706820769416,0.06019881879342457,-0.9978251252829141],"gyro":[-0.5339901673797216,0.0217789561455973,-0.5543800238203022],"quat":[0.9327262928465879,-0.03293155715198689,0.001717527900509117,0.3590741222562813]},"imu_ready":true,"mouth":0.0,"names":["left_hip_yaw","left_hip_roll","left_hip_pitch","left_knee","left_ankle","neck_pitch","head_pitch","head_yaw","head_roll","mouth","right_hip_yaw","right_hip_roll","right_hip_pitch","right_knee","right_ankle"],"p_held":0.0017886459827423096,"picked_up":false,"positions":[-0.05992487822721257,-0.0699046090683376,-0.45153893509640447,0.028338395957864478,0.4610191938515128,0.13519497496931504,0.37660656949015653,0.07920157706012915,-0.00946147791669788,0.0,0.06992722343704928,0.07304609061733519,0.17494839754872224,-0.08950560153098364,-0.3057966314501782],"targets":[-0.14189557792465748,0.0030636665159016994,-0.1259472197651455,-0.5908588777401886,0.23581611405392727,0.2509692998088153,0.3561459465176805,-0.1763318668703513,-0.042932918596218714,-0.08726646259971647,-0.01797141153038332,0.00046738718518484976,0.2592553983566054,-0.685519628339115,-0.5551512973781925],"velocities":[-0.16674613594849105,0.7116603003789573,1.174594152029535,-2.527603784881729,-3.1970644100879864,0.010948831667811496,0.08847566006802042,0.5293514557150936,0.4712725084422006,0.0,0.3324640950805785,2.1117528706870425,-0.634197292259449,-3.5231796493261816,-1.5016325005783595],"volts":7.298949027265816},"quests":{"best_streak":1,"completed_today":0,"day":"2026-12-15","last_completed_day":"2026-12-14","quests":[{"done":false,"id":"pet","progress":0.5,"target":3.0,"title_en":"Pet the duck 3 times","title_zh":"摸摸鸭子 3 次"},{"done":false,"id":"roll","progress":0.0,"target":2.0,"title_en":"Roll over twice","title_zh":"翻两个滚"},{"done":false,"id":"walk","progress":0.5935130038457486,"target":2.0,"title_en":"Walk 2 m together","title_zh":"一起走 2 米"}],"streak":1},"rule_event":{"action":"light","tick":1934,"trigger":"clap","value":"blue"},"sound_event":{"kind":"clap","tick":1934},"speed":1.0,"tick":277,"trunk":[0.30200663723020427,0.2576316904100314,0.11887063892612186]}walk counted: 2.9052154713807528 m
+android-screen.png: 320x640 lit=72.4072% colours=64
+frame has content
+android-screen.png: region (0.3, 0.3, 0.7, 0.7) lit=82.7332% colours=64
+android-screen.png: colour (255,140,50) +/-110 -> 4352 px (want >= 150)
+android-screen.png: bright neutral shell (>= 120) -> 5876 px (want >= 600)
+android-screen.png: 320x640 lit=72.4072% colours=64
+frame has content
+android-screen-2.png: 320x640 lit=72.4268% colours=64
+frame has content
+android-screen.png vs android-screen-2.png: 4800/204800 pixels differ (2.3438%)
+the frames differ - the scene is live
+--- companion survives a restart ---
+care before restart: 0.42298518518518236 0.32990671296296237 False
+care survived restart: hunger/bond=0.424 0.330
+--- Director photo ---
+Director photo reached the preview with Save and Share
+--- first screen speaks human ---
+ui-b1-android.png: 320x640, 11378 colours, largest 1.4%
+first screen: 7 clickable controls
+first screen: no raw tokens, ticks, percentages or engine names; fully Chinese
+voice: the quack object queues the chirp
+props: a ball tap really started a kick (life.skills.kick_left 0 -> 1)
+props: the kick carries the duck's own peck voice (last_sound)
+props: a hoop tap really started a roll (life.skills.roulade 2 -> 3)
+mirror: two taps made two different real emotions (curious, then laugh)
+self-play: the idle duck played with a prop and strolled on its own (metres 4.437416244060982 -> 4.776875573073536)
+show: a long idle put on a three-beat show in order (roulade -> curious -> kick_left)
+dance: a real block pick recorded as a step and playback replayed it
+games: a happiness crossing made the duck roll once and nod
+games: a hungry duck grumbled on its own (last_sound=inquire)
+sleep: the idle duck cooed at 600 s and chirped at 690 s without resetting the doze, then dozed on time
+games sheet opened with: ['玩一玩', '×', '取景', '驱动', '看', '姿态', '策略 AB 试穿', '开', '推一把对比', '观测摘录', '自动存明信片', '开分支，B 载入另一套策略，两边看', '驱动', '回声游戏', '开始', '叽', '咕咕', '嗒']
+games: kick rally landed 2 left and 2 right real kicks
+games: the kick-rally card names today's quest (做 2 个动作)
+games: mood charade performed mock and the right answer earned a real yes
+games: the mood-charade card names today's quest (做 2 个表情)
+games: mood freeze called the round (动起来/定住 shown while real moods play)
+games: did-it-happen answered the real pets delta with a real yes
+games: the sound-simon card names today's quest (拍手两次)
+games: sound Simon heard the synthetic clap and said so
+games: reverse command made the duck sad (against laugh) and laugh (against sad)
+games: posture mirror performed sit, stand, ground_pick and roulade
+games: red light stopped the duck; green walked 0.83 m
+games: fast-forward set the real care clock to 60x and back to 1x
+games: find-it delivered curious, a real pet and a real kick
+games: little ledger showed today's real facts and the duck nodded
+games: whisper game queued chirp and the guess earned a real yes
+blocks: the five floor props are one-tap actions in the editor
+Chinese portrait screenshot: 320x640
+landscape screenshot: 640x320
+drawer: four groups, all rows, Chinese
+component state: the toggle row's selected trait flips with a real tap
+drawer screenshot: 320x640
+diary speak: honest note on screen, sheet alive after the tap
+skill verdict is human: no underscores
+--- layers: back key, one sheet, lone duck ---
+lone duck: ensemble and chorus affordances stay on the sheet
+back from a sheet returns to the first screen
+ring is open; pressing back next
+back closed the ring and the app survived
+handover: one sheet at a time (duck sheet closed, shelf open)
+--- first screen at font scale 2.0 ---
+large type: every verb and the time rail are on screen, no overlap
+--- dense sheets at font scale 2.0 ---
+More: first element focused; every clickable target >= 48 dp
+Blocks: first element focused; every clickable target >= 48 dp
+Dance Studio: first element focused; every clickable target >= 48 dp
+Play more: first element focused; every clickable target >= 48 dp
+echo game: Start began round 1 (the duck sang its sequence)
+rock paper scissors: the duck answered the throw and the tally row is readable
+Neighbours: first element focused; every clickable target >= 48 dp
+Daily quests: first element focused; every clickable target >= 48 dp
+Ducky diary: first element focused; every clickable target >= 48 dp
+Postcards: first element focused; every clickable target >= 48 dp
+Mood book: first element focused; every clickable target >= 48 dp
+AI companion: first element focused; every clickable target >= 48 dp
+This duck: first element focused; every clickable target >= 48 dp
+Tools: first element focused; every clickable target >= 48 dp
+Days: first element focused; every clickable target >= 48 dp
+Instrument: first element focused; every clickable target >= 48 dp
+--- recomposition counter ---
+shell compositions since launch (last window): 9 (observed band: 2-3)
+--- frame pacing (recorded, ceiling set from real runs) ---
+frame pacing: Janky frames: 442 (90.76%) | 90th percentile: 61ms | 95th percentile: 77ms | 99th percentile: 300ms
+frame pacing within the collapse ceiling (jank 90.76% <= 95, p99 300 ms <= 500)
+smoke test passed
