@@ -213,7 +213,7 @@ impl Lan {
     /// both sides. An unknown peer or a duck we have no code for is refused
     /// before anything leaves the socket.
     pub fn pair(&self, target: &str) -> Result<(), String> {
-        let mut inner = self
+        let inner = self
             .inner
             .lock()
             .map_err(|_| "the peer table is busy".to_owned())?;

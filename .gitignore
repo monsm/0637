@@ -20,6 +20,8 @@ work/.venv/
 work/traces/
 work/android/
 work/ort-ios/
+work/ort-win/
+work/ort-linux/
 work/mujoco-lib/
 work/*.zip
 work/*.exe

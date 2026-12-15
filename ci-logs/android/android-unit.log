@@ -24,33 +24,33 @@ Daemon will be stopped at the end of the build
 > Task :app:javaPreCompileDebugUnitTest
 > Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
-> Task :app:compileDebugUnitTestKotlin
-> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-> Task :app:processDebugUnitTestJavaRes
-
-> Task :app:testDebugUnitTest FAILED
-
-IntentClientTest > behaviour summary prefers the playing emotion, then the idle takeover STANDARD_OUT
-    BEHAVIOUR TEST expected=[yes fast 1.5/2.0s] actual=[yes fast 1.5/2.0s] language=English
-
-ProgressStoreTest > walking keeps the best single walk and the lifetime total FAILED
-    java.lang.AssertionError
-        at org.junit.Assert.fail(Assert.java:87)
-        at org.junit.Assert.assertTrue(Assert.java:42)
-        at org.junit.Assert.assertTrue(Assert.java:53)
-        at ai.duck.microduck.ProgressStoreTest.walking keeps the best single walk and the lifetime total(ProgressStoreTest.kt:117)
-
-218 tests completed, 1 failed
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/unittest-1796216283230.json
+> Task :app:compileDebugUnitTestKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/unittest-1797298373000.json
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':app:testDebugUnitTest'.
-> There were failing tests. See the report at: file:///home/runner/work/0637/0637/android/app/build/reports/tests/testDebugUnitTest/index.html
+Execution failed for task ':app:compileDebugUnitTestKotlin'.
+> Error while evaluating property 'friendPathsSet$kotlin_gradle_plugin_common' of task ':app:compileDebugUnitTestKotlin'.
+   > Could not resolve all files for configuration ':app:debugUnitTestCompileClasspath'.
+      > Could not resolve junit:junit:4.13.2.
+        Required by:
+            project :app
+         > Could not resolve junit:junit:4.13.2.
+            > Could not get resource 'https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom'.
+               > Could not GET 'https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.json:json:20240303.
+        Required by:
+            project :app
+         > Could not resolve org.json:json:20240303.
+            > Could not get resource 'https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.pom'.
+               > Could not GET 'https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.pom'. Received status code 429 from server: Too Many Requests
 
 * Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
 > Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
-BUILD FAILED in 17s
-22 actionable tasks: 6 executed, 16 up-to-date
+BUILD FAILED in 14s
+20 actionable tasks: 4 executed, 16 up-to-date

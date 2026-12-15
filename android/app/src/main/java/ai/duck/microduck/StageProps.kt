@@ -418,7 +418,7 @@ fun StagePropsStage(
         )
         drawCircle(
             color = DuckTheme.FoodHi.copy(alpha = 0.9f),
-            radius = 4.5 * unit,
+            radius = 4.5f * unit,
             center = ball - Offset(6 * unit, 7 * unit),
             alpha = ballAlpha,
         )
