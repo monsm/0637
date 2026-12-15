@@ -24,6 +24,7 @@ work/ort-win/
 work/ort-linux/
 work/mujoco-lib/
 work/*.zip
+work/*.log
 work/*.exe
 __pycache__/
 *.pyc
