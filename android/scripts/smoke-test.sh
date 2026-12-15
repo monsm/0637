@@ -2450,47 +2450,57 @@ for _ in $(seq 1 40); do
   sleep 0.4
 done
 # The room microphone is off by default, and the game says so instead of
-# waiting for a clap it cannot hear. The permission is granted here, the
-# game's own switch is tapped, and only then does the round start listening.
-# The switch is then verified, not assumed: a tap that lands on nothing
-# leaves the microphone off, the round answers "turn the room microphone on
-# first" and waits 25 s for a clap nothing can hear — the same log line as a
-# duck that heard nothing (run 49493383494 could not tell the two apart).
+# waiting for a clap it cannot hear. The permission is granted here and the
+# game's own switch is tapped — and then the switch is PROVED, not assumed.
+# The switch chip ("麦克风已开") only exists while the microphone is off, and
+# a round started with the microphone off answers "先打开房间麦克风" (the
+# same sentence the iOS test reads). A tap that landed on nothing used to
+# look exactly like a duck that heard nothing, so the two are told apart now
+# (run 49493383494).
 adb shell pm grant ai.duck.microduck android.permission.RECORD_AUDIO > /dev/null 2>&1 || true
-MIC_ON=0
-for _ in $(seq 1 3); do
-  if ! games_text_visible "麦克风已开"; then MIC_ON=1; break; fi
-  tap_games_control "声音指挥官" "麦克风已开" > /dev/null 2>&1 || true
+SOUND_ROUND=""
+for _ in $(seq 1 4); do
+  # The clap chip is always there, so this tap also scrolls the sheet to the
+  # sound game: the status line below it is what tells the two states apart.
+  tap_games_control "声音指挥官" "拍手让它笑" > /dev/null 2>&1 || { echo "::error::no sound-clap chip"; exit 1; }
   sleep 1
+  if games_text_visible "先打开房间麦克风"; then
+    echo "games: the round says the microphone is still off; turning it on again"
+    tap_games_control "声音指挥官" "麦克风已开" > /dev/null 2>&1 || true
+    sleep 1
+    continue
+  fi
+  SOUND_ROUND="listening"
+  break
 done
-if [ "$MIC_ON" != "1" ]; then
-  echo "::error::the sound game's microphone switch never turned on"
+if [ "$SOUND_ROUND" != "listening" ]; then
+  echo "::error::the sound game's microphone never turned on"
   exit 1
 fi
-tap_games_control "声音指挥官" "拍手让它笑" > /dev/null 2>&1 || { echo "::error::no sound-clap chip"; exit 1; }
 if [ -n "$QUEST_CLAP_TITLE" ]; then
   games_text_visible "$QUEST_CLAP_TITLE" || {
     echo "::error::the sound-simon card does not name today's clap quest"; exit 1; }
   echo "games: the sound-simon card names today's quest ($QUEST_CLAP_TITLE)"
 fi
 sleep 0.5
-# A real clap is a loud broadband spell of 100-300 ms, so a phone posts it on
-# several 10 Hz readings in a row. One synthetic reading is not what the
-# classifier is built for: the microphone registry keeps only the newest
-# reading, and a real mic post landing in the same 20 ms tick right after it
-# replaces it before the loop classifies anything — the round then waits its
-# 25 s for a clap the duck never heard. Three claps over 360 ms put at least
-# one reading where a 100 ms mic cadence cannot hide it (run 49493383494).
+# A real clap is a loud broadband spell of 100-300 ms, and the room is posted
+# on a 10 Hz cadence. Two things follow, and the test honours both: the
+# classifier holds an "already heard" flag that only a QUIET reading clears,
+# and a quiet reading and a loud one must land in DIFFERENT ticks — the
+# registry keeps only the newest reading, so two readings in one tick leave
+# only the last one to be classified. Hence a pair, 120 ms apart, repeated:
+# the quiet one re-arms the classifier, the loud one is the clap.
 SOUND_TICK=$(python3 -c 'import time; print(int(time.time()*1000))')
 sound_post() {
   curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' \
     -d "{\"sensor\":\"microphone\",\"mode\":\"twin\",\"value\":{\"rms\":$1,\"peak_hz\":$2},\"tick_ms\":$3}" \
     http://127.0.0.1:8765/sensor > /dev/null
 }
-sound_post 0.02 300 "$SOUND_TICK" || { echo "::error::the quiet reading before the clap could not be posted"; exit 1; }
-for CLAP in 0 1 2; do
+for CLAP in 0 1 2 3; do
+  sound_post 0.02 300 "$((SOUND_TICK + CLAP * 400))" || { echo "::error::the quiet reading before the clap could not be posted"; exit 1; }
   sleep 0.12
-  sound_post 0.7 2800 "$((SOUND_TICK + 120 + CLAP * 120))" || { echo "::error::a synthetic clap could not be posted"; exit 1; }
+  sound_post 0.7 2800 "$((SOUND_TICK + CLAP * 400 + 120))" || { echo "::error::a synthetic clap could not be posted"; exit 1; }
+  sleep 0.12
 done
 SOUNDGAME_OK=0
 for _ in $(seq 1 30); do
@@ -2503,6 +2513,13 @@ done
 if [ "$SOUNDGAME_OK" = "1" ]; then
   echo "games: sound Simon heard the synthetic clap and said so"
 else
+  # Say which state the round was in, so the next run is told the truth
+  # rather than guessing: the duck heard nothing, or the round never began.
+  for STATE in "先打开房间麦克风" "没听到" "拍手让它笑"; do
+    if grep -q "$STATE" games-tap.xml 2>/dev/null; then
+      echo "::warning::the sound round was showing: $STATE"
+    fi
+  done
   echo "::error::sound Simon never heard the synthetic clap"
   exit 1
 fi
