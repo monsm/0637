@@ -4152,14 +4152,22 @@ if [ -z "$JANK_IDLE" ]; then
   exit 1
 fi
 echo "frame pacing at rest: $JANK_IDLE | $P99_IDLE"
-# The ceiling, set from real runs (rule: record first, gate second). Seven
+# The idle window has two recorded runs so far, both on the same Android
+# code after the room-light and prop-glow breath fixes: run 49477911279
+# (jank 70.00% at rest, 105 janky frames, 99th 53 ms) and run 49485723360
+# (81.05%, 124 janky frames, 99th 73 ms). Its denominator is only the frames
+# of the idle window, so the share is not comparable with the navigation
+# window's above. No ceiling yet: record first, gate second.
+# The ceiling, set from real runs (rule: record first, gate second). Nine
 # recorded runs on this software-GL emulator: jank 60.99%, 75.67%, 72.55%,
-# 84.44%, 90.76%, 95.75% and (before the room light and the props' glow
-# stopped redrawing every frame) a band of 56.7-86.5% with a 99th percentile
-# of 121-350 ms. The gate only fires on a collapse — a frozen or thrashing
-# renderer — not on the normal spread of a CPU-emulating-GPU runner. The
-# ceiling stays at 95% so the gate keeps its meaning: it must not be raised
-# to make a run pass.
+# 79.03%, 84.44%, 87.22%, 90.76%, 95.75% and (before the room light and the
+# props' glow stopped redrawing every frame) a band of 56.7-86.5% with a
+# 99th percentile of 121-350 ms. The four runs on the same Android code
+# after both breath fixes spread 72.55-87.22% (median 81.7%), so one run
+# cannot prove the fix: the spread is the CPU-emulating-GPU runner's. The
+# gate only fires on a collapse — a frozen or thrashing renderer — not on
+# the normal spread of that runner. The ceiling stays at 95% so the gate
+# keeps its meaning: it must not be raised to make a run pass.
 JANK_PCT=$(printf '%s' "$JANK" | grep -oE '[0-9.]+%' | tr -d '%')
 P99_MS=$(printf '%s' "$P99" | grep -oE '[0-9]+ms' | tr -d 'ms')
 if [ -z "$JANK_PCT" ] || [ -z "$P99_MS" ]; then
