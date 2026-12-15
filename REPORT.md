@@ -1376,14 +1376,14 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 ### 四之七十二、全维度审计后的修复（2026-12-15）
 
-按 /goal「让全维度更好10000倍」先做八维度并行审计（保真度文档、核心安全、核心数据、iOS、Android、CI 门、COMPANION 真实性、协议面），64 条发现经对抗复核留下 25 条 CONFIRMED 与 39 条 PLAUSIBLE（其中 37 条进入修复计划、2 条因证据不足丢弃）；本批把高价值项落地：
+按 /goal「让全维度更好10000倍」先做八维度并行审计（保真度文档、核心安全、核心数据、iOS、Android、CI 门、COMPANION 真实性、协议面），82 条原始发现经逐条对抗复核留下 78 条存活（77 条 CONFIRMED、1 条 PLAUSIBLE，4 条复核不通过作废）；逐条清单与计数见 [docs/AUDIT_2026-12-15.md](docs/AUDIT_2026-12-15.md)。本批把高价值项落地：
 
 - **核心真实计数**：`soft_landings` 从「永远 0」改为 limp-fall 预测成功时按次记实数（目标板「稳稳落地」与 vetbook 从此可完成）；`RestoreLife` 补 `soft_landings` 与 `longest_walk`，重启不再丢账。
 - **家长额度**：`/care` 摘要带上 `budget_base_s`，重启交还后不再拿一生累计通电时间把鸭子直接放倒；`/care` 与 `/quests/day` 和 `/life` 一样只接受本机回环写入。
 - **LAN**：配对码的 request 与 answer 两个方向吃同一秒节流（按 IP 而非端口记账），六位码不能再从 answer 门暴力枚举；ensemble 角色改为 lead 0 / 邻居 1..N、分母统一 N+1（以前 lead 与第一个邻居都演第 0 拍）；peer id 只收 8–16 位小写十六进制；模式切换同步刷新礼物情绪白名单。
 - **时间机器**：checkpoint 记录来源（trunk / 分支下标），Seek/Restore 只落在当前观看的鸭子自己的 tick；删分支时选中下标随身移动，不再静默换鸭。
 - **边界**：`duck_core_tick` 加 `catch_unwind`，panic 只算一次失败 tick，不再中止进程；intent 连接上限改为先原子占位再 spawn；logcat 不再打印完整 API token；无 pet 模型时启动日志明说「未随包」。
-- **双端 UI**：Android「你不在时」回顾改为计数差分、基线落盘、每次 ON_RESUME 重算、补「被摸」且心情按去重名字数；iOS 同改计数差分并把基线写入 UserDefaults；Android 声音随 onPause/onResume 暂停/恢复（50 Hz 核心循环保留，因为「你不在时」回顾只报它真实记下的事件）；房间光在横屏补齐、Director 取景一律不叠；仪表盘 1 Hz 读取与相册/明信片 PNG 压缩全部移到 IO 线程；iOS 舞台道具/技能在核心拒绝时不再录进舞步；明信片里程文案改为「一生」。
+- **双端 UI**：Android「你不在时」回顾改为计数差分、基线落盘、每次 ON_RESUME 重算、补「被摸」且心情按去重名字数；iOS 同改计数差分并把基线写入 UserDefaults；Android 声音随 onPause/onResume 暂停/恢复（50 Hz 核心循环保留，因为「你不在时」回顾只报它真实记下的事件）；房间光在横屏补齐、Director 取景不叠（两端一致：取景时房间灯关掉，不给镜头看到的画面染色）；仪表盘 1 Hz 读取与相册/明信片 PNG 压缩全部移到 IO 线程；iOS 舞台道具/技能在核心拒绝时不再录进舞步；明信片里程文案改为「一生」。
 - **文档**：FIDELITY §0.1/§2/§4 与 REPORT §七按代码现状改齐（IMU 两端已接、深度障碍已做但 /sensor 深度未接、路由 71/64、iOS 矩阵 205、声音 7 音色及变体分布、Android 麦克风 250 ms 读数 / 128 ms 窗）；COMPANION 的日记事实清单与独角戏第四拍按实现改写。
 
 **验证**：本机无 Rust/Xcode/Android SDK；本地 UI 静态门禁全部通过（baseline 4511 ≤ 4511、copy keys 543/543、copy values 529 shared、parity/features/entries/scope/routes/components 全过；`check-protected-paths` 在无 before-sha 的本地预检中只打印无 diff）。核心与双端编译及模拟器矩阵走 CI（本批尚无 CI run 号，不以本地静态检查冒充）。本批对 `runtime.rs` 的改动只在 limp-fall 序列里加一个真实计数，未改 61 维观测、安全阈值或 tick 主干顺序；`check-protected-paths` 的 push 警告需要按此复核。
