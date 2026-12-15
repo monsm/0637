@@ -384,10 +384,10 @@ index 9330f3a..01e915e 100644
      ///
      /// Safety owns the only `RobotIo` handle — that is what makes "nothing commands a motor
 diff --git a/odometry/src/lib.rs b/odometry/src/lib.rs
-index 2b94eaa..1121af7 100644
+index 2b94eaa..2a255e8 100644
 --- a/odometry/src/lib.rs
 +++ b/odometry/src/lib.rs
-@@ -174,6 +174,74 @@ impl Odometry {
+@@ -174,6 +174,90 @@ impl Odometry {
          self.yaw = rot.yaw();
      }
  
@@ -419,49 +419,117 @@ index 2b94eaa..1121af7 100644
 +        state
 +    }
 +
-+    /// Put back what [`Self::snapshot`] returned. A snapshot from another build
-+    /// or another anchor set is refused rather than partly applied.
++    /// Put back what [`Self::snapshot`] returned. A snapshot that does not fit
++    /// this build is refused rather than partly applied: the state is read and
++    /// checked in full before any of it is written, so a refused snapshot
++    /// leaves the estimator exactly as it was.
 +    pub fn restore(&mut self, state: &[f64]) -> bool {
 +        // position 3 + yaw 1 + anchor_xy 2 + foot 1 + local 3 + ticks 1 + init 1
 +        let fixed = 12;
 +        if state.len() < fixed {
 +            return false;
 +        }
-+        let mut cursor = 0;
-+        let mut take = |n: usize| {
-+            let slice = &state[cursor..cursor + n];
-+            cursor += n;
-+            slice
++        let position = &state[0..3];
++        let yaw = state[3];
++        let anchor_xy = &state[4..6];
++        let foot = state[6];
++        let anchor_local = &state[7..10];
++        let pending_ticks = state[10] as u32;
++        let needs_init = state[11] > 0.5;
++        // The anchor foot indexes `feet`, and the pending foot becomes the
++        // anchor on the next switch, so a snapshot naming a foot this build
++        // does not have is refused rather than trusted.
++        let anchor_foot = if foot == LEFT as f64 {
++            LEFT
++        } else if foot == RIGHT as f64 {
++            RIGHT
++        } else {
++            return false;
 +        };
-+        let position = take(3);
-+        self.position.copy_from_slice(position);
-+        self.yaw = take(1)[0];
-+        let xy = take(2);
-+        self.anchor_xy.copy_from_slice(xy);
-+        self.anchor_foot = take(1)[0] as usize;
-+        let local = take(3);
-+        self.anchor_local.copy_from_slice(local);
-+        self.pending_ticks = take(1)[0] as u32;
-+        self.needs_init = take(1)[0] > 0.5;
-+        if state.len() > fixed && state[fixed] > 0.5 {
++        let pending = if state.len() > fixed && state[fixed] > 0.5 {
 +            let rest = &state[fixed + 1..];
 +            if rest.len() < 6 {
 +                return false;
 +            }
-+            self.pending = Some((
-+                rest[0] as usize,
-+                [rest[1], rest[2], rest[3]],
-+                [rest[4], rest[5]],
-+            ));
++            let pending_foot = if rest[0] == LEFT as f64 {
++                LEFT
++            } else if rest[0] == RIGHT as f64 {
++                RIGHT
++            } else {
++                return false;
++            };
++            Some((pending_foot, [rest[1], rest[2], rest[3]], [rest[4], rest[5]]))
 +        } else {
-+            self.pending = None;
-+        }
++            None
++        };
++        // Nothing is written until every field has been read and checked, so a
++        // refused snapshot leaves the estimator exactly as it was.
++        self.position.copy_from_slice(position);
++        self.yaw = yaw;
++        self.anchor_xy.copy_from_slice(anchor_xy);
++        self.anchor_foot = anchor_foot;
++        self.anchor_local.copy_from_slice(anchor_local);
++        self.pending_ticks = pending_ticks;
++        self.needs_init = needs_init;
++        self.pending = pending;
 +        true
 +    }
 +
      /// Trunk position in the world frame, metres. Z is height above the ground
      /// plane the anchor defines.
      pub fn position(&self) -> [f64; 3] {
+@@ -438,4 +522,51 @@ mod tests {
+         );
+         assert!(last.iter().all(|v| v.is_finite()));
+     }
++
++    /// A snapshot that does not fit this build is refused whole: the
++    /// estimator keeps the state it had instead of taking half of a snapshot
++    /// it could not read.
++    #[test]
++    fn restore_refuses_what_it_cannot_read() {
++        let mut odo = Odometry::alpha();
++        let joints = [0.0; JOINT_NAMES.len()];
++        odo.update(&joints, [1.0, 0.0, 0.0, 0.0]);
++        let snapshot = odo.snapshot();
++        let position = odo.position();
++        let yaw = odo.yaw();
++        let anchor_xy = odo.anchor_xy();
++        let anchor_foot = odo.anchor_foot();
++        let anchor_local = odo.anchor_local;
++        let pending_ticks = odo.pending_ticks;
++        let needs_init = odo.needs_init;
++
++        // The pending block is announced but cut short.
++        let mut truncated = snapshot.clone();
++        truncated.truncate(12);
++        truncated.extend([1.0, 0.0, 0.0]);
++        assert!(
++            !odo.restore(&truncated),
++            "a snapshot with a cut-short pending block was accepted"
++        );
++        assert_eq!(odo.position(), position);
++        assert_eq!(odo.yaw(), yaw);
++        assert_eq!(odo.anchor_xy(), anchor_xy);
++        assert_eq!(odo.anchor_foot(), anchor_foot);
++        assert_eq!(odo.anchor_local, anchor_local);
++        assert_eq!(odo.pending_ticks, pending_ticks);
++        assert_eq!(odo.needs_init, needs_init);
++
++        // A foot this build does not have.
++        let mut third_foot = snapshot.clone();
++        third_foot[6] = 7.0;
++        assert!(
++            !odo.restore(&third_foot),
++            "a snapshot naming a third foot was accepted"
++        );
++        assert_eq!(odo.position(), position);
++
++        // The snapshot itself still restores.
++        assert!(odo.restore(&snapshot));
++        assert_eq!(odo.position(), position);
++    }
+ }
 diff --git a/robotd/src/control.rs b/robotd/src/control.rs
 index 62c39c1..456616f 100644
 --- a/robotd/src/control.rs
