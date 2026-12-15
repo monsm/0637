@@ -391,8 +391,16 @@ struct DidItHappenToday: View {
 
     private func ask(field: String) {
         Task { @MainActor in
+            // The fact is the answer; the duck's nod is a bonus. The answer
+            // goes on the screen as soon as the record is read: a duck that is
+            // busy with a move must not hide what the card already knows, and
+            // a card that cannot reach the duck says so instead of staying
+            // blank.
             guard let json = await duckState(),
-                  let life = json["life"] as? [String: Any] else { return }
+                  let life = json["life"] as? [String: Any] else {
+                fact = Copy.todayNoAnswer
+                return
+            }
             let started = life["day_started"] as? [String: Any]
             let today = life[field] as? Double ?? 0
             let base = started?[field] as? Double ?? 0
@@ -402,10 +410,13 @@ struct DidItHappenToday: View {
             // "今天走了 0.0 米".
             let shown = field == "metres" ? (delta * 10).rounded() / 10 : delta.rounded()
             let yes = shown > 0
-            await controller.startWhenFree(yes ? "yes" : "no")
             let word = yes ? Copy.todayYes : Copy.todayNo
             fact = word + " · " +
                 (field == "metres" ? Copy.todayMetres(delta) : Copy.todayCount(Int(delta)))
+            // The duck nods after the answer is on the screen: the body may
+            // be busy with a move of its own, and the fact does not wait for
+            // it.
+            await controller.startWhenFree(yes ? "yes" : "no")
         }
     }
 
