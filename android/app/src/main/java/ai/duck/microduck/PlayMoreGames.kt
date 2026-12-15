@@ -393,16 +393,18 @@ fun DidItHappenToday(core: DuckCore?) {
             // goes on the screen as soon as the record is read: a duck that is
             // busy with a move must not hide what the card already knows, and
             // a card that cannot reach the duck says so instead of staying
-            // blank.
-            val state = withContext(Dispatchers.IO) { fetchRawState() }
-            val life = if (state == null) {
-                null
-            } else {
-                try {
+            // blank. The read is retried: one lost request must not read as
+            // a duck without a day.
+            var life: JSONObject? = null
+            repeat(3) {
+                if (life != null) return@repeat
+                val state = withContext(Dispatchers.IO) { fetchRawState() } ?: return@repeat
+                life = try {
                     JSONObject(state).optJSONObject("life")
                 } catch (_: Throwable) {
                     null
                 }
+                if (life == null) delay(300)
             }
             if (life == null) {
                 fact = Copy.todayNoAnswer
