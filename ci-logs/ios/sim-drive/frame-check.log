@@ -1,27 +1,27 @@
-sim-drive/frame-1.png: 1206x2622 lit=98.0170% colours=64
+sim-drive/frame-1.png: 1206x2622 lit=98.0173% colours=64
 frame has content
 sim-drive/frame-1.png: region (0.3, 0.3, 0.7, 0.7) lit=100.0000% colours=64
-sim-drive/frame-1.png: colour (255,140,50) +/-110 -> 49201 px (want >= 300)
-sim-drive/frame-1.png: bright neutral shell (>= 120) -> 131238 px (want >= 1200)
-sim-drive/frame-2.png: 1206x2622 lit=98.0170% colours=64
+sim-drive/frame-1.png: colour (255,140,50) +/-110 -> 50656 px (want >= 300)
+sim-drive/frame-1.png: bright neutral shell (>= 120) -> 130117 px (want >= 1200)
+sim-drive/frame-2.png: 1206x2622 lit=98.0309% colours=64
 frame has content
 sim-drive/frame-2.png: region (0.3, 0.3, 0.7, 0.7) lit=100.0000% colours=64
-sim-drive/frame-2.png: colour (255,140,50) +/-110 -> 49917 px (want >= 300)
-sim-drive/frame-2.png: bright neutral shell (>= 120) -> 128453 px (want >= 1200)
-sim-drive/frame-3.png: 1206x2622 lit=98.0169% colours=64
+sim-drive/frame-2.png: colour (255,140,50) +/-110 -> 53240 px (want >= 300)
+sim-drive/frame-2.png: bright neutral shell (>= 120) -> 123306 px (want >= 1200)
+sim-drive/frame-3.png: 1206x2622 lit=98.0172% colours=64
 frame has content
 sim-drive/frame-3.png: region (0.3, 0.3, 0.7, 0.7) lit=100.0000% colours=64
-sim-drive/frame-3.png: colour (255,140,50) +/-110 -> 51420 px (want >= 300)
-sim-drive/frame-3.png: bright neutral shell (>= 120) -> 126041 px (want >= 1200)
-sim-drive/frame-1.png: 1206x2622 lit=98.0170% colours=64
+sim-drive/frame-3.png: colour (255,140,50) +/-110 -> 49622 px (want >= 300)
+sim-drive/frame-3.png: bright neutral shell (>= 120) -> 118594 px (want >= 1200)
+sim-drive/frame-1.png: 1206x2622 lit=98.0173% colours=64
 frame has content
-sim-drive/frame-2.png: 1206x2622 lit=98.0170% colours=64
+sim-drive/frame-2.png: 1206x2622 lit=98.0309% colours=64
 frame has content
-sim-drive/frame-1.png vs sim-drive/frame-2.png: 83652/3162132 pixels differ (2.6454%)
+sim-drive/frame-1.png vs sim-drive/frame-2.png: 123138/3162132 pixels differ (3.8941%)
 the frames differ - the scene is live
-sim-drive/frame-2.png: 1206x2622 lit=98.0170% colours=64
+sim-drive/frame-2.png: 1206x2622 lit=98.0309% colours=64
 frame has content
-sim-drive/frame-3.png: 1206x2622 lit=98.0169% colours=64
+sim-drive/frame-3.png: 1206x2622 lit=98.0172% colours=64
 frame has content
-sim-drive/frame-2.png vs sim-drive/frame-3.png: 107734/3162132 pixels differ (3.4070%)
+sim-drive/frame-2.png vs sim-drive/frame-3.png: 106012/3162132 pixels differ (3.3525%)
 the frames differ - the scene is live
