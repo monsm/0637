@@ -38,7 +38,12 @@ private func duckState() async -> [String: Any]? {
     guard let url = URL(string: "http://127.0.0.1:8765/state") else { return nil }
     var request = URLRequest(url: url)
     request.timeoutInterval = 2
-    guard let (data, _) = try? await URLSession.shared.data(for: request),
+    guard let (data, response) = try? await URLSession.shared.data(for: request),
+          // A 503 with an empty body parses as an empty dictionary, which
+          // is not a duck: the caller would read zeros and answer a fact
+          // the core never published. Only 2xx carries a state worth
+          // parsing.
+          let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     else { return nil }
     return json
@@ -395,9 +400,20 @@ struct DidItHappenToday: View {
             // goes on the screen as soon as the record is read: a duck that is
             // busy with a move must not hide what the card already knows, and
             // a card that cannot reach the duck says so instead of staying
-            // blank.
-            guard let json = await duckState(),
-                  let life = json["life"] as? [String: Any] else {
+            // blank. The read is retried: one lost request must not read as
+            // a duck without a day.
+            var life: [String: Any]? = nil
+            for _ in 0..<3 {
+                if let json = await duckState(),
+                   let parsed = json["life"] as? [String: Any] {
+                    life = parsed
+                    break
+                }
+                do {
+                    try await Task.sleep(nanoseconds: 300 * 1_000_000)
+                } catch { return }
+            }
+            guard let life else {
                 fact = Copy.todayNoAnswer
                 return
             }
