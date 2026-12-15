@@ -14,10 +14,11 @@ Usage:
   scripts/ci.py logs <run-id> [path-suffix]
 
 `run` dispatches all four workflows on REF (default: the current branch),
-waits for them, and exits non-zero if any of them failed — so it can be
-the whole of a "did it build" check. `logs` fetches the log lines that
-matter from the failing step of a run, so the diagnosis does not need a
-browser.
+waits for them, and exits non-zero if any of them failed — or if any never
+produced a completed run, so a timeout is not read as a pass. It matches
+runs by the remote branch's head commit, the one a dispatch actually runs.
+`logs` fetches the log lines that matter from the failing step of a run, so
+the diagnosis does not need a browser.
 """
 import argparse
 import json
@@ -114,10 +115,34 @@ def dispatch(name, ref):
 
 def runs_for(sha, since):
     found = []
-    for run in api(f"/actions/runs?per_page=30").get("workflow_runs", []):
-        if run["head_sha"].startswith(sha) and run["created_at"] >= since:
+    for run in api("/actions/runs?per_page=100").get("workflow_runs", []):
+        head = run["head_sha"]
+        # A dispatch runs the branch's head, so `main` resolves the ref to
+        # that commit first. A short sha (a user typing one) still matches by
+        # prefix; anything shorter than a full sha must.
+        matches = head == sha if len(sha) >= 40 else head.startswith(sha)
+        if matches and run["created_at"] >= since:
             found.append(run)
     return found
+
+
+def resolve(ref):
+    """The commit a dispatch of REF will run.
+
+    `main` used to hand the branch name straight to `runs_for`, which
+    compared it with each run's `head_sha` — so nothing ever matched, `wait`
+    sat out its whole timeout, and the command exited 0 having observed no
+    workflow at all. A workflow_dispatch runs the remote branch's head, not
+    this checkout's, so the commit is read from the API.
+    """
+    if re.fullmatch(r"[0-9a-fA-F]{7,40}", ref):
+        return ref.lower()
+    try:
+        return api(f"/git/ref/heads/{ref}")["object"]["sha"]
+    except (KeyError, TypeError, urllib.error.HTTPError):
+        # A tag, or a ref the ref endpoint does not answer for: ask the
+        # commits endpoint instead.
+        return api(f"/commits/{ref}")["sha"]
 
 
 def report(run):
@@ -144,9 +169,9 @@ def wait(sha, since, timeout):
             if run["status"] == "completed"
         }
         if expected <= finished and len(seen) >= len(WORKFLOWS):
-            break
+            return list(seen.values()), False
         time.sleep(20)
-    return list(seen.values())
+    return list(seen.values()), True
 
 
 def main():
@@ -188,13 +213,20 @@ def main():
     ref = args.ref or subprocess.run(
         ["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True
     ).stdout.strip()
+    # The dispatch runs the remote branch's head; this checkout may be ahead
+    # of it or behind it. Match runs by the commit the dispatch will use.
+    sha = resolve(ref)
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 120))
     for name in WORKFLOWS:
         dispatch(name, ref)
         print(f"dispatched {name} on {ref}")
-    print("waiting...")
-    runs = wait(ref, since, args.timeout)
-    failed = False
+    print(f"waiting on {sha[:8]}...")
+    runs, timed_out = wait(sha, since, args.timeout)
+    failed = timed_out
+    finished = {
+        run["path"].rsplit("/", 1)[-1] for run in runs if run["status"] == "completed"
+    }
+    missing = [name for name, path in WORKFLOWS.items() if path not in finished]
     for item in sorted(runs, key=lambda r: r["name"]):
         status = f"{item['status']}/{item['conclusion']}"
         print(f"{item['name']:10} {item['head_sha'][:8]} {status} run={item['id']}")
@@ -202,6 +234,11 @@ def main():
             failed = True
             for job_name, number, step_name, conclusion in report(item):
                 print(f"    {job_name} step {number}: {step_name} -> {conclusion}")
+    if missing:
+        # No run is not a pass: the old exit 0 on an empty observation was
+        # the bug that hid every workflow for a whole batch.
+        failed = True
+        print(f"::error::no completed run for: {', '.join(missing)}")
     return 1 if failed else 0
 
 
