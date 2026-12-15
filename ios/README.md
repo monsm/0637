@@ -60,8 +60,10 @@ is used.
 ### Intent API
 
 The app starts a local HTTP server on port **8765**. It only enqueues intents;
-the 50 Hz loop applies them. No authentication — it is a local-network
-development API.
+the 50 Hz loop applies them. A client on the phone itself (loopback) is
+trusted; any other client on the network has to send the `X-Duck-Token`
+header the app shows on its dashboard, and a browser origin is refused.
+It is a local-network API, not an internet-facing one.
 
 ```bash
 curl http://<phone-ip>:8765/state

@@ -711,7 +711,7 @@
       "id": "tof",
       "zh": "ToF 网格",
       "conform_b4": "extension",
-      "note": "七批 #9；8×8 降采样进 /state.sensors，两端仪表内呈现（violation 停放）；iOS 抽屉行读数条（extension）",
+      "note": "七批 #9；两端的仪表读数条都接好了（violation 停放），iOS 抽屉行读数条（extension）；但两端都还没把深度读数 POST 成 /sensor 的 depth 读数，所以实机上这条读数条仍是空的（核心的 8×8 降采样只有单元测试在调）",
       "ios": {
         "implemented": true,
         "anchor": [
@@ -958,7 +958,7 @@
       },
       "android": {
         "implemented": false,
-        "note": "无 UI；台账记 no-ui，ARCore 接线待真机"
+        "note": "无 UI；台账记 no-ui，两端各用各的深度相机（iOS ARKit / Android 后置 DEPTH16，不用 ARCore），待真机把平面高度 POST 给 /floor"
       }
     },
     {

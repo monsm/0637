@@ -20,7 +20,7 @@ D:\AI\Duck
 │                       + BAM M6 + 端内 MuJoCo + C ABI + manifest
 ├─ ios/                 SwiftUI + Metal + XcodeGen 工程与构建脚本
 ├─ android/             Kotlin + GLES3 + Gradle 工程与构建脚本
-└─ .github/workflows/   core / iOS / Android 三条 CI
+└─ .github/workflows/   core / iOS / Android / Contracts 四条 CI
 ```
 
 ## 快速复现
@@ -47,8 +47,9 @@ duck-sim 仍是验证基准，但不是产品。
 | `.github/workflows/core.yml` | Ubuntu | 核心 Rust 单元测试（两端共用的那颗心脏） |
 | `.github/workflows/ios.yml` | macOS 14 | `Duck.app`（模拟器，未签名） |
 | `.github/workflows/android.yml` | Ubuntu | `Duck-android`（debug APK） |
+| `.github/workflows/contracts.yml` | Ubuntu | 两端文案与界面的静态门禁（copy / 路由 / 账本） |
 
-三个工作流都会自行拉取上游 MJCF/STL 与官方 ONNX（`upstream/`、`policies/` 不入库），
+四个工作流都会自行拉取上游 MJCF/STL 与官方 ONNX（`upstream/`、`policies/` 不入库），
 构建 MuJoCo/ONNX Runtime 并编译 Rust 核心；本地不需要 Android SDK 或 Xcode。
 iOS 真机安装才需要 Apple Developer 签名。
 
