@@ -128,7 +128,7 @@ struct KickRally: View {
         kickTask?.cancel()
         kickTask = Task { @MainActor in
             guard !Task.isCancelled else { return }
-            guard await controller.startWhenFree(verb) else {
+            guard await kickWhenFree(verb) else {
                 // The turn was right; the body never kicked. Say so instead
                 // of letting the round look performed.
                 if !Task.isCancelled { notice = Copy.gameMissed }
@@ -136,6 +136,19 @@ struct KickRally: View {
             }
             if last, !Task.isCancelled { await controller.startWhenFree("excited") }
         }
+    }
+
+    /// The same "ask until the body takes it" retry as the controller's, but
+    /// one this card can stop: its own sleep throws on cancel instead of
+    /// swallowing it, so a reset ends the round instead of bursting through
+    /// the remaining tries and landing the old kick in the next one.
+    private func kickWhenFree(_ verb: String) async -> Bool {
+        for _ in 0..<24 {
+            if Task.isCancelled { return false }
+            if controller.trySilently(verb) { return true }
+            do { try await Task.sleep(nanoseconds: 250 * 1_000_000) } catch { return false }
+        }
+        return false
     }
 
     var body: some View {
@@ -170,6 +183,11 @@ struct KickRally: View {
                 notice = ""
             }
         }
+        .onDisappear {
+            // A kick asked for by a card that is gone is nobody's.
+            kickTask?.cancel()
+            kickTask = nil
+        }
     }
 }
 
@@ -181,6 +199,11 @@ struct MoodCharade: View {
     @State private var phase = 0 // 0 idle, 1 performing, 2 guessing, 3 answered
     @State private var outcome = ""
     @State private var round = 0
+    /// The mood this round is still asking the core to perform. A new round
+    /// or a closed sheet must end the wait: the mood belongs to its card.
+    @State private var performTask: Task<Void, Never>?
+    /// The verdict nod, so a closed sheet ends it too.
+    @State private var verdictTask: Task<Void, Never>?
 
     private var status: String {
         switch phase {
@@ -199,17 +222,19 @@ struct MoodCharade: View {
         choices = (Array(others.prefix(3)) + [answer]).shuffled()
         outcome = ""
         phase = 1
+        performTask?.cancel()
         // A duck still finishing its last move is not a wrong guess: wait
         // for a free body instead of reporting Copy.charadesWrong, which
         // would be a lie about the child. The round opens only when the
         // core really took the mood; if it never does, the round stays
         // closed rather than claiming an answer that was never given.
-        Task { @MainActor in
+        performTask = Task { @MainActor in
             var started = false
             for _ in 0..<24 {
+                if Task.isCancelled { return }
                 // A refused try must not leave a step in an open recording.
                 if controller.trySilently(answer) { started = true; break }
-                try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+                do { try await Task.sleep(nanoseconds: 250 * 1_000_000) } catch { return }
             }
             guard started else {
                 phase = 0
@@ -219,7 +244,9 @@ struct MoodCharade: View {
             // published durations are the honest clock (polling /state can
             // lag under load and leave the chips disabled after the player
             // already saw idle).
-            try? await Task.sleep(nanoseconds: UInt64(moodDurationMs(answer) + 300) * 1_000_000)
+            do { try await Task.sleep(nanoseconds: UInt64(moodDurationMs(answer) + 300) * 1_000_000) }
+            catch { return }
+            guard !Task.isCancelled else { return }
             phase = 2
         }
     }
@@ -232,7 +259,8 @@ struct MoodCharade: View {
         // The nod is the duck's own verdict and a busy body may refuse it for
         // a moment; ask again until it really plays.
         let verdict = right ? "yes" : "no"
-        Task { @MainActor in await controller.startWhenFree(verdict) }
+        verdictTask?.cancel()
+        verdictTask = Task { @MainActor in await controller.startWhenFree(verdict) }
     }
 
     var body: some View {
@@ -270,6 +298,14 @@ struct MoodCharade: View {
                 enabled: phase == 0 || phase == 3
             ) { start() }
         }
+        .onDisappear {
+            // The mood and the nod a closed card is still asking for are
+            // nobody's.
+            performTask?.cancel()
+            performTask = nil
+            verdictTask?.cancel()
+            verdictTask = nil
+        }
     }
 }
 
@@ -278,33 +314,51 @@ struct MoodFreeze: View {
     @ObservedObject var controller: DuckController
     @State private var playing = false
     @State private var banner = ""
+    /// The round this card is calling. Closing the sheet ends it: a mood
+    /// asked for by a card that is gone would move the duck with nothing on
+    /// screen to explain it.
+    @State private var roundTask: Task<Void, Never>?
 
     private let sequence = ["excited", "angry", "excited", "yes"]
 
     private func start() {
         guard !playing else { return }
         playing = true
-        Task { @MainActor in
+        roundTask?.cancel()
+        roundTask = Task { @MainActor in
             // The round clock is each mood's own timeline length (excited
             // 3.3 s, angry 2.5 s, yes 1.7 s) plus a breath. Polling /state
             // would let a slow fetch skip a mood and let other games'
             // emotions bleed in; the published durations are the honest
             // schedule.
             for mood in sequence {
+                if Task.isCancelled { return }
                 banner = mood == "excited" ? Copy.freezeMove : Copy.freezeStop
                 // Each mood really plays before its clock runs: the banner
                 // must not call a round the duck never performed.
-                guard await controller.startWhenFree(mood) else {
+                guard await moodWhenFree(mood) else {
+                    if Task.isCancelled { return }
                     banner = Copy.gameMissed
-                    try? await Task.sleep(nanoseconds: 800 * 1_000_000)
+                    do { try await Task.sleep(nanoseconds: 800 * 1_000_000) } catch { return }
                     continue
                 }
                 let ms: UInt64 = mood == "excited" ? 3600 : (mood == "angry" ? 2800 : 2000)
-                try? await Task.sleep(nanoseconds: ms * 1_000_000)
+                do { try await Task.sleep(nanoseconds: ms * 1_000_000) } catch { return }
             }
             banner = Copy.freezeDone
             playing = false
         }
+    }
+
+    /// Ask for the mood until the core takes it, stopping (not bursting
+    /// through the rest of the tries) when the card goes away.
+    private func moodWhenFree(_ mood: String) async -> Bool {
+        for _ in 0..<24 {
+            if Task.isCancelled { return false }
+            if controller.trySilently(mood) { return true }
+            do { try await Task.sleep(nanoseconds: 250 * 1_000_000) } catch { return false }
+        }
+        return false
     }
 
     var body: some View {
@@ -320,6 +374,12 @@ struct MoodFreeze: View {
             GameChip(title: Copy.freezeGo, identifier: "freeze-start", enabled: !playing) {
                 start()
             }
+        }
+        .onDisappear {
+            // Leaving the page ends the round it was calling; the duck may
+            // finish the mood already taken, but no new one is asked for.
+            roundTask?.cancel()
+            roundTask = nil
         }
     }
 }
@@ -376,6 +436,9 @@ struct SoundSimon: View {
     @ObservedObject var controller: DuckController
     @State private var status = ""
     @State private var listening = false
+    /// The listen window this card is polling. Closing the sheet ends it:
+    /// a card that is gone has no floor to open.
+    @State private var listenTask: Task<Void, Never>?
 
     private func listen(kind: String) {
         guard !listening else { return }
@@ -389,12 +452,14 @@ struct SoundSimon: View {
         }
         listening = true
         status = kind == "clap" ? Copy.soundPromptLaugh : Copy.soundPromptCurious
-        Task { @MainActor in
+        listenTask?.cancel()
+        listenTask = Task { @MainActor in
             let start = (await duckState())?["tick"] as? Int ?? 0
             var heard = false
             let deadline = Date().addingTimeInterval(25)
             while Date() < deadline {
-                try? await Task.sleep(nanoseconds: 300_000_000)
+                do { try await Task.sleep(nanoseconds: 300_000_000) } catch { return }
+                if Task.isCancelled { return }
                 guard let json = await duckState(),
                       let event = json["sound_event"] as? [String: Any] else { continue }
                 if (event["kind"] as? String) == kind,
@@ -403,6 +468,7 @@ struct SoundSimon: View {
                     break
                 }
             }
+            guard !Task.isCancelled else { return }
             status = heard ? Copy.soundHeard : Copy.soundMissed
             listening = false
         }
@@ -437,6 +503,12 @@ struct SoundSimon: View {
                 GameChip(title: Copy.soundPromptCurious, identifier: "sound-whistle",
                          enabled: !listening) { listen(kind: "whistle") }
             }
+        }
+        .onDisappear {
+            // Closing the sheet ends the listen window: the poll belongs to
+            // this card, and nobody is on screen to hear its verdict.
+            listenTask?.cancel()
+            listenTask = nil
         }
     }
 }

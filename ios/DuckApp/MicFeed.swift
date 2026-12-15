@@ -84,7 +84,9 @@ final class MicFeed: ObservableObject {
         speechCancellable = listener.$state
             .receive(on: RunLoop.main)
             .sink { [weak self] state in
-                self?.speechState = state
+                guard let self else { return }
+                self.speechState = state
+                self.releaseEarIfRefused(state)
             }
         heardCancellable = listener.$text
             .receive(on: RunLoop.main)
@@ -132,8 +134,13 @@ final class MicFeed: ObservableObject {
             self.speechActive = true
             self.installTap()
             // A recogniser with no audio is a session that ends in silence
-            // every second; do not start one.
-            guard self.tapInstalled else { return }
+            // every second; do not start one. A tap that never came up
+            // must let go of the ear too, or the room switch could no
+            // longer release the room tap (releaseTapIfUnused).
+            guard self.tapInstalled else {
+                self.speechActive = false
+                return
+            }
             self.listener.start()
         }
     }
@@ -150,6 +157,10 @@ final class MicFeed: ObservableObject {
     /// given stays unasked.
     func resumeSpeech() {
         guard AVAudioApplication.shared.recordPermission == .granted else { return }
+        // The microphone alone is not the ear: `listener.resume()` returns
+        // silently without the speech permission, and a tap installed for a
+        // recogniser that never starts keeps the mic live for nothing.
+        guard SFSpeechRecognizer.authorizationStatus() == .authorized else { return }
         speechActive = true
         installTap()
         guard tapInstalled else { return }
@@ -213,6 +224,26 @@ final class MicFeed: ObservableObject {
             available = true
         } catch {
             NSLog("duck: microphone unavailable: %@", error.localizedDescription)
+        }
+    }
+
+    /// The listener decides whether it can run only after the tap is in:
+    /// a refused speech permission, no recogniser, or no on-device model
+    /// all end with the ear shut. Then the ear no longer wants the tap, and
+    /// keeping it would hold the mic and `.playAndRecord` for nothing (and
+    /// stop the room's switch from ever releasing it). Main thread only.
+    /// `.off` is deliberately not handled: `stopSpeech` already clears the
+    /// flag, and a late `.off` from a previous stop must not tear down a
+    /// tap that a fresh `startSpeech` has just installed. The listener is
+    /// not stopped here either, so the sheet keeps the refusal in words.
+    private func releaseEarIfRefused(_ state: SpeechState) {
+        switch state {
+        case .denied, .unavailable, .onDeviceMissing:
+            guard speechActive else { return }
+            speechActive = false
+            releaseTapIfUnused()
+        case .off, .listening:
+            break
         }
     }
 

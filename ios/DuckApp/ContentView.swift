@@ -387,7 +387,14 @@ struct ContentView: View {
                 MetalView(controller: controller)
                     .ignoresSafeArea()
                 // The room's light over the render; cold key in sleep mode.
-                if !controller.cameraActive { DuckRoomLight(night: controller.nightActive).ignoresSafeArea() }
+                // Director is a live camera frame: a warm wash and a vignette
+                // over it would tint what the lens saw, so the room light stays
+                // off there - the same rule as Android's. The camera may be
+                // missing (no lens, no permission): that is still Director, and
+                // the light still does not go over it.
+                if !controller.cameraActive && surface != .director {
+                    DuckRoomLight(night: controller.nightActive).ignoresSafeArea()
+                }
                 // The observation HUD: a few REAL numbers over the stage -
                 // the same tick and mode the status line publishes, drawn
                 // where the person is looking instead of behind a sheet.

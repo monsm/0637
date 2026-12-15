@@ -32,12 +32,34 @@ final class CameraFeed: NSObject, ObservableObject {
     /// is processed reaches no delegate callback at all, so this releases
     /// the completion instead of leaving the shutter dead.
     private var photoWatchdog: DispatchWorkItem?
+    /// Whether Director still wants the camera, and which start/stop this
+    /// is. Main thread only. `activate()` finishes on the main thread after
+    /// a hop through `queue` (and a permission grant arrives later still),
+    /// so a `stop()` can land in between; without this the late block put
+    /// `available` back to true and re-installed the metadata timer after
+    /// `stop()` had cleared it.
+    private var wanted = false
+    private var generation = 0
 
     override init() {
         super.init()
     }
 
+    deinit {
+        // The timer holds only a weak self, so nothing else would ever
+        // invalidate it. A Timer must be invalidated on the thread it was
+        // scheduled on (main); the last release can happen on `queue`.
+        let timer = metadataTimer
+        if Thread.isMainThread {
+            timer?.invalidate()
+        } else {
+            DispatchQueue.main.async { timer?.invalidate() }
+        }
+    }
+
     func start() {
+        wanted = true
+        generation += 1
         // The still capture needs the device's orientation to rotate the room
         // with the screen; without generating notifications the orientation
         // reads unknown and every landscape photo comes out sideways.
@@ -52,10 +74,13 @@ final class CameraFeed: NSObject, ObservableObject {
             // grant to exist on a later launch (see `DepthScanner`).
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 DispatchQueue.main.async {
+                    guard let self else { return }
                     if granted {
-                        self?.activate()
+                        // The prompt can outlive Director: a grant that
+                        // arrives after `stop()` must not start the camera.
+                        if self.wanted { self.activate() }
                     } else {
-                        self?.denied = true
+                        self.denied = true
                     }
                 }
             }
@@ -65,6 +90,8 @@ final class CameraFeed: NSObject, ObservableObject {
     }
 
     func stop() {
+        wanted = false
+        generation += 1
         metadataTimer?.invalidate()
         metadataTimer = nil
         queue.async { [session] in
@@ -81,6 +108,9 @@ final class CameraFeed: NSObject, ObservableObject {
         // earlier attempt is stale — clearing it lets the sheet follow when
         // the user re-enables the camera in Settings without a relaunch.
         denied = false
+        // The start this activation belongs to. Read on the main thread,
+        // where `start()`/`stop()` move it.
+        let started = generation
         queue.async { [weak self] in
             guard let self else { return }
             if !self.configured {
@@ -93,6 +123,11 @@ final class CameraFeed: NSObject, ObservableObject {
                 self.session.startRunning()
             }
             DispatchQueue.main.async {
+                // A `stop()` (or a stop and a fresh start) ran while the
+                // session was starting: this activation is stale. The
+                // session itself is left to `queue`'s order, where the
+                // stop's `stopRunning` follows this block's `startRunning`.
+                guard self.wanted, self.generation == started else { return }
                 self.available = true
                 self.startMetadata()
             }
@@ -229,11 +264,16 @@ extension CameraFeed: AVCapturePhotoCaptureDelegate {
         didFinishProcessingPhoto photo: AVCapturePhoto,
         error: Error?
     ) {
-        let completion = consumePhotoCompletion()
         let image = error == nil
             ? photo.fileDataRepresentation().flatMap(UIImage.init(data:))
             : nil
-        DispatchQueue.main.async { completion?(image) }
+        // The delegate runs on the photo output's own queue; the pending
+        // completion and its watchdog live on `queue`, so the hand-over
+        // happens there and a capture racing the watchdog fires once.
+        queue.async {
+            let completion = self.consumePhotoCompletion()
+            DispatchQueue.main.async { completion?(image) }
+        }
     }
 
     /// The terminal callback for a capture that fails before any photo is
@@ -245,12 +285,15 @@ extension CameraFeed: AVCapturePhotoCaptureDelegate {
         didFinishCaptureFor photoSettings: AVCapturePhotoSettings,
         error: Error?
     ) {
-        let completion = consumePhotoCompletion()
-        DispatchQueue.main.async { completion?(nil) }
+        queue.async {
+            let completion = self.consumePhotoCompletion()
+            DispatchQueue.main.async { completion?(nil) }
+        }
     }
 
     /// Take the pending completion exactly once and disarm the watchdog.
-    /// Nil when no capture is pending.
+    /// Nil when no capture is pending. Runs on `queue`, the only place
+    /// `photoCompletion` and `photoWatchdog` are read or written.
     private func consumePhotoCompletion() -> ((UIImage?) -> Void)? {
         let completion = photoCompletion
         photoCompletion = nil

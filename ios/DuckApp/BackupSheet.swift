@@ -75,18 +75,23 @@ struct BackupSheet: View {
     private func export() {
         status = Copy.backupWorking
         controller.fetchBackup { text in
-            guard let text else {
-                status = Copy.backupFailed
-                return
-            }
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("MicroDuck-backup.json")
-            do {
-                try text.data(using: .utf8)?.write(to: url)
-                controller.shareFile(url: url)
-                status = Copy.backupReady
-            } catch {
-                status = Copy.backupFailed
+            // `fetchBackup` answers on URLSession's own queue, unlike
+            // `postRestore`, which hops to main itself. `status` is SwiftUI
+            // state, so every write to it happens back on the main thread.
+            DispatchQueue.main.async {
+                guard let text else {
+                    status = Copy.backupFailed
+                    return
+                }
+                let url = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("MicroDuck-backup.json")
+                do {
+                    try text.data(using: .utf8)?.write(to: url)
+                    controller.shareFile(url: url)
+                    status = Copy.backupReady
+                } catch {
+                    status = Copy.backupFailed
+                }
             }
         }
     }
