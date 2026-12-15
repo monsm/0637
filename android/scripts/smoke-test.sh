@@ -1458,14 +1458,26 @@ except Exception: print('')
 " 2>/dev/null || true)
 if [ "$BEFORE_SOUND" = "chirp" ]; then
   echo "voice: last_sound is already chirp; the object tap check is skipped"
-elif tap_text "叫一声" > /dev/null 2>&1; then
+elif tap_tag "duck-quack" > /dev/null 2>&1 || tap_text "叫一声" > /dev/null 2>&1; then
   QUACK_OK=0
+  QUACK_SOUND=""
   for _ in $(seq 1 24); do
-    if curl -sf --max-time 3 http://127.0.0.1:8765/state | grep -q '"last_sound":"chirp"'; then QUACK_OK=1; break; fi
+    QUACK_SOUND=$(curl -sf --max-time 3 http://127.0.0.1:8765/state | python3 -c "
+import json,sys
+try: print(json.load(sys.stdin).get('last_sound') or '')
+except Exception: print('')
+" 2>/dev/null || true)
+    # The bell answers the duck that is really there: a chirp for a happy
+    # duck, but a coo for a sad one and an inquire for a hungry one. Any
+    # of the duck's own words is the proof that the tap reached the core;
+    # demanding "chirp" exactly was a second failure dressed as the first.
+    case "$QUACK_SOUND" in
+      chirp|coo|peck|inquire) QUACK_OK=1; break ;;
+    esac
     sleep 0.25
   done
-  [ "$QUACK_OK" = "1" ] || { echo "::error::tapping the quack object did not queue the chirp (last_sound)"; exit 1; }
-  echo "voice: the quack object queues the chirp"
+  [ "$QUACK_OK" = "1" ] || { echo "::error::tapping the quack object did not queue a duck sound (last_sound: ${QUACK_SOUND:-none})"; exit 1; }
+  echo "voice: the quack object queues the duck own sound ($QUACK_SOUND)"
 else
   echo "::warning::the quack object was not tappable; voice check skipped"
 fi

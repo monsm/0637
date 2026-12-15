@@ -384,7 +384,10 @@ jobs:
           xcrun simctl spawn "$SIM_UDID" log stream --style compact '
             --predicate 'process == "Duck"' > ios/build/uitest-syslog.log 2>&1 &
           UITEST_LOG_PID=$!
-          trap 'kill "$UITEST_LOG_PID" 2>/dev/null' EXIT
+          # The stream is stopped at the end of this step, not by an EXIT
+          # trap: the trap line swallowed the rest of the script (the
+          # quotes ended the trap early and the shell read the rest as
+          # commands).
           if ! xcodebuild test \
             -project ios/Duck.xcodeproj \
             -scheme Duck \
@@ -492,6 +495,9 @@ jobs:
             ui-b4-ios.png ui-b4-ios-more.png ui-b1-ios-xxl.png
           xcrun simctl shutdown "$SIM_UDID" || true
 
+          # The app log stream is a background job of this shell; it is
+          # stopped here so the runner does not keep it alive.
+          kill "$UITEST_LOG_PID" 2>/dev/null || true
       - name: MuJoCo iOS (device slice)
         id: mujocodev
         if: always()
