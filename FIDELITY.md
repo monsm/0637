@@ -28,7 +28,7 @@
 | 3D 外观 | ✅ 几何直接取 MuJoCo `mesh_vert`+`mesh_face`，颜色按 `mat_rgba` 解析；PBR + 接触阴影 + 两 tick 位姿插值；与官方渲染对照一致（白壳、橙嘴/橙脚） |
 | Android（Kotlin + GLES3） | ✅ CI 模拟器冒烟通过 + 16 KB 页对齐检查 + 可安装 debug APK |
 | 官方声音合成 | ✅ `sounds/` 原样编译进核心（7 个音色：greet/chirp/coo/peck/inquire/alarm/wheee；变体按官方配方分配，greet 与 chirp 各 12、wheee 6、其余各 10），两端接扬声器 |
-| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 每 250 ms 一个读数、分析窗 128 ms，带真实时间戳进 `/sensor`） |
+| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 同为 10 Hz、分析窗 128 ms（相邻窗重叠），带真实时间戳进 `/sensor`） |
 | 相机 | ✅ Director 模式：系统相机取静帧 + 鸭子按屏幕取景合成；无相机时走棚拍背景，不假死 |
 | 手机 IMU 扰动 | ✅ 两端已接：iOS 走 CoreMotion `userAcceleration`，Android 走 `TYPE_LINEAR_ACCELERATION`（无此传感器时用裸加速度计 + 重力低通），同一套 1.2 g / 0.4 s / ×0.8 规则，都汇入 `duck_core_push` 的躯干冲量 |
 | 深度障碍 / AR | ✅ 深度障碍已做（真机限定）：iOS 用 ARKit world tracking + `sceneDepth` + 水平面检测，Android 用 Camera2 后置 DEPTH16（刻意不用 ARCore）；两端各生成 `obstacles.xml`，核心把静态 AABB 并入 MuJoCo 世界，鸭子会真的撞上真家具。⚠️ 仍未做：鸭子原点没有 AR 锚点（iOS floor 偏移恒为 0.0）、两个壳都不把深度读数 POST 成 depth 读数，所以 `/sensors` 的 depth 行与 8×8 ToF 网格在实机上仍是空的（ToF 降采样只有单元测试在调） |
