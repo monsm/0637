@@ -1091,7 +1091,6 @@ pub struct DuckRuntime<T: RobotIo> {
     room_loud: bool,
     last_loud: bool,
     last_pickup_paused: bool,
-    last_fallen: bool,
     /// Whether a ground pick was running last tick, so the book counts the
     /// start of each peck exactly once.
     last_ground_pick: bool,
@@ -1287,8 +1286,11 @@ impl<T: RobotIo> DuckRuntime<T> {
             book: {
                 let mut book = crate::vetbook::Book::default();
                 // This launch is a boot; a shell restore adds its saved count
-                // on top instead of replacing this one.
+                // on top instead of replacing this one. A phone has no daemon
+                // above the app, so the launch is also a start (upstream's
+                // `started()` counts both).
                 book.life.boots = 1;
+                book.life.starts = 1;
                 book
             },
             care: crate::care::Care::default(),
@@ -1312,7 +1314,6 @@ impl<T: RobotIo> DuckRuntime<T> {
             room_loud: false,
             last_loud: false,
             last_pickup_paused: false,
-            last_fallen: false,
             last_ground_pick: false,
             vet_label: String::new(),
             fallen_ticks: 0,
@@ -3505,6 +3506,12 @@ impl<T: RobotIo> DuckRuntime<T> {
         if !fork.restore(&checkpoint) {
             return None;
         }
+        // The branch inherits the duck's whole lifetime, the way a mode
+        // switch does (`carry_companion`): the fork's `life_delta` is measured
+        // as branch-now minus the parent's counters at the fork instant, so a
+        // fresh book would make that delta structurally zero for any duck
+        // with history. The branch then counts its own future on top.
+        fork.book = self.book.clone();
         Some(fork)
     }
 
@@ -4598,7 +4605,13 @@ impl<T: RobotIo> DuckRuntime<T> {
                     && !self.powered_off
                     && !self.controller.busy()
                     && !self.controller.is_sitting();
-                if eligible && self.safety.imu_ready() {
+                // The fall predictor speaks for the same filter the driving
+                // gate waits on: `MujocoIo` inherits `RobotIo::imu_ready`'s
+                // `true`, so asking the safety layer would let the predictor
+                // fire from tick one on the exact quaternion, while the real
+                // duck's first half second is a default orientation. The
+                // runtime's own sample count is the gate that models that.
+                if eligible && self.imu_ready() {
                     if self.fall.observe(&sensors.imu, self.dt) {
                         tracing::warn!("falling - going limp to land soft");
                         // A fall ends the painted route: the duck is going
@@ -5076,7 +5089,6 @@ impl<T: RobotIo> DuckRuntime<T> {
         self.room_loud = false;
         self.last_loud = loud;
         self.last_pickup_paused = pickup_paused;
-        self.last_fallen = self.safety.fallen();
         self.last_moving = moving;
 
         // The targets, robotd's match shape: the limp-fall sequence first (it
@@ -6581,6 +6593,58 @@ mod tests {
         )
     }
 
+    /// The duck's contract with its own policies, pinned: the observation
+    /// is 61 floats wide, the action 14 joints, and the safety layer below
+    /// refuses a non-finite joint target outright instead of clamping it
+    /// into a plausible pose. Feature work must not move any of the three,
+    /// so they are written down here and checked by the suite rather than
+    /// left to a comment nobody reads.
+    #[test]
+    fn the_observation_and_the_safety_layer_hold_their_shape() {
+        assert_eq!(
+            duck_control::obs::OBS_LEN,
+            61,
+            "the duck's observation is 61 floats wide"
+        );
+        assert_eq!(
+            duck_control::obs::ACTION_LEN,
+            14,
+            "the duck's action is 14 joints wide"
+        );
+        let mut runtime = test_runtime();
+        // A NaN target is refused, not clamped: the actuator's travel does
+        // not contain NaN, and a clamp would turn a broken policy into a
+        // pose that looks deliberate.
+        let mut broken = [0.0; NUM_JOINTS];
+        broken[0] = f64::NAN;
+        let applied = runtime
+            .safety
+            .apply(broken, [0.0; NUM_JOINTS], 200)
+            .expect("the apply");
+        assert!(
+            applied.limited_by(Limit::NotFinite),
+            "a NaN joint target is refused: {applied:?}"
+        );
+        // A target past the travel is held inside it.
+        let mut far = [0.0; NUM_JOINTS];
+        far[0] = 100.0;
+        let applied = runtime
+            .safety
+            .apply(far, [0.0; NUM_JOINTS], 200)
+            .expect("the apply");
+        assert!(
+            applied.limited_by(Limit::Range),
+            "a target past the travel is clamped: {applied:?}"
+        );
+        let max = duck_control::safety::ACTUATOR_MAX;
+        let min = duck_control::safety::ACTUATOR_MIN;
+        let written = runtime.safety.io().targets[0];
+        assert!(
+            written <= max && written >= min,
+            "the written target stays inside the travel: {written}"
+        );
+    }
+
     // ── Workorder R: the five QA-confirmed defects ─────────────────────────────
 
     /// A walk network that is not the one `test_policy` loads, for a swap a
@@ -7172,6 +7236,13 @@ mod tests {
         assert_eq!(parent.stopped_driving_at, None, "never stopped driving");
 
         let mut branch = parent.fork().expect("the probe body forks");
+        // The branch inherits the duck's lifetime, so a comparison against
+        // the parent's counters at the fork instant starts from zero rather
+        // than from a fresh book the parent is far ahead of.
+        assert_eq!(
+            branch.book().life, parent.book().life,
+            "the branch carries the parent's vet book"
+        );
         // The five states come across exactly.
         assert_eq!(branch.driving_prev, parent.driving_prev);
         assert_eq!(branch.stopped_driving_at, parent.stopped_driving_at);

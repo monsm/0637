@@ -56,8 +56,13 @@ pub struct Reading {
     pub value: Value,
     /// Milliseconds on the simulation clock when it arrived.
     pub tick_ms: u64,
-    /// Whether this reading can reach the duck's 61-D observation. Always
-    /// false except for the IMU, which reaches it as a disturbance.
+    /// Whether this reading reaches the duck's 61-D observation. It never
+    /// does: no phone sensor is a sense the policy was trained on (see the
+    /// module header and FIDELITY §4). The IMU is the one that acts on the
+    /// duck, and it does so as an external disturbance — a shove — which is
+    /// a force on the body, not an input to the observation. The field is
+    /// on the wire so a client can see the boundary stated, and it is always
+    /// false.
     pub in_observation: bool,
 }
 

@@ -574,10 +574,11 @@ impl crate::ipc::RobotHandlers for RobotHandlers {
                         Some("none".to_owned())
                     }
                     Some(name) => {
-                        if name.contains('\\') || name.contains('/') || name.contains("..") {
-                            return duck_ipc_proto::IntentResult::refused(format!(
-                                "{name:?} is not a file name in the policies directory"
-                            ));
+                        // The same rule every slot-override door uses, so a
+                        // colon (a Windows drive prefix) cannot slip in here
+                        // through a second, weaker copy of it.
+                        if let Err(reason) = crate::manifest::validate_override_name(name) {
+                            return duck_ipc_proto::IntentResult::refused(reason);
                         }
                         if !dir.join(name).is_file() {
                             return duck_ipc_proto::IntentResult::refused(format!(
@@ -2443,6 +2444,12 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                 // `f64 as u64` saturates; the +1 must not wrap on top of it.
                 life.boots = (v as u64).saturating_add(1);
             }
+            if let Some(v) = num("starts") {
+                // A phone launch is a boot and a start at once (there is no
+                // daemon above the app), so the save's count advances the
+                // same way the boots count does.
+                life.starts = (v as u64).saturating_add(1);
+            }
             if let Some(v) = num("falls") {
                 life.falls = v as u64;
             }
@@ -2822,6 +2829,15 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             let mut care = json!(null);
             on_active(core, |runtime| {
                 runtime.restore_care(&saved_care);
+                // The allowance is measured against `Life.powered_s`, and a
+                // backup carries care but not the life counters it was
+                // measured on. A base from another duck (or another life)
+                // would sit above this duck's powered time and leave the
+                // budget unenforced — `used_s` negative — until the gap
+                // closed. The base is re-snapshotted against the duck that
+                // really received the restore, which is the same rule the
+                // day rollover and `set_parent_budget` use.
+                runtime.reset_parent_day();
                 care = json!({ "ok": true, "care": runtime.care_summary() });
             });
             let day = value
@@ -2921,10 +2937,13 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
         }
         Intent::PadSwitch(on) => {
             if on {
-                // The official UDP pad is unauthenticated by design. A
-                // family app only opens it AFTER the person set the same
-                // six-digit pairing code the neighbours use; a stranger
-                // on the Wi-Fi then has no control channel at all.
+                // The official UDP pad is unauthenticated by design, so it is
+                // off until the person both enables it and has set the
+                // six-digit pairing code. The code gates the SWITCH, not the
+                // wire (`pad.rs`): while the pad is on, the DKPD frames carry
+                // no credential and any device on the same Wi-Fi that speaks
+                // them can drive the duck. Turn it on only on a network you
+                // trust; the UI copy says the same.
                 let paired = core.lan.as_ref().is_some_and(|lan| lan.pair_code_set());
                 if !paired {
                     return refuse(core, "set a six-digit pairing code first".to_owned());
@@ -3187,11 +3206,20 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                 "eval-only" => Some(Mode::Eval),
                 _ => Some(Mode::Twin),
             };
-            core.sensors.mode = mode;
+            // The mode belongs to a reading the duck actually keeps: a
+            // reading of a kind the core does not know is not one of the
+            // duck's senses, so it must not switch the duck's mode either.
             match reading.sensor.as_str() {
-                "imu" => core.sensors.imu = Some(reading),
-                "camera" => core.sensors.camera = Some(reading),
+                "imu" => {
+                    core.sensors.mode = mode;
+                    core.sensors.imu = Some(reading);
+                }
+                "camera" => {
+                    core.sensors.mode = mode;
+                    core.sensors.camera = Some(reading);
+                }
                 "microphone" => {
+                    core.sensors.mode = mode;
                     // The shell's optional PCM16 rides beside the RMS/peak
                     // summary. Pull it out first: `/sensors` publishes the
                     // registry, and a megabyte of audio base64 is neither
@@ -3207,7 +3235,10 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
                     core.sensors.microphone = Some(reading);
                     core.sound_sequence = core.sound_sequence.wrapping_add(1);
                 }
-                "depth" => core.sensors.depth = Some(reading),
+                "depth" => {
+                    core.sensors.mode = mode;
+                    core.sensors.depth = Some(reading);
+                }
                 _ => {}
             }
             json!({ "ok": true })
@@ -4372,7 +4403,11 @@ fn tick_impl(core: &mut DuckCore) -> c_int {
             runtime.book_mut().note_chorus(&from, &name, &quest_day);
         });
     }
-    for queued in core.intents.drain() {
+    // One tick's budget, not the whole queue: a flood of mode switches or
+    // steps would otherwise be applied back to back in this call, stalling
+    // the 50 Hz loop (and every other intent) for minutes. The rest stays
+    // queued, in order, for the ticks that follow.
+    for queued in core.intents.drain_tick() {
         let result = apply_intent(core, queued.intent);
         // The client that sent a one-shot is waiting on this; a stream may not
         // be waiting at all, and the queue keeps the answer bounded.
@@ -9204,6 +9239,55 @@ mod tests {
         unsafe { duck_core_free(core) };
     }
 
+    /// A reading of a kind the duck does not have is not one of the duck's
+    /// senses: it is answered, but it changes neither the registry nor the
+    /// mode the duck is in. Only the four kinds the core keeps (IMU, camera,
+    /// microphone, depth) carry a mode.
+    #[test]
+    fn an_unknown_sensor_kind_neither_stored_nor_moded() {
+        let (_guard, core) = new_core();
+        tick_until_ready(core);
+        let reading = crate::sensors::Reading {
+            sensor: "magnetometer".to_owned(),
+            mode: "ar".to_owned(),
+            value: json!({ "field": 12 }),
+            tick_ms: 0,
+            in_observation: false,
+        };
+        let answer = unsafe { apply_intent(&mut *core, Intent::Sensor(reading)) };
+        assert_eq!(answer["ok"], json!(true), "{answer}");
+        let sensors = unsafe { (*core).intents.sensors_json() };
+        assert!(
+            !sensors.contains("magnetometer"),
+            "an unknown kind must not reach the registry: {sensors}"
+        );
+        assert!(
+            sensors.contains("\"mode\":\"twin\""),
+            "an unknown kind must not switch the mode: {sensors}"
+        );
+    }
+
+    /// A reading of a kind the duck does have does set the mode: the AR
+    /// camera reading is what puts the duck in AR mode.
+    #[test]
+    fn a_known_sensor_kind_sets_the_mode() {
+        let (_guard, core) = new_core();
+        tick_until_ready(core);
+        let reading = crate::sensors::Reading {
+            sensor: "camera".to_owned(),
+            mode: "ar".to_owned(),
+            value: json!({}),
+            tick_ms: 0,
+            in_observation: false,
+        };
+        let answer = unsafe { apply_intent(&mut *core, Intent::Sensor(reading)) };
+        assert_eq!(answer["ok"], json!(true), "{answer}");
+        let sensors = unsafe { (*core).intents.sensors_json() };
+        assert!(
+            sensors.contains("\"mode\":\"ar\""),
+            "the AR camera reading is what puts the duck in AR mode: {sensors}"
+        );
+    }
     /// `/sensor` microphone PCM: decoded into the detector, stripped from the
     /// registry so `/sensors` never echoes audio, and `/state.pet_detect`
     /// always shaped even when no stroke is in progress.
@@ -9584,7 +9668,11 @@ mod tests {
             let backup = json!({
                 "format": "microduck-backup/1",
                 "day": "2026-11-19",
-                "care": { "hunger": 0.37, "mood": 0.42, "asleep": false },
+                // A base from the life the backup was taken on: far above
+                // this duck's own powered time, so a restore that kept it
+                // would leave the allowance unenforced.
+                "care": { "hunger": 0.37, "mood": 0.42, "asleep": false,
+                          "budget_s": 1800, "budget_base_s": 5000.0 },
                 "quests": { "quests": [] },
                 "rules": {
                     "rules": [
@@ -9607,6 +9695,23 @@ mod tests {
             assert_eq!(
                 c.branches[0].runtime.rules_summary()["rules"][0]["value"],
                 json!("chirp")
+            );
+            // The allowance's base is the duck that received the restore,
+            // not the life the backup was taken from: the saved base (5000 s)
+            // is above this duck's own powered time, and keeping it would
+            // read the allowance as unspent until the duck accrued 5000 more
+            // powered seconds — unenforced for hours. The base is
+            // re-snapshotted to the restored duck's own powered time.
+            let runtime = &c.branches[0].runtime;
+            let powered = runtime.book().life.powered_s;
+            assert_eq!(
+                runtime.care_summary()["budget_base_s"],
+                json!(powered),
+                "the budget base is re-snapshotted to the restored duck"
+            );
+            assert!(
+                powered < 5000.0,
+                "the saved base is above this duck's own powered time, so the test bites"
             );
 
             // The original runtime received neither half.

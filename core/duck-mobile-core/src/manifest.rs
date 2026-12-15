@@ -122,9 +122,13 @@ fn canonical_slot(slot: &str) -> Result<&'static str, String> {
 }
 
 /// A name, not a route out of the policies directory — the same rule the C
-/// ABI applied to the walk override.
-fn validate_override_name(name: &str) -> Result<(), String> {
-    if name.contains('\\') || name.contains('/') || name.contains("..") {
+/// ABI applied to the walk override, and the same one [`validate_skill_name`]
+/// applies: separators and `..` are refused, and so is a colon, because on
+/// Windows `C:x.onnx` is a drive prefix and `Path::join` would replace the
+/// base with it. Every door that takes a bare policy file name calls this,
+/// so the rule is not spelled twice with different strength.
+pub(crate) fn validate_override_name(name: &str) -> Result<(), String> {
+    if name.contains('\\') || name.contains('/') || name.contains("..") || name.contains(':') {
         return Err(format!(
             "{name:?} is not a file name in the policies directory"
         ));
@@ -218,15 +222,9 @@ pub fn validate_skill_name(name: &str) -> Result<(), String> {
     // no file, so it obeys the same bare-file-name rule as a slot override: a
     // name like `../../evil` (or an absolute path) would otherwise resolve
     // outside the policies directory at the next load — and load a stranger's
-    // `.onnx` under the duck's own name. A colon is refused with the
-    // separators because on Windows `C:x.onnx` is a drive prefix, and
-    // `Path::join` would replace the base with it.
+    // `.onnx` under the duck's own name. The rule lives in one place, so a
+    // colon (on Windows `C:x.onnx` is a drive prefix) is refused there too.
     validate_override_name(name)?;
-    if name.contains(':') {
-        return Err(format!(
-            "{name:?} is not a file name in the policies directory"
-        ));
-    }
     Ok(())
 }
 
@@ -255,7 +253,7 @@ fn validate_skill_file(file: &str, dir: &Path) -> Result<(), String> {
 /// merge applies this to every derived `<name>.onnx` too, so a table written
 /// by an older build cannot walk out either.
 fn bare_file_name(file: &str) -> bool {
-    validate_override_name(file).is_ok() && !file.contains(':')
+    validate_override_name(file).is_ok()
 }
 
 /// Parse and validate one `custom_skills` entry — the official manifest
@@ -1563,6 +1561,11 @@ mod tests {
             "../gait.onnx",
             "..",
             "ga..it.onnx",
+            // On Windows a drive prefix is not a file name: `Path::join`
+            // would replace the policies directory with the drive's cwd.
+            "C:gait.onnx",
+            "C:\\gait.onnx",
+            "gait.onnx:stream",
         ] {
             let error = set_slot_override("ground_pick", Some(bad.to_owned())).expect_err(bad);
             assert!(error.contains("not a file name"), "{bad}: {error}");

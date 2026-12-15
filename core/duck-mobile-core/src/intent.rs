@@ -24,8 +24,13 @@
 //! skill table, exactly what `robot.setSkill`/`robot.removeSkill` serve over
 //! the `robot.*` face. The next `/reload` is what loads the files.
 //!
-//! No authentication: it binds to the local network for a phone or a desktop
-//! agent. Treat it as a development API, not an internet-facing service.
+//! It binds to the local network for a phone or a desktop agent, and the
+//! phone is the duck's owner: a connection from the loopback address is
+//! trusted, and every other client has to present the `X-Duck-Token` header
+//! (the token the dashboard shows). A browser page is never the owner, so a
+//! request whose `Origin` is not served from this machine is refused even
+//! with the token. Treat it as a development API, not an internet-facing
+//! service.
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::io::{Read, Write};
@@ -50,6 +55,12 @@ const MODE_TIMEOUT: Duration = Duration::from_secs(30);
 /// The sender keeps the wire's one-gift-per-peer window here too, so a tap
 /// repeated three times in a second is refused before it reaches the tick.
 const GIFT_INTERVAL: Duration = Duration::from_millis(crate::lan::GIFT_EVERY_MS as u64);
+
+/// How long one connection may take to deliver its whole request. The
+/// per-read timeout only catches a client that stops talking; this one
+/// catches a client that talks very slowly, which would otherwise hold a
+/// handler slot (and one of the 64 the cap allows) indefinitely.
+const CONNECTION_DEADLINE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone)]
 pub enum Intent {
@@ -183,6 +194,18 @@ pub enum Intent {
     /// so a phone's recognizer, a typed word and an AI client all take the
     /// same path.
     Heard(String),
+}
+
+/// An intent whose application is seconds of work on the tick thread, not a
+/// field write: a mode switch loads a second MJCF and a policy set, a fork
+/// deep-copies the body, a reload opens and validates policy files, and a
+/// step runs up to 500 ticks inline. [`IntentQueue::drain_tick`] applies at
+/// most one of these per tick.
+fn is_expensive(intent: &Intent) -> bool {
+    matches!(
+        intent,
+        Intent::Mode(_) | Intent::Fork(_) | Intent::Reload(_) | Intent::Step(_)
+    )
 }
 
 /// An intent with the ticket its client is waiting on.
@@ -341,6 +364,37 @@ impl IntentQueue {
             .items
             .drain(..)
             .collect()
+    }
+
+    /// Drain one tick's work: every cheap intent that is already waiting, but
+    /// at most one expensive one (a mode switch, a fork, a reload, a step).
+    ///
+    /// The expensive four rebuild a MuJoCo body or a policy set, or run up to
+    /// 500 ticks inline, so applying a whole queue of them in one tick would
+    /// stall the 50 Hz loop for minutes — the shells call the tick from their
+    /// frame loop, and nothing else runs until it returns. A second expensive
+    /// intent stays queued for a later tick (still ahead of any expensive
+    /// intent that arrives after it), and the client that is waiting on it is
+    /// still answered — or times out on its own route's budget, exactly as a
+    /// slow tick always could. Cheap intents behind it are not held up: a
+    /// twist is one field write and has no business waiting on a mode switch.
+    pub fn drain_tick(&self) -> Vec<QueuedIntent> {
+        let mut commands = self.commands.lock().expect("intent queue");
+        let mut taken = Vec::new();
+        let mut expensive_taken = false;
+        let mut kept = VecDeque::with_capacity(commands.items.len());
+        while let Some(queued) = commands.items.pop_front() {
+            if is_expensive(&queued.intent) {
+                if expensive_taken {
+                    kept.push_back(queued);
+                    continue;
+                }
+                expensive_taken = true;
+            }
+            taken.push(queued);
+        }
+        commands.items = kept;
+        taken
     }
 
     /// The core's answer to one queued intent.
@@ -809,8 +863,10 @@ const ACCEPT_POLL_MS: u64 = 20;
 
 /// Start the server on an already-bound listener (port 0 in tests).
 ///
-/// The API is on the LAN with no login, so the server itself must survive
-/// abuse: concurrent handlers are capped (extra connections get 503), a
+/// The API is on the LAN behind the token, and the server itself must
+/// survive abuse: concurrent handlers are capped (extra connections get
+/// 503), each handler has a total deadline as well as a per-read timeout
+/// (a client that dribbles one byte at a time cannot hold a slot), a
 /// refused thread only drops that connection, and an accept error sleeps
 /// rather than hot-spinning. Nothing here may unwind and kill the listener.
 pub fn start_listener(listener: TcpListener, queue: Arc<IntentQueue>) -> IntentServer {
@@ -1094,10 +1150,19 @@ fn handle(
     remote: std::net::IpAddr,
 ) -> std::io::Result<()> {
     stream.set_read_timeout(Some(std::time::Duration::from_secs(2)))?;
+    // A per-read timeout is not enough: a client that sends one byte every
+    // 1.9 s never trips it and would hold this handler slot (one of
+    // MAX_CONNECTIONS) for as long as it likes — 64 of those and the phone's
+    // own apps get 503. The deadline is the whole request's budget, checked
+    // in both read loops regardless of how much has arrived.
+    let deadline = Instant::now() + CONNECTION_DEADLINE;
     let mut buffer = Vec::new();
     let mut chunk = [0u8; 4096];
     let header_end;
     loop {
+        if Instant::now() >= deadline {
+            return respond(&mut stream, 408, "Request Timeout", "{}");
+        }
         let read = stream.read(&mut chunk)?;
         if read == 0 {
             return Ok(());
@@ -1158,6 +1223,9 @@ fn handle(
         .min(1024 * 1024);
 
     while buffer.len() < header_end + 4 + content_length {
+        if Instant::now() >= deadline {
+            return respond(&mut stream, 408, "Request Timeout", "{}");
+        }
         let read = stream.read(&mut chunk)?;
         if read == 0 {
             break;
@@ -1818,6 +1886,32 @@ mod tests {
             0,
             "the cap holds across the next drain too"
         );
+    }
+
+    /// The tick's drain takes every cheap intent but only one expensive one:
+    /// a mode switch or a step is seconds of work, and a queue of them must
+    /// not all land in one tick. The rest stays queued, in order.
+    #[test]
+    fn one_tick_takes_one_expensive_intent() {
+        let queue = IntentQueue::new();
+        queue.push(Intent::Twist([0.1, 0.0, 0.0]));
+        queue.push(Intent::Step(500));
+        queue.push(Intent::Twist([0.2, 0.0, 0.0]));
+        queue.push(Intent::Mode("walk".to_owned()));
+        queue.push(Intent::Reload("/policies".to_owned()));
+
+        let first = queue.drain_tick();
+        assert_eq!(first.len(), 3, "two twists and one expensive intent");
+        assert!(matches!(&first[1].intent, Intent::Step(500)));
+
+        // The remaining two expensive intents are still queued, in order.
+        let second = queue.drain_tick();
+        assert_eq!(second.len(), 1);
+        assert!(matches!(&second[0].intent, Intent::Mode(_)));
+        let third = queue.drain_tick();
+        assert_eq!(third.len(), 1);
+        assert!(matches!(&third[0].intent, Intent::Reload(_)));
+        assert!(queue.drain_tick().is_empty(), "the queue is empty at last");
     }
 
     /// The duck's own record is the phone's to write: a client on the

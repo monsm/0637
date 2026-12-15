@@ -69,7 +69,7 @@
 | 行为 / 状态机 / 安全 | 官方常量逐字对齐（~26° 倾角、0.3 s 预测、3 tick 防抖、6.6 V 坐下关机、deadman、HOME_RAMP 2 s 线性爬升）；tick 主干顺序按官方 robotd 排布（2026-11-17 对齐：gate→bring-up→shutdown→limp-fall→pickup→平滑→idle→step→apply）。**与真机逐帧一致性做不到**（见 §3.1）。 |
 | 交互映射 | 功能 **100%** | 手柄 → 触屏 / 蓝牙手柄；`duckctl` → 调试面板 |
 | 软件协议 | **100%** | JSON-RPC 2.0 + NDJSON `robot.*` 方法面（含 robot.subscribe 订阅推送）、policy manifest、官方手机 App 协议语义已实现（详见 §5） |
-| 手机传感器接入 | API 层 100% | 全部可读取；核心只长期保留 IMU / camera / microphone / depth 四类读数，其余类别到门口即被丢弃（不会进观测、不会进记录）；语义映射见 §4，只有一部分与鸭子传感器同构 |
+| 手机传感器接入 | API 层 100% | 全部可读取；核心只长期保留 IMU / camera / microphone / depth 四类读数，其余类别既不落库也不改写 sensor mode（不会进观测、不会进记录）；语义映射见 §4，只有一部分与鸭子传感器同构 |
 | AI 可配置 | **100%** | 策略槽 + manifest + intent API（详见 §5） |
 | 真实世界物体交互 | ~60–90%（视场景） | 相机/LiDAR 能给几何，给不了质量、摩擦、柔顺性 |
 | 跨平台一致性 | **100%** | 同一 Rust/C++ 核心 + MuJoCo + ONNX，iOS/Android 只分 UI 壳 |
