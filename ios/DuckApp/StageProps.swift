@@ -222,7 +222,35 @@ struct StageProps: View {
     /// The duck is asleep — props go still, like the duck.
     let asleep: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var poolBreath: Double = 0.9
+    /// How often a glowing prop's pool re-evaluates its breath, as on Android.
+    static let poolBreathStep: TimeInterval = 0.1
+    /// Half a breath of a prop's pool, in seconds (the old 2.4 s animation).
+    static let poolBreathHalf: Double = 2.4
+
+    /// A glowing prop's pool opacity at `date`: a ping-pong between 0.9 and
+    /// 0.55, the range the old `repeatForever` animation swung through, eased
+    /// at both ends with a half-cosine (SwiftUI's `easeInOut` shape).
+    static func poolBreath(at date: Date) -> Double {
+        let seconds = date.timeIntervalSinceReferenceDate
+        let cycle = seconds.truncatingRemainder(dividingBy: poolBreathHalf * 2) / poolBreathHalf
+        let leg = cycle <= 1 ? cycle : 2 - cycle
+        let eased = 0.5 - 0.5 * cos(Double.pi * leg)
+        return 0.9 - 0.35 * eased
+    }
+
+    /// The rim-coloured pool a glowing prop casts on the floor, without its
+    /// breath.
+    private var propPool: some View {
+        Circle()
+            .fill(
+                RadialGradient(
+                    colors: [Color.duckLightRim.opacity(0.30), .clear],
+                    center: .center, startRadius: 0, endRadius: 26
+                )
+            )
+            .frame(width: 52, height: 52)
+            .blur(radius: 6)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -290,19 +318,19 @@ struct StageProps: View {
                 // The look's light spills onto the floor around the prop: a
                 // soft rim-coloured pool, breathing on the idle gear. This is
                 // the prop being *seen*, not selected.
+                // The breath is stepped on the wall clock ten times a second
+                // instead of a `repeatForever` animation, which redrew the
+                // blurred pool on every display frame for as long as the prop
+                // glowed; Android's twin (`StageProps.kt`) was rewritten the
+                // same way. The range and the 2.4 s half-breath are unchanged.
                 if glow {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [Color.duckLightRim.opacity(0.30), .clear],
-                                center: .center, startRadius: 0, endRadius: 26
-                            )
-                        )
-                        .frame(width: 52, height: 52)
-                        .blur(radius: 6)
-                        .opacity(reduceMotion ? 0.9 : poolBreath)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: poolBreath)
-                        .onAppear { poolBreath = 0.55 }
+                    if reduceMotion {
+                        propPool.opacity(0.9)
+                    } else {
+                        TimelineView(.periodic(from: .now, by: Self.poolBreathStep)) { context in
+                            propPool.opacity(Self.poolBreath(at: context.date))
+                        }
+                    }
                 }
             }
     }
