@@ -958,7 +958,7 @@
       },
       "android": {
         "implemented": false,
-        "note": "无 UI；台账记 no-ui，ARCore 接线待真机"
+        "note": "无 UI；台账记 no-ui，两端各用各的深度相机（iOS ARKit / Android 后置 DEPTH16，不用 ARCore），待真机把平面高度 POST 给 /floor"
       }
     },
     {
