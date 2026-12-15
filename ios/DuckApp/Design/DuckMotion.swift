@@ -13,6 +13,13 @@ enum DuckMotion {
     static let slow: Animation = .easeOut(duration: 0.40)
     /// Skill ring, the time rail's rise.
     static let deliberate: Animation = .spring(response: 0.32, dampingFraction: 0.9)
+    /// Polish v2 (UIUX_POLISH_SPEC §4): an object pressed — the sink is
+    /// deeper than a fade and it comes back on a settle, so wood and bone
+    /// feel held, not lit up.
+    static let press: Animation = .easeOut(duration: 0.12)
+    /// Idle life: breathing, the light pool. Slow enough to never steal
+    /// attention; repeatForever is the caller's.
+    static let idle: Animation = .easeInOut(duration: 2.4)
 }
 
 /// Reduce Motion is honoured in one place: state changes still run (the

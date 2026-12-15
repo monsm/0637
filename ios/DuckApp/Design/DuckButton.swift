@@ -3,13 +3,17 @@ import SwiftUI
 /// The one press feedback for every component in the layer: scale down a
 /// touch, dim a touch, nothing under Reduce Motion.
 struct DuckPressStyle: ButtonStyle {
+    /// Polish v2 (UIUX_PRESS_SPEC §4): objects sink (scale down and darken a
+    /// touch) instead of fading — wood and bone pressed, not lit up. The
+    /// whole label moves, so the object and its word sink together.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.82 : 1)
-            .animation(reduceMotion ? nil : DuckMotion.quick, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .brightness(configuration.isPressed ? -0.08 : 0)
+            .animation(reduceMotion ? nil : DuckMotion.press, value: configuration.isPressed)
     }
 }
 

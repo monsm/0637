@@ -859,21 +859,24 @@ pub fn start_listener(listener: TcpListener, queue: Arc<IntentQueue>) -> IntentS
                 // owns the stream and wants blocking reads with its own
                 // timeouts.
                 stream.set_nonblocking(false).ok();
-                if live.load(Ordering::SeqCst) >= MAX_CONNECTIONS {
+                if live.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
+                    live.fetch_sub(1, Ordering::SeqCst);
                     let _ = respond(&mut stream, 503, "Service Unavailable", "{}");
                     continue;
                 }
-                let live = live.clone();
+                let live_for_conn = live.clone();
                 let queue = queue.clone();
                 // A refused thread drops only this connection, never the
                 // listener: Builder::spawn returns Err instead of panicking.
-                let _ = std::thread::Builder::new()
+                let spawned = std::thread::Builder::new()
                     .name("duck-intent-conn".to_owned())
                     .spawn(move || {
-                        live.fetch_add(1, Ordering::SeqCst);
                         let _ = handle(stream, queue, remote);
-                        live.fetch_sub(1, Ordering::SeqCst);
+                        live_for_conn.fetch_sub(1, Ordering::SeqCst);
                     });
+                if spawned.is_err() {
+                    live.fetch_sub(1, Ordering::SeqCst);
+                }
             }
             // Dropping the listener closes the socket.
         });
@@ -1564,12 +1567,23 @@ fn handle(
         // A restore is fire-and-forget: a launch can beat the first tick and
         // must not leave a client blocked for 300 ms waiting for an answer.
         ("POST", "/care") => {
+            // The companion numbers are the phone's own saved copy, like
+            // /life: a network client that could write them could claim the
+            // duck's bond, hunger and allowance as its own.
+            if let Some(refusal) = refuse_restore(remote) {
+                return respond(&mut stream, 403, "Forbidden", &refusal);
+            }
             queue.push(Intent::RestoreCare(
                 value.get("care").cloned().unwrap_or(value.clone()),
             ));
             Ok(json!({ "ok": true, "queued": true }).to_string())
         }
         ("POST", "/quests/day") => {
+            // The board's day is the phone's calendar, not a client's: a
+            // forged date can roll the parent's allowance over and over.
+            if let Some(refusal) = refuse_restore(remote) {
+                return respond(&mut stream, 403, "Forbidden", &refusal);
+            }
             let day = value["day"].as_str().unwrap_or("");
             // The day dates the duck's own records, so it has to be a real
             // calendar day. A truncated or made-up string is refused whole:
@@ -2530,8 +2544,8 @@ mod tests {
         let queue = Arc::new(IntentQueue::new());
         queue.set_peers(json!({
             "peers": [
-                { "id": "peer01", "name": "Sunny" },
-                { "id": "peer02", "name": "Rainy" },
+                { "id": "0badc0de", "name": "Sunny" },
+                { "id": "0badc0df", "name": "Rainy" },
             ]
         }));
         queue.set_emotions(vec!["excited".to_owned()]);
@@ -2556,7 +2570,7 @@ mod tests {
             port,
             "POST",
             "/peers/gift",
-            r#"{"id":"peer01","gift":"emotion","value":"flying"}"#,
+            r#"{"id":"0badc0de","gift":"emotion","value":"flying"}"#,
         );
         assert!(response.contains(r#""ok":false"#), "{response}");
         assert!(response.contains("no such emotion"), "{response}");
@@ -2566,7 +2580,7 @@ mod tests {
             port,
             "POST",
             "/peers/gift",
-            r#"{"id":"peer01","gift":"treat","value":""}"#,
+            r#"{"id":"0badc0de","gift":"treat","value":""}"#,
         );
         assert!(response.contains(r#""ok":true"#), "{response}");
         assert!(response.contains(r#""queued":true"#), "{response}");
@@ -2574,7 +2588,7 @@ mod tests {
         assert_eq!(intents.len(), 1);
         match &intents[0].intent {
             Intent::SendGift { id, gift, value } => {
-                assert_eq!(id, "peer01");
+                assert_eq!(id, "0badc0de");
                 assert_eq!(*gift, crate::lan::GiftKind::Treat);
                 assert!(value.is_empty());
             }
@@ -2587,7 +2601,7 @@ mod tests {
             port,
             "POST",
             "/peers/gift",
-            r#"{"id":"peer01","gift":"emotion","value":"excited"}"#,
+            r#"{"id":"0badc0de","gift":"emotion","value":"excited"}"#,
         );
         assert!(response.contains(r#""ok":false"#), "{response}");
         assert!(response.contains("too soon"), "{response}");
@@ -2599,14 +2613,14 @@ mod tests {
             port,
             "POST",
             "/peers/gift",
-            r#"{"id":"peer02","gift":"emotion","value":"excited"}"#,
+            r#"{"id":"0badc0df","gift":"emotion","value":"excited"}"#,
         );
         assert!(response.contains(r#""ok":true"#), "{response}");
         let intents = queue.drain();
         assert_eq!(intents.len(), 1);
         match &intents[0].intent {
             Intent::SendGift { id, gift, value } => {
-                assert_eq!(id, "peer02");
+                assert_eq!(id, "0badc0df");
                 assert_eq!(*gift, crate::lan::GiftKind::Emotion);
                 assert_eq!(value, "excited");
             }

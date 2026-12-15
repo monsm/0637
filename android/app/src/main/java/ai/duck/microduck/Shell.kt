@@ -1135,13 +1135,18 @@ fun Shell(
                                     )
                                 },
                         )
-                        // The duck's real pulse, visible: one soft amber ring
-                        // thumping at care.heart_bpm, drawn over the scene and
-                        // never taking a touch.
+                        // The duck's real pulse, visible: a soft amber ring, never taking a touch.
                         HeartRipple(
                             bpm = careUi?.heartBpm ?: 0.0,
                             modifier = Modifier.matchParentSize(),
                         )
+                        // The room's light over the render; cold key in sleep mode.
+                        // Director is a live camera frame: a warm wash and a
+                        // vignette over it would tint what the lens saw, so the
+                        // room light stays off there — same rule as iOS.
+                        if (surface != Surface.Director) {
+                            RoomLight(night = nightActive, modifier = Modifier.matchParentSize())
+                        }
                         // The duck's own lamp, visible where the child acts:
                         // bound to /state.leds.color, never to a local guess.
                         StageLed(
@@ -1432,6 +1437,11 @@ fun Shell(
                 )
             }
 
+            if (surface != Surface.Director) {
+                // The same room light the portrait stage carries: the wide
+                // layout was missing it, so a sleeping duck had no cold key.
+                RoomLight(night = nightActive, modifier = Modifier.fillMaxSize())
+            }
             if (surface == Surface.Director) {
                 DirectorOverlay(core, Modifier.fillMaxSize())
             }
@@ -1579,13 +1589,18 @@ fun Shell(
                 skills = skills,
                 bottomAnchored = portrait,
                 onPick = { name ->
-                    dance.record("skill", name, skillLabel(name))
-                    when (name) {
-                        "sit" -> core.sit()
-                        "ground_pick" -> core.groundPick()
-                        else -> core.skill(name)
+                    val accepted = when (name) {
+                        "sit" -> core.sit() == 0
+                        "ground_pick" -> core.groundPick() == 0
+                        else -> core.skill(name) != 0
                     }
-                    lastSkill = name
+                    // Only a verb the core really took becomes a dance step:
+                    // a refusal is not a move, and retrying must not leave a
+                    // phantom step in an open recording.
+                    if (accepted) {
+                        dance.record("skill", name, skillLabel(name))
+                        lastSkill = name
+                    }
                     setRing(false)
                 },
                 onClose = { setRing(false) },
@@ -1736,11 +1751,13 @@ fun Shell(
         DanceSheet(
             studio = dance,
             onSkill = { name ->
-                dance.record("skill", name, skillLabel(name))
-                when (name) {
-                    "sit" -> core.sit()
-                    "ground_pick" -> core.groundPick()
-                    else -> core.skill(name)
+                val accepted = when (name) {
+                    "sit" -> core.sit() == 0
+                    "ground_pick" -> core.groundPick() == 0
+                    else -> core.skill(name) != 0
+                }
+                if (accepted) {
+                    dance.record("skill", name, skillLabel(name))
                 }
             },
             onSound = { tag ->
@@ -3748,44 +3765,64 @@ private fun InstrumentSheet(
     // What the duck logged while the app was away; remembered across closes
     // by hoisting it to the activity's state via a remembered ref.
     var awaySummary by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
+    // The recap must be recomputed every time the app comes back, not only the
+    // first time this sheet composed: a sheet left open across a background
+    // trip would otherwise never show it.
+    var resumeTick by remember { mutableStateOf(0) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick += 1
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(resumeTick) {
         withContext(Dispatchers.IO) {
             val current = fetchLifeEvents()
-            val known = AwayStore.atBackground
-            if (known != null) {
-                val fresh = current.filter { it !in known }
-                if (fresh.isNotEmpty()) {
-                    val parts = mutableListOf<String>()
-                    val rituals = fresh.count { it == "idle_ritual" }
-                    val falls = fresh.count { isFall(it) }
-                    val feeds = fresh.count { it == "feed" }
-                    val moods = fresh.count { it.startsWith("emotion:") }
-                    if (rituals > 0) parts.add(Copy.awayRituals(rituals))
-                    if (falls > 0) parts.add(Copy.awayFalls(falls))
-                    if (feeds > 0) parts.add(Copy.awayFeeds(feeds))
-                    if (moods > 0) parts.add(Copy.awayMoods(moods))
-                    if (parts.isNotEmpty()) withContext(Dispatchers.Main) {
-                        awaySummary = parts.joinToString(" · ")
-                    }
+            val known = AwayStore.load(context) ?: return@withContext
+            // Counts, not a set difference: an event name that happened
+            // before AND while away still has fresh occurrences to report.
+            val now = current.groupingBy { it }.eachCount()
+            val fresh = now.mapValues { (name, count) ->
+                count - (known[name] ?: 0)
+            }.filterValues { it > 0 }
+            if (fresh.isNotEmpty()) {
+                val parts = mutableListOf<String>()
+                val rituals = fresh["idle_ritual"] ?: 0
+                val falls = fresh.filterKeys { isFall(it) }.values.sum()
+                val feeds = fresh["feed"] ?: 0
+                val pets = fresh["pet"] ?: 0
+                // Moods count distinct official names, the same reading iOS
+                // shows; two laughs are one mood, not two.
+                val moods = fresh.keys.count { it.startsWith("emotion:") }
+                if (rituals > 0) parts.add(Copy.awayRituals(rituals))
+                if (falls > 0) parts.add(Copy.awayFalls(falls))
+                if (feeds > 0) parts.add(Copy.awayFeeds(feeds))
+                if (pets > 0) parts.add(Copy.awayPets(pets))
+                if (moods > 0) parts.add(Copy.awayMoods(moods))
+                if (parts.isNotEmpty()) withContext(Dispatchers.Main) {
+                    awaySummary = parts.joinToString(" · ")
                 }
             }
         }
     }
     LaunchedEffect(core) {
         while (true) {
-            micSummary = fetchMicSummary()
-            behaviorSummary = fetchBehaviorSummary()
-            face = fetchFace()
-            health = fetchHealth()
-            trickBook = fetchTrickBook()
-            fetchCare()?.let {
+            // Every read below is a blocking loopback HTTP call; keep all of
+            // them off the main thread so a busy core cannot stall the UI.
+            micSummary = withContext(Dispatchers.IO) { fetchMicSummary() }
+            behaviorSummary = withContext(Dispatchers.IO) { fetchBehaviorSummary() }
+            face = withContext(Dispatchers.IO) { fetchFace() }
+            health = withContext(Dispatchers.IO) { fetchHealth() }
+            trickBook = withContext(Dispatchers.IO) { fetchTrickBook() }
+            withContext(Dispatchers.IO) { fetchCare() }?.let {
                 care = it
             }
             // The night rides the same /state: the row is only ever what the
             // core published, and a failed read keeps the last one.
             night = withContext(Dispatchers.IO) { fetchNight() } ?: night
-            fetchLifeRecord()?.let { lifeRecord = it }
+            withContext(Dispatchers.IO) { fetchLifeRecord() }?.let { lifeRecord = it }
             branches = withContext(Dispatchers.IO) { fetchBranchCount() }
             branchCompare = withContext(Dispatchers.IO) { fetchBranchCompare() }
             delay(1000)
@@ -4429,10 +4466,40 @@ private fun PathOverlay(
 enum class MicState { Off, On, Denied }
 
 /// The events the duck had logged when the app last went to the background.
-/// Process-level: the activity's onPause writes it, the sheet's first
-/// composition after onResume reads it.
+/// Persisted: a process kill between background and return must not erase the
+/// baseline, or the recap would silently never appear after a cold start.
 object AwayStore {
-    @Volatile var atBackground: Set<String>? = null
+    private const val KEY = "away_event_counts"
+
+    @Volatile
+    private var cached: Map<String, Int>? = null
+
+    fun remember(context: Context, events: List<String>) {
+        val counts = events.groupingBy { it }.eachCount()
+        cached = counts
+        val payload = org.json.JSONObject()
+        for ((name, count) in counts) payload.put(name, count)
+        context.getSharedPreferences("duck", Context.MODE_PRIVATE)
+            .edit().putString(KEY, payload.toString()).commit()
+    }
+
+    fun load(context: Context): Map<String, Int>? {
+        cached?.let { return it }
+        val raw = context.getSharedPreferences("duck", Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return null
+        val parsed = try {
+            val payload = org.json.JSONObject(raw)
+            buildMap<String, Int> {
+                for (name in payload.keys()) put(name, payload.optInt(name, 0))
+            }
+        } catch (_: Throwable) {
+            // A corrupt baseline is no baseline: reporting the whole ring as
+            // "while you were away" would invent an absence that never was.
+            return null
+        }
+        cached = parsed
+        return parsed
+    }
 }
 
 /** The battery gauge as text: one filled circle per lit LED of the four. */

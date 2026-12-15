@@ -241,6 +241,11 @@ impl Care {
                 Some(seconds) => serde_json::json!(seconds),
                 None => serde_json::Value::Null,
             },
+            // The powered-time baseline the allowance is measured from. It
+            // must travel with the summary: a shell hands this object back
+            // across launches, and a restored duck without its base would
+            // count its whole lifetime against today's minutes.
+            "budget_base_s": self.budget_base_s,
             "last_touch": self.last_touch,
             // The night travels with the three numbers: the shells save this
             // object wholesale and hand it back, and the quiet span is always
@@ -332,6 +337,9 @@ mod tests {
         let mut restored = Care::default();
         restored.restore(&saved);
         assert_eq!(restored.budget_s, Some(60));
+        // The base is part of the saved object; without it the restored duck
+        // would measure today's allowance against its whole lifetime.
+        assert_eq!(restored.budget_base_s, 10.0);
         // The wire's zero means no allowance, and restore turns it back
         // into None — a zero-minute day is "no limit", never "always asleep".
         restored.restore(&serde_json::json!({ "budget_s": 0, "budget_base_s": 0.0 }));

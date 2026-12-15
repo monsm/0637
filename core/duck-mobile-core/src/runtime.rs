@@ -764,6 +764,11 @@ struct PendingSwap {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Checkpoint {
     pub tick: u64,
+    /// Which duck this checkpoint belongs to: 0 is the trunk, N is the
+    /// branch at index N-1. The timeline is shared, so a rewind must only
+    /// land on a tick the currently watched duck really ran.
+    #[serde(default)]
+    pub source: usize,
     pub speed: f64,
     pub paused: bool,
     pub body: Vec<f64>,
@@ -3490,6 +3495,7 @@ impl<T: RobotIo> DuckRuntime<T> {
         };
         Some(Checkpoint {
             tick: self.clock.tick,
+            source: 0,
             speed: self.clock.speed,
             paused: self.clock.paused,
             body,
@@ -4531,6 +4537,11 @@ impl<T: RobotIo> DuckRuntime<T> {
                         // down, and the pose it would resume from is not the
                         // one the route was drawn for.
                         self.cancel_path();
+                        // The fall predictor saw it early enough to soften the
+                        // landing: this is the duck's own "soft landing", the
+                        // real counter behind the quest and the vet book.
+                        self.book.life.soft_landings =
+                            self.book.life.soft_landings.saturating_add(1);
                         self.limp_fall = LimpFall::Limp {
                             since: now,
                             landing: Landing::default(),

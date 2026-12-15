@@ -1,3 +1,4 @@
+import Foundation
 import Photos
 import SwiftUI
 
@@ -110,8 +111,15 @@ struct PhotoPreviewSheet: View {
         }
         .task {
             // The away recap's own counters, read once for this caption.
-            guard let url = URL(string: "http://127.0.0.1:8765/state"),
-                  let data = try? Data(contentsOf: url),
+            // URLSession, not Data(contentsOf:): the blocking read had no
+            // timeout and ran on the main actor while the preview opened.
+            guard let url = URL(string: "http://127.0.0.1:8765/state") else {
+                caption = Copy.postcardQuiet
+                return
+            }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 2.0
+            guard let (data, _) = try? await URLSession.shared.data(for: request),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             else {
                 caption = Copy.postcardQuiet
@@ -124,7 +132,7 @@ struct PhotoPreviewSheet: View {
                 falls: events.filter(LifeEvent.isFall).count,
                 feeds: events.filter { $0 == "feed" }.count,
                 pets: events.filter { $0 == "pet" }.count,
-                moods: events.filter { $0.hasPrefix("emotion:") }.count,
+                moods: Set(events.filter { $0.hasPrefix("emotion:") }).count,
                 metres: metres
             )
         }
@@ -140,8 +148,9 @@ struct PhotoPreviewSheet: View {
         }
     }
 
-    /// One deterministic line from the duck's real event deltas. Empty
-    /// becomes a quiet line, never an invented one.
+    /// One honest line from the duck's own record. Empty becomes a quiet
+    /// line, never an invented one. The event ring is the duck's recent
+    /// history; the distance is its lifetime total, and the copy says so.
     private func postcardCaption(
         rituals: Int, falls: Int, feeds: Int, pets: Int, moods: Int, metres: Double
     ) -> String {

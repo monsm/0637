@@ -417,7 +417,8 @@ final class DuckController: ObservableObject {
     /// One shutter press, one still: a second tap while the camera is still
     /// exposing is ignored rather than overwriting the pending completion.
     private var photoInFlight = false
-    private var eventsAtBackground: [String] = []
+    private var eventsAtBackground: [String] =
+        UserDefaults.standard.stringArray(forKey: "duck_away_events") ?? []
     private var lastEvents: [String] = []
     /// The companion layer, from /state.care: hunger (0 fed .. 1 starving),
     /// mood (-1 sad .. 1 happy), bond (0..1) and whether it has dozed off.
@@ -1256,6 +1257,9 @@ final class DuckController: ObservableObject {
     /// then, so the return can say what happened since.
     func appWentBackground() {
         eventsAtBackground = lastEvents
+        // The baseline must survive a process kill while suspended, or the
+        // recap after a cold return has nothing to compare against.
+        UserDefaults.standard.set(eventsAtBackground, forKey: "duck_away_events")
         // Save the companion state at the door as well as on the 15 s cadence:
         // a phone can be killed while suspended, and the duck should wake up
         // with the tummy it went to sleep with. `simctl terminate` sends no
@@ -2533,14 +2537,17 @@ final class DuckController: ObservableObject {
         if count("fed") > 0 { lines.append(Copy.awayFeeds(count("fed"))) }
         if count("rolls") > 0 { lines.append(Copy.diaryRolls(count("rolls"))) }
         if count("falls") > 0 { lines.append(Copy.awayFalls(count("falls"))) }
+        if count("soft_landings") > 0 {
+            lines.append("\(Copy.daysSoftLandings) ×\(count("soft_landings"))")
+        }
         if count("claps") > 0 { lines.append(Copy.diaryClaps(count("claps"))) }
         if count("whistles") > 0 { lines.append(Copy.diaryWhistles(count("whistles"))) }
         if count("ground_picks") > 0 { lines.append(Copy.diaryPicks(count("ground_picks"))) }
         if count("sit_downs") > 0 { lines.append(Copy.diarySits(count("sit_downs"))) }
-        if metres >= 0.5 { lines.append(Copy.postcardMetres(metres)) }
+        if metres >= 0.5 { lines.append(Copy.todayMetres(metres)) }
         let facts = """
         Today's real facts (the core's /days today row; never lifetime numbers):
-        pets=\(count("pets")) fed=\(count("fed")) rolls=\(count("rolls")) falls=\(count("falls")) claps=\(count("claps")) whistles=\(count("whistles")) ground_picks=\(count("ground_picks")) sit_downs=\(count("sit_downs"))
+        pets=\(count("pets")) fed=\(count("fed")) rolls=\(count("rolls")) falls=\(count("falls")) soft_landings=\(count("soft_landings")) claps=\(count("claps")) whistles=\(count("whistles")) ground_picks=\(count("ground_picks")) sit_downs=\(count("sit_downs"))
         metres_today=\(String(format: "%.1f", metres)) hunger=\(care["hunger"] ?? 0) mood=\(care["mood"] ?? 0)
         Write in \(Copy.language == .chinese ? "Chinese" : "English").
         """
@@ -2616,23 +2623,31 @@ final class DuckController: ObservableObject {
     }
 
     private func summarizeAway() {
-        let known = Set(eventsAtBackground)
-        let fresh = lastEvents.filter { !known.contains($0) }
+        // Counts, not a set difference: an event name that happened before
+        // AND while away still has fresh occurrences to report.
+        var known: [String: Int] = [:]
+        for name in eventsAtBackground { known[name, default: 0] += 1 }
+        var now: [String: Int] = [:]
+        for name in lastEvents { now[name, default: 0] += 1 }
+        var fresh: [String: Int] = [:]
+        for (name, count) in now {
+            let delta = count - (known[name] ?? 0)
+            if delta > 0 { fresh[name] = delta }
+        }
         guard !fresh.isEmpty else { return }
         var parts: [String] = []
-        let rituals = fresh.filter { $0 == "idle_ritual" }.count
-        let falls = fresh.filter(LifeEvent.isFall).count
-        let feeds = fresh.filter { $0 == "feed" }.count
-        let pets = fresh.filter { $0 == "pet" }.count
+        let rituals = fresh["idle_ritual"] ?? 0
+        let falls = fresh.reduce(0) { total, entry in
+            total + (LifeEvent.isFall(entry.key) ? entry.value : 0)
+        }
+        let feeds = fresh["feed"] ?? 0
+        let pets = fresh["pet"] ?? 0
         if rituals > 0 { parts.append(Copy.awayRituals(rituals)) }
         if falls > 0 { parts.append(Copy.awayFalls(falls)) }
         if feeds > 0 { parts.append(Copy.awayFeeds(feeds)) }
         if pets > 0 { parts.append(Copy.awayPets(pets)) }
-        let moods = fresh.filter { $0.hasPrefix("emotion:") }
-        if !moods.isEmpty {
-            let names = Set(moods.map { String($0.dropFirst("emotion:".count)) })
-            parts.append(Copy.awayMoods(names.count))
-        }
+        let moods = fresh.keys.filter { $0.hasPrefix("emotion:") }
+        if !moods.isEmpty { parts.append(Copy.awayMoods(moods.count)) }
         guard !parts.isEmpty else { return }
         awaySummary = parts.joined(separator: " · ")
     }
@@ -3969,10 +3984,14 @@ final class DuckController: ObservableObject {
     /// unknown name rather than pretending it started.
     @discardableResult
     func trigger(_ name: String) -> Bool {
-        dance.record("skill", value: name, label: SkillLabel.of(name))
         guard let core else { return false }
         let started = name.withCString { duck_core_trigger_skill(core, $0) }
-        if started != 0 { lastSkill = name }
+        if started != 0 {
+            // A refused attempt is not a move: only a taken verb becomes a
+            // dance step, exactly like the block's own pick above.
+            dance.record("skill", value: name, label: SkillLabel.of(name))
+            lastSkill = name
+        }
         return started != 0
     }
 

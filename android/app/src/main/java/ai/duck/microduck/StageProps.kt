@@ -1,6 +1,11 @@
 package ai.duck.microduck
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -325,6 +330,17 @@ fun StagePropsStage(
     }
 
     val spec = if (reduce) tween<Float>(durationMillis = 0) else DuckMotion.slow()
+    // The look's light breathes on the idle gear: a prop being *seen* glows
+    // softly in and out, never a constant selection ring.
+    val breath by rememberInfiniteTransition(label = "prop-breath").animateFloat(
+        initialValue = if (reduce) 1f else 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "prop-breath-alpha",
+    )
     val flight by animateFloatAsState(ballFlight, spec, label = "prop-ball")
     val lift by animateFloatAsState(if (carried) 1f else 0f, spec, label = "prop-block")
     val spin by animateFloatAsState(hoopSpin, spec, label = "prop-hoop")
@@ -352,7 +368,7 @@ fun StagePropsStage(
         fun halo(center: Offset, radius: Float) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(DuckTheme.AccentAction.copy(alpha = 0.28f), Color.Transparent),
+                    listOf(DuckTheme.LightRim.copy(alpha = 0.30f * breath), Color.Transparent),
                     center = center,
                     radius = radius,
                 ),
@@ -361,62 +377,80 @@ fun StagePropsStage(
             )
         }
 
-        // The ball, upper left: a kick sends it that way and it fades.
+        fun shadow(center: Offset, radius: Float) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
+                    center = center,
+                    radius = radius,
+                ),
+                radius = radius,
+                center = center,
+            )
+        }
+
+        // The ball, upper left: a kick sends it that way and it fades. Polish
+        // v2: a food material, a rim and a contact shadow on the floor.
         val ball = Offset(
             x = 0.14f * w + flight * w * 0.16f,
             y = 0.62f * h - kotlin.math.abs(flight) * h * 0.09f,
         )
         val ballGlow = look < -0.5f || flight != 0f || emotion == "excited"
         if (ballGlow) halo(ball, 26 * unit)
+        shadow(ball + Offset(0f, 7 * unit), 16 * unit)
+        val ballAlpha = 1f - kotlin.math.abs(flight) * 0.4f
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(DuckTheme.AccentAction, DuckTheme.AccentAction.copy(alpha = 0.55f)),
+                listOf(DuckTheme.FoodHi, DuckTheme.Food, DuckTheme.FoodDeep),
                 center = ball - Offset(4 * unit, 5 * unit),
-                radius = 18 * unit,
+                radius = 15 * unit,
             ),
             radius = 15 * unit,
             center = ball,
-            alpha = 1f - kotlin.math.abs(flight) * 0.4f,
+            alpha = ballAlpha,
         )
         drawCircle(
-            color = Color.White.copy(alpha = 0.65f),
+            color = DuckTheme.LightRim.copy(alpha = 0.45f),
             radius = 15 * unit,
             center = ball,
-            style = Stroke(width = 1.6f * unit),
-            alpha = 1f - kotlin.math.abs(flight) * 0.4f,
+            style = Stroke(width = 1.5f * unit),
+            alpha = ballAlpha,
         )
-        drawLine(
-            color = Color.White.copy(alpha = 0.5f),
-            start = ball - Offset(11 * unit, 4 * unit),
-            end = ball + Offset(11 * unit, -4 * unit),
-            strokeWidth = 1.8f * unit,
-            alpha = 1f - kotlin.math.abs(flight) * 0.4f,
+        drawCircle(
+            color = DuckTheme.FoodHi.copy(alpha = 0.9f),
+            radius = 4.5 * unit,
+            center = ball - Offset(6 * unit, 7 * unit),
+            alpha = ballAlpha,
         )
 
         // The hoop, lower left: a brass ring that twirls on a real roll.
+        // Polish v2: a brass material and a contact shadow.
         val hoop = Offset(0.14f * w, 0.76f * h)
         val hoopGlow = look < -0.5f || spin > 0.01f || emotion == "excited"
         if (hoopGlow) halo(hoop, 24 * unit)
+        shadow(hoop + Offset(0f, 8 * unit), 15 * unit)
         rotate(degrees = spin * 140f, pivot = hoop) {
             drawCircle(
                 brush = Brush.linearGradient(
-                    listOf(DuckTheme.Brass, DuckTheme.BrassDeep),
+                    listOf(DuckTheme.BrassHi, DuckTheme.Brass, DuckTheme.BrassDeep),
                     start = hoop - Offset(15 * unit, 15 * unit),
                     end = hoop + Offset(15 * unit, 15 * unit),
                 ),
                 radius = 14 * unit,
                 center = hoop,
-                style = Stroke(width = 3 * unit),
+                style = Stroke(width = 3.5f * unit),
             )
         }
 
-        // The block, upper right: a pick lifts it off the floor.
+        // The block, upper right: a pick lifts it off the floor. Polish v2: a
+        // wood material (hi face, grain line, rim) and a contact shadow.
         val block = Offset(0.86f * w, 0.62f * h - lift * h * 0.06f)
         val blockGlow = look > 0.5f || carried
         if (blockGlow) halo(block, 22 * unit)
+        shadow(block + Offset(0f, 7 * unit), 13 * unit)
         drawRoundRect(
             brush = Brush.verticalGradient(
-                listOf(DuckTheme.Brass, DuckTheme.BrassDeep),
+                listOf(DuckTheme.WoodHi, DuckTheme.Wood, DuckTheme.WoodDeep),
                 startY = block.y - 12 * unit,
                 endY = block.y + 12 * unit,
             ),
@@ -425,48 +459,57 @@ fun StagePropsStage(
             cornerRadius = CornerRadius(4 * unit),
             alpha = if (carried) 0.35f else 1f,
         )
+        drawLine(
+            color = DuckTheme.WoodGrain,
+            start = block - Offset(6 * unit, 4 * unit),
+            end = block + Offset(6 * unit, 4 * unit),
+            strokeWidth = 1f * unit,
+            alpha = if (carried) 0.2f else 1f,
+        )
         drawCircle(
-            color = Color.Black.copy(alpha = 0.35f),
-            radius = 3 * unit,
-            center = block,
+            color = DuckTheme.LightRim.copy(alpha = 0.5f),
+            radius = 2 * unit,
+            center = block - Offset(5 * unit, 5 * unit),
             alpha = if (carried) 0.2f else 1f,
         )
 
         // The mirror, lower right: a small disc that glints for a curious duck.
+        // Polish v2: a cool mirror face, a diagonal highlight, a violet frame
+        // and a contact shadow.
         val mirror = Offset(0.86f * w, 0.76f * h)
         val mirrorGlow = look > 0.5f || emotion == "curious"
         if (mirrorGlow) halo(mirror, 22 * unit)
+        shadow(mirror + Offset(0f, 7 * unit), 14 * unit)
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color.White.copy(alpha = 0.92f), DuckTheme.Ceramic.copy(alpha = 0.55f)),
+                listOf(DuckTheme.MirrorHi, DuckTheme.Mirror),
                 center = mirror - Offset(3 * unit, 4 * unit),
-                radius = 16 * unit,
+                radius = 13 * unit,
             ),
             radius = 13 * unit,
             center = mirror,
         )
         drawCircle(
-            color = DuckTheme.Brass,
+            color = DuckTheme.MirrorRim,
             radius = 13 * unit,
             center = mirror,
             style = Stroke(width = 2 * unit),
         )
         drawLine(
-            color = Color.White.copy(alpha = 0.75f),
+            color = DuckTheme.MirrorHi,
             start = mirror - Offset(6 * unit, 6 * unit),
             end = mirror + Offset(1 * unit, -1 * unit),
-            strokeWidth = 1.6f * unit,
+            strokeWidth = 2.5f * unit,
         )
 
         // The cushion, centre bottom: a sit, or the duck's own laugh or
-        // sadness, warms it.
+        // sadness, warms it. Polish v2: a soft fabric material and a contact
+        // shadow.
         val cushion = Offset(0.5f * w, 0.76f * h)
+        shadow(cushion + Offset(0f, 9 * unit), 22 * unit)
         drawRoundRect(
             brush = Brush.verticalGradient(
-                listOf(
-                    DuckTheme.Ceramic.copy(alpha = 0.9f),
-                    DuckTheme.Ceramic.copy(alpha = 0.55f),
-                ),
+                listOf(DuckTheme.FabricHi, DuckTheme.Fabric, DuckTheme.FabricDeep),
                 startY = cushion.y - 8 * unit,
                 endY = cushion.y + 8 * unit,
             ),

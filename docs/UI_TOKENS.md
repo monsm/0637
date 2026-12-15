@@ -174,7 +174,35 @@
 | `state.warn` | `Color(red: 0.910, green: 0.706, blue: 0.369)` | `Color(0xFFE8B45E)` |
 | `state.bad` | `Color(red: 0.910, green: 0.514, blue: 0.420)` | `Color(0xFFE8836B)` |
 
-代码落点：
+**Polish v2 增补（2026-12-09，docs/UIUX_POLISH_SPEC_2026-12-08 §2–3）——光与材质：**
+
+| token | iOS（SwiftUI） | Android（Compose） | 用处 |
+|---|---|---|---|
+| `light.key` | `Color(red: 1.0, green: 0.788, blue: 0.541)` | `Color(0xFFFFC98A)` | 暖主光（晨–昏），被照面 |
+| `light.key.night` | `Color(red: 0.431, green: 0.561, blue: 0.722)` | `Color(0xFF6E8FB8)` | 夜里的同一盏灯：变冷 |
+| `light.fill` | `Color(red: 0.227, green: 0.180, blue: 0.133)` | `Color(0xFF3A2E22)` | 下方的暖棕补光（暗侧） |
+| `light.rim` | `Color(red: 1.0, green: 0.851, blue: 0.659)` | `Color(0xFFFFD9A8)` | 物体边缘的轮廓光 |
+| `light.sky` | `Color(red: 0.106, green: 0.086, blue: 0.071)` | `Color(0xFF1B1612)` | 墙面/天空基底 |
+| `wood.grain` | `Color.black.opacity(0.16)` | `Color(0x29000000)` | 木纹线 |
+| `wood.edge` | `Color.black.opacity(0.40)` | `Color(0x66000000)` | 木板外沿 |
+| `brass.hi` | `Color(red: 0.910, green: 0.788, blue: 0.541)` | `Color(0xFFE8C98A)` | 黄铜亮面 |
+| `brass.rim` | `Color(red: 0.941, green: 0.863, blue: 0.659)` | `Color(0xFFF0DCA8)` | 黄铜缘光 |
+| `ceramic.hi` | `Color.white.opacity(0.70)` | `Color(0xB3FFFFFF)` | 陶瓷高光 |
+| `ceramic.deep` | `Color(red: 0.725, green: 0.682, blue: 0.608)` | `Color(0xFFB9AE9B)` | 陶瓷暗面（碗内壁） |
+| `food.hi` | `Color(red: 1.0, green: 0.851, blue: 0.541)` | `Color(0xFFFFD98A)` | 食物颗粒高光 |
+| `food.deep` | `Color(red: 0.788, green: 0.541, blue: 0.227)` | `Color(0xFFC98A3A)` | 食物颗粒暗部 |
+| `fabric.hi` | `Color(red: 0.949, green: 0.910, blue: 0.847)` | `Color(0xFFF2E8D8)` | 织物亮面（垫子） |
+| `fabric` | `Color(red: 0.847, green: 0.788, blue: 0.706)` | `Color(0xFFD8C9B4)` | 织物中间调 |
+| `fabric.deep` | `Color(red: 0.659, green: 0.580, blue: 0.467)` | `Color(0xFFA89478)` | 织物折边 |
+| `mirror.hi` | `Color.white.opacity(0.90)` | `Color(0xE6FFFFFF)` | 镜面斜向高光 |
+| `mirror` | `Color(red: 0.788, green: 0.839, blue: 0.871)` | `Color(0xFFC9D6DE)` | 镜面冷中间调 |
+| `mirror.rim` | `Color(red: 0.690, green: 0.561, blue: 0.851)` | `Color(0xFFB08FD9)` | 镜框（= accent.info，同义同值） |
+
+动效 v2：`motion.press` 0.12 s（iOS `DuckMotion.press` / Android `DuckMotion.press()`）；`motion.idle` 2.4 s 循环（`DuckMotion.idle` / `DuckMotion.idle()`）。深度：接触阴影=black 55% y2 r2；cast=black 30% y6 r18。
+
+代码落点（v2）：iOS `DuckRoomLight.swift`（舞台光层，screen 混合），Android `DuckRoomLight.kt`（`RoomLight()` 同构）； StageProps 五道具材质 + 接触阴影 + 呼吸高光，双端同语义。
+
+---
 
 - iOS 新建 `ios/DuckApp/Design/DuckTheme.swift`：`Color` 扩展 + `Font` 扩展 + 间距 / 圆角 / 动效常量。
 - Android 新建 `android/app/src/main/java/ai/duck/microduck/DuckTheme.kt`：`Color` / `Typography` / `Shape` / `Spacing`。

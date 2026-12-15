@@ -83,11 +83,12 @@ fun DiarySheet(onClose: () -> Unit) {
                     if (day.fed > 0) add(Copy.awayFeeds(day.fed))
                     if (day.rolls > 0) add(Copy.diaryRolls(day.rolls))
                     if (day.falls > 0) add(Copy.awayFalls(day.falls))
+                    if (day.softLandings > 0) add("${Copy.daysSoftLandings} ×${day.softLandings}")
                     if (day.claps > 0) add(Copy.diaryClaps(day.claps))
                     if (day.whistles > 0) add(Copy.diaryWhistles(day.whistles))
                     if (day.groundPicks > 0) add(Copy.diaryPicks(day.groundPicks))
                     if (day.sitDowns > 0) add(Copy.diarySits(day.sitDowns))
-                    if (day.metres >= 0.5) add(Copy.postcardMetres(day.metres))
+                    if (day.metres >= 0.5) add(Copy.todayMetres(day.metres))
                 }
             }
             val summary = buildString {
@@ -96,6 +97,7 @@ fun DiarySheet(onClose: () -> Unit) {
                 append(" fed="); append(day?.fed ?: 0)
                 append(" rolls="); append(day?.rolls ?: 0)
                 append(" falls="); append(day?.falls ?: 0)
+                append(" soft_landings="); append(day?.softLandings ?: 0)
                 append(" claps="); append(day?.claps ?: 0)
                 append(" whistles="); append(day?.whistles ?: 0)
                 append(" ground_picks="); append(day?.groundPicks ?: 0)

@@ -29,6 +29,7 @@ class Voice(private val core: DuckCore) {
 
     @Volatile private var track: AudioTrack? = null
     @Volatile private var playing = false
+    @Volatile private var stopped = false
 
     /// Whether the duck is sounding right now. Driven from the voice
     /// scheduler's own thread, so the UI reads it via compose state.
@@ -38,6 +39,7 @@ class Voice(private val core: DuckCore) {
     private val rate: Int by lazy { DuckCore.voiceRate() }
 
     fun start() {
+        stopped = false
         scheduler.scheduleAtFixedRate(
             {
                 try {
@@ -53,7 +55,14 @@ class Voice(private val core: DuckCore) {
     }
 
     fun stop() {
+        stopped = true
         scheduler.shutdownNow()
+        try {
+            // Give a render/write already in flight a moment to finish before
+            // the track is released; a late open() must not resurrect it.
+            scheduler.awaitTermination(200, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+        }
         release()
     }
 
@@ -65,17 +74,25 @@ class Voice(private val core: DuckCore) {
     }
 
     private fun poll() {
-        if (playing) return
+        if (stopped || playing) return
         val tag = core.nextSound() ?: return
         val pcm = core.renderSound(tag)
         if (pcm.isNotEmpty()) write(pcm)
     }
 
     private fun write(pcm: FloatArray) {
+        if (stopped) return
         val samples = ShortArray(pcm.size) { index ->
             (pcm[index].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
         }
-        val audio = track ?: open(pcm.size * 2).also { track = it }
+        val audio = track ?: open(pcm.size * 2)
+        if (stopped) {
+            // The speaker was shut while this block was being opened: let the
+            // new track go instead of leaving it playing with no owner.
+            if (track == null) runCatching { audio.release() }
+            return
+        }
+        track = audio
         playing = true
         _isSpeaking.value = true
         try {

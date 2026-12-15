@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import java.io.File
@@ -185,8 +188,12 @@ class MainActivity : ComponentActivity() {
                         }.start()
                         loop = DuckLoop(created, input).also { it.start() }
                         // The duck's own voice: the core decides when it
-                        // quacks, this owns the speaker.
-                        voice = Voice(created).also { it.start() }
+                        // quacks, this owns the speaker. A core that finishes
+                        // loading while the app is in the background must not
+                        // start talking to an empty room; onResume picks it up.
+                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                            voice = Voice(created).also { it.start() }
+                        }
                         // Restore and the periodic save belong to the app,
                         // not to a composable: the shell can be recomposed or
                         // stopped, and losing this thread is how the duck
@@ -272,6 +279,13 @@ class MainActivity : ComponentActivity() {
         // shake is a shove on the trunk. Registered only while the activity
         // is in front; a sensor-less device stays quiet.
         startShake()
+        // A pause stopped the speaker; coming back resumes it. The core loop
+        // stays alive across a pause so the duck keeps its own life. The first
+        // launch has no core yet — composition starts it.
+        core?.let { created ->
+            if (loop == null) loop = DuckLoop(created, input).also { it.start() }
+            if (voice == null) voice = Voice(created).also { it.start() }
+        }
     }
 
     /**
@@ -336,19 +350,33 @@ class MainActivity : ComponentActivity() {
         // Background means no disturbance channel: the phone is not being
         // shaken at a duck it cannot see.
         stopShake()
+        // A finger that was driving when the app left must not keep the duck
+        // walking in a pocket: drop the stick and the deadman at the door.
+        input.vx = 0.0
+        input.wz = 0.0
+        core?.setTwist(0.0, 0.0, 0.0)
+        // The speaker is foreground work: it must not talk from a duck nobody
+        // is watching. The 50 Hz core loop stays alive on purpose — it is the
+        // duck's own life (care, idle rituals), and the away recap reports the
+        // events it really logged while the phone was in a pocket.
+        voice?.stop()
+        voice = null
         super.onPause()
         // Remember what the duck had done by now; onResume's sheet reads the
-        // diff as "while you were away".
-        Thread {
-            val events = fetchLifeEvents()
-            if (events.isNotEmpty()) AwayStore.atBackground = events.toSet()
-        }.start()
-        // The companion state is the duck's, not the activity's: hunger, mood
-        // and the bond must survive the process being killed at any moment.
-        // Wait for the write: force-stop can follow this callback immediately,
-        // and a fire-and-forget thread would die with the process.
-        if (core != null && MainActivity.companionReady) {
-            val save = Thread { saveCompanionNow(this) }
+        // diff as "while you were away". One /state read feeds both the recap
+        // baseline and the companion save, and the thread is joined so a
+        // process kill right after onPause cannot lose either.
+        if (core != null) {
+            val save = Thread {
+                val state = fetchRawState()
+                if (state != null) {
+                    val events = parseLifeEvents(state)
+                    if (events.isNotEmpty()) AwayStore.remember(applicationContext, events)
+                    if (MainActivity.companionReady) saveCompanionFromState(this, state)
+                } else if (MainActivity.companionReady) {
+                    saveCompanionNow(this)
+                }
+            }
             save.start()
             try {
                 save.join(1500)
@@ -589,13 +617,14 @@ private fun PhotoPreviewDialog(photo: Bitmap, onClose: () -> Unit) {
         }
     }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var saved by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var kept by remember { mutableStateOf(false) }
-    // One honest line from the deltas the duck actually logged. The fetches
-    // run on IO: a composition-time HttpURLConnection throws
-    // NetworkOnMainThreadException, and the catch would swallow it into the
-    // quiet line every single time.
+    var saving by remember { mutableStateOf(false) }
+    var keeping by remember { mutableStateOf(false) }
+    // One honest line from the duck's own record: the event ring is its
+    // recent history, and the distance is its lifetime total (said so).
     var events by remember { mutableStateOf(emptyList<String>()) }
     var metres by remember { mutableStateOf(0.0) }
     LaunchedEffect(Unit) {
@@ -609,7 +638,7 @@ private fun PhotoPreviewDialog(photo: Bitmap, onClose: () -> Unit) {
         falls = events.count { isFall(it) },
         feeds = events.count { it == "feed" },
         pets = events.count { it == "pet" },
-        moods = events.count { it.startsWith("emotion:") },
+        moods = events.filter { it.startsWith("emotion:") }.toSet().size,
         metres = metres,
     )
     Dialog(onDismissRequest = onClose) {
@@ -653,10 +682,18 @@ private fun PhotoPreviewDialog(photo: Bitmap, onClose: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(DuckTheme.Space.sm)) {
                 Button(
                     onClick = {
-                        saved = savePhoto(context, photo)
-                        saveFailed = !saved
+                        if (saving) return@Button
+                        saving = true
+                        scope.launch {
+                            try {
+                                saved = withContext(Dispatchers.IO) { savePhoto(context, photo) }
+                                saveFailed = !saved
+                            } finally {
+                                saving = false
+                            }
+                        }
                     },
-                    enabled = !saved,
+                    enabled = !saved && !saving,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("photo-save"),
@@ -669,31 +706,44 @@ private fun PhotoPreviewDialog(photo: Bitmap, onClose: () -> Unit) {
                 }
                 Button(
                     onClick = {
-                        // Keep to the local shelf: PNG in files/postcards plus
-                        // the caption, shareable from the sheet later.
-                        val dir = PostcardShelf.dir(context)
-                        val name = "card-${System.currentTimeMillis()}.png"
-                        val ok = try {
-                            File(dir, name).outputStream().use {
-                                photo.compress(Bitmap.CompressFormat.PNG, 100, it)
+                        if (keeping) return@Button
+                        keeping = true
+                        scope.launch {
+                            try {
+                                // Keep to the local shelf: PNG in files/postcards
+                                // plus the caption, shareable from the sheet later.
+                                // The compress runs off the main thread: a full
+                                // frame PNG can stall a low-end phone into an ANR.
+                                val ok = withContext(Dispatchers.IO) {
+                                    val dir = PostcardShelf.dir(context)
+                                    val name = "card-${System.currentTimeMillis()}.png"
+                                    val written = try {
+                                        File(dir, name).outputStream().use {
+                                            photo.compress(Bitmap.CompressFormat.PNG, 100, it)
+                                        }
+                                        true
+                                    } catch (_: Throwable) {
+                                        false
+                                    }
+                                    if (written) {
+                                        PostcardShelf.save(
+                                            context,
+                                            Postcard(
+                                                file = name,
+                                                caption = caption,
+                                                day = java.time.LocalDate.now().toString(),
+                                            ),
+                                        )
+                                    }
+                                    written
+                                }
+                                kept = ok
+                            } finally {
+                                keeping = false
                             }
-                            true
-                        } catch (_: Throwable) {
-                            false
                         }
-                        if (ok) {
-                            PostcardShelf.save(
-                                context,
-                                Postcard(
-                                    file = name,
-                                    caption = caption,
-                                    day = java.time.LocalDate.now().toString(),
-                                ),
-                            )
-                        }
-                        kept = ok
                     },
-                    enabled = !kept,
+                    enabled = !kept && !keeping,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("photo-keep"),
@@ -705,7 +755,14 @@ private fun PhotoPreviewDialog(photo: Bitmap, onClose: () -> Unit) {
                     )
                 }
                 Button(
-                    onClick = { sharePhoto(context, photo) },
+                    onClick = {
+                        scope.launch {
+                            // The PNG file is built off the main thread; the
+                            // chooser itself still starts on it.
+                            val file = withContext(Dispatchers.IO) { photoFile(context, photo) }
+                            sharePostcard(context, file)
+                        }
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .testTag("photo-share"),
