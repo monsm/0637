@@ -571,8 +571,8 @@ python3 - <<'HERE'
 import json, socket, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 8799))
-announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
-pair = {"v": 1, "type": "pair", "from": "peerci01", "name": "Sunny", "code": "424242"}
+announce = {"v": 1, "type": "announce", "from": "c1feed01", "name": "Sunny"}
+pair = {"v": 1, "type": "pair", "from": "c1feed01", "name": "Sunny", "code": "424242"}
 sock.sendto(json.dumps(announce).encode(), ("127.0.0.1", 8766))
 time.sleep(0.1)
 sock.sendto(json.dumps(pair).encode(), ("127.0.0.1", 8766))
@@ -585,8 +585,8 @@ import json, socket, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 8799))
 sock.settimeout(3.0)
-announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
-greet = {"v": 1, "type": "greet", "from": "peerci01", "name": "Sunny", "to": "all"}
+announce = {"v": 1, "type": "announce", "from": "c1feed01", "name": "Sunny"}
+greet = {"v": 1, "type": "greet", "from": "c1feed01", "name": "Sunny", "to": "all"}
 sock.sendto(json.dumps(announce).encode(), ("127.0.0.1", 8766))
 time.sleep(0.15)
 sock.sendto(json.dumps(greet).encode(), ("127.0.0.1", 8766))
@@ -644,12 +644,12 @@ python3 - "$APP_PEER_ID" <<'PY'
 import json, socket, sys, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 8799))
-announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
-gift = {"v": 1, "type": "gift", "from": "peerci01", "name": "Sunny",
+announce = {"v": 1, "type": "announce", "from": "c1feed01", "name": "Sunny"}
+gift = {"v": 1, "type": "gift", "from": "c1feed01", "name": "Sunny",
         "to": sys.argv[1], "gift": "emotion", "value": "laugh"}
 sock.sendto(json.dumps(announce).encode(), ("127.0.0.1", 8766))
 time.sleep(0.15)
-sock.sendto(json.dumps({"v": 1, "type": "pair", "from": "peerci01",
+sock.sendto(json.dumps({"v": 1, "type": "pair", "from": "c1feed01",
                         "name": "Sunny", "code": "424242"}).encode(),
             ("127.0.0.1", 8766))
 time.sleep(0.15)
@@ -686,7 +686,7 @@ import json, socket, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 8799))
 sock.settimeout(8.0)
-announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
+announce = {"v": 1, "type": "announce", "from": "c1feed01", "name": "Sunny"}
 sock.sendto(json.dumps(announce).encode(), ("127.0.0.1", 8766))
 try:
     data, _ = sock.recvfrom(2048)
@@ -698,7 +698,7 @@ PY
 ACK_PID=$!
 sleep 0.5
 GIFT_SENT=$(curl -sf --max-time 5 -X POST -H 'Content-Type: application/json' \
-  -d '{"id":"peerci01","gift":"treat"}' http://127.0.0.1:8765/peers/gift || true)
+  -d '{"id":"c1feed01","gift":"treat"}' http://127.0.0.1:8765/peers/gift || true)
 if ! echo "$GIFT_SENT" | grep -q '"queued":true'; then
   echo "::error::the duck refused to send a neighbour a treat: $GIFT_SENT"
   exit 1
@@ -719,8 +719,8 @@ python3 - <<'PY' > /tmp/duck-chorus.txt
 import json, socket, time
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind(("127.0.0.1", 8799))
-announce = {"v": 1, "type": "announce", "from": "peerci01", "name": "Sunny"}
-song = {"v": 1, "type": "chorus", "from": "peerci01", "name": "Sunny",
+announce = {"v": 1, "type": "announce", "from": "c1feed01", "name": "Sunny"}
+song = {"v": 1, "type": "chorus", "from": "c1feed01", "name": "Sunny",
         "to": "all", "id": "ci-chorus-1", "moves": ["laugh"]}
 sock.sendto(json.dumps(announce).encode(), ("127.0.0.1", 8766))
 time.sleep(0.15)
