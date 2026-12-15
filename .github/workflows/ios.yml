@@ -386,6 +386,10 @@ jobs:
           # instead, and the card now says so when it cannot answer.
           # If the app's log is ever needed again, capture it from the
           # test's own side, not as a background job of this step.
+          # When a build job dies this way, the run's attempt list tells
+          # infra cancellations from code failures: a rerun of the same
+          # attempt keeps its own conclusion, so compare attempts before
+          # blaming the code.
           if ! xcodebuild test \
             -project ios/Duck.xcodeproj \
             -scheme Duck \
