@@ -282,7 +282,6 @@ jobs:
             -exec cp {} ci-logs/ios/ \; 2>/dev/null || true
           cp ios/build/xcodebuild.log ci-logs/ios/ 2>/dev/null || true
           cp ios/build/xcodebuild-test.log ci-logs/ios/ 2>/dev/null || true
-          cp ios/build/uitest-syslog.log ci-logs/ios/ 2>/dev/null || true
           # The summary's tail -20 only reaches the suite epilogue; the
           # assertion that failed sits earlier in the log.
           grep -nE 'error: -\[|Assertion Failure|is less than|is greater than' \
@@ -377,20 +376,16 @@ jobs:
           # The Python session left the app running with the intent server on
           # :8765; the UI test launches its own instance.
           xcrun simctl terminate "$SIM_UDID" ai.duck.microduck > /dev/null 2>&1 || true
-          # The app's own log, read around the test: the duck says in one
-          # line whether its API came up ("intent server -> 8765" or
-          # "intent server failed"), and a test that needs the duck's record
-          # can be read against it instead of guessed at.
-          xcrun simctl spawn "$SIM_UDID" log stream --style compact '
-            --predicate 'process == "Duck"' > ios/build/uitest-syslog.log 2>&1 &
-          UITEST_LOG_PID=$!
-          # The stream is stopped at the end of this step, not by an EXIT
-          # trap (run 49614959599: the trap line did exactly that - the
-          # quotes ended the trap early, the shell read the rest of the
-          # step as commands, and the UI test never ran; twenty minutes
-          # of log archaeology for a step that never started). A trap
-          # with single quotes inside a run block is a footgun: the YAML
-          # does not protect the shell from its own quoting.
+          # The app's own log is NOT captured here on purpose. A
+          # background "simctl spawn log stream" inside this step was
+          # tried (run 49629549204, both attempts): the build job died
+          # with it, fifteen minutes in, with no step data and no logs to
+          # read. A step that outlives its own diagnostics is not worth
+          # the diagnostics: the flake this was meant to explain (the
+          # today card's silent read) was explained from the test log
+          # instead, and the card now says so when it cannot answer.
+          # If the app's log is ever needed again, capture it from the
+          # test's own side, not as a background job of this step.
           if ! xcodebuild test \
             -project ios/Duck.xcodeproj \
             -scheme Duck \
@@ -406,11 +401,6 @@ jobs:
             # The assertion lines and the show's own diagnostics, so a red
             # run names its cause instead of only the last test's tail.
             grep -nE "error: -\[|SHOW-DIAG|Failing tests" ios/build/xcodebuild-test.log | tail -40 || true
-            # What the duck said while the tests ran: whether its API was
-            # up, and whether it was left paused or busy. A test that
-            # waits on the duck can be read against these lines instead of
-            # guessed at from the assertion alone.
-            grep -aE "duck: (intent server|core created|emotions)|intent server (listening|failed)" ios/build/uitest-syslog.log 2>/dev/null | tail -40 || true
             tail -n 160 ios/build/xcodebuild-test.log || true
             exit 1
           fi
@@ -498,9 +488,6 @@ jobs:
             ui-b4-ios.png ui-b4-ios-more.png ui-b1-ios-xxl.png
           xcrun simctl shutdown "$SIM_UDID" || true
 
-          # The app log stream is a background job of this shell; it is
-          # stopped here so the runner does not keep it alive.
-          kill "$UITEST_LOG_PID" 2>/dev/null || true
       - name: MuJoCo iOS (device slice)
         id: mujocodev
         if: always()
@@ -582,7 +569,7 @@ jobs:
           # A fresh run may not write every file. Drop what this step
           # publishes first, so an old log cannot pass for this run's.
           rm -f ci-logs/ios/xcodebuild.log ci-logs/ios/xcodebuild-test.log \
-                ci-logs/ios/sim-drive/session.log ci-logs/ios/uitest-syslog.log
+                ci-logs/ios/sim-drive/session.log
           rm -f ci-logs/ios/intent-state.json ci-logs/ios/intent-skills.json
           mkdir -p ci-logs/ios/sim-drive
           cp sim-drive/* ci-logs/ios/sim-drive/ 2>/dev/null || true
@@ -590,7 +577,6 @@ jobs:
           cp intent-skills.json ci-logs/ios/ 2>/dev/null || true
           cp ios/build/xcodebuild.log ci-logs/ios/ 2>/dev/null || true
           cp ios/build/xcodebuild-test.log ci-logs/ios/ 2>/dev/null || true
-          cp ios/build/uitest-syslog.log ci-logs/ios/ 2>/dev/null || true
           {
             echo "run=${{ github.run_id }}"
             echo "sha=${{ github.sha }}"
@@ -712,7 +698,6 @@ jobs:
           name: Duck-ios-smoke-logs
           path: |
             ios/build/xcodebuild-test.log
-            ios/build/uitest-syslog.log
             ui-b1-ios.png
             ui-b4-ios.png
             ui-b4-ios-more.png
