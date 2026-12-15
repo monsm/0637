@@ -108,6 +108,40 @@ enum BranchCompareParser {
     }
 }
 
+/// The walk session, as a value, so the accounting is testable without a
+/// core. It is fed the core's lifetime metres and answers the whole metres
+/// to credit to the current walk: while the metres rise the session keeps
+/// accumulating, and the first poll that does not advance settles it.
+///
+/// The sum is a Double and is rounded exactly once, at settle. The 1 Hz poll
+/// of a duck at its real walking pace moves a fraction of a metre, so
+/// rounding each poll's delta would bank zero every time and a walk could
+/// never be credited at all. Android's `ProgressStore.settleWalk` has the
+/// same shape (`walkSession += delta`, then `roundToInt()` at settle).
+struct WalkSession {
+    private var baseline: Double?
+    private var metres = 0.0
+
+    /// An empty session: no baseline until the first poll.
+    init() {}
+
+    /// One poll's reading of the core's lifetime metres. Zero means either
+    /// the first read (baseline only) or a walk still in progress; a positive
+    /// answer is the whole metres to credit now.
+    mutating func poll(_ now: Double) -> Int {
+        defer { baseline = now }
+        guard let base = baseline else { return 0 }
+        let delta = now - base
+        if delta > 0.05 {
+            metres += delta
+            return 0
+        }
+        let settled = Int(metres.rounded())
+        metres = 0
+        return settled
+    }
+}
+
 /// Owns the Rust core and ticks it at 50 Hz on the main run loop.
 ///
 /// The renderer and the core share the main thread, so Metal never reads
@@ -122,8 +156,7 @@ final class DuckController: ObservableObject {
     /// 成长系统的散步计：life 里的 metres 是核心累计值，这里只记**本次观察到的**
     /// 增量，并按「连续两个 poll 不再前进」切成一次散步——「一次散步 30 米」
     /// 的成就才有语义。首次读到只立基线，不记数。
-    private var walkBaselineMetres: Double?
-    private var walkSessionMetres = 0
+    private var walkSession = WalkSession()
     /// 翻滚同理：只记第一次读到之后的新增，首读立基线。
     private var lastRecordedSkillsTotal: Int?
     /// The core's own pet counter, the last one seen. A stroke is credited
@@ -1147,11 +1180,13 @@ final class DuckController: ObservableObject {
     deinit {
         timer?.invalidate()
         sensorTimer?.invalidate()
-        // Release the input tap, the duck's ear and the 1 Hz POST timer with
-        // the controller; the session is one per app and must not outlive its
-        // owner.
+        // Release the input tap, the duck's ear, the pad's 30 Hz sender and
+        // the 1 Hz POST timer with the controller; the session is one per app
+        // and must not outlive its owner. A pad session left running would
+        // keep driving the paired duck with a stick nobody is holding.
         mic.stopAll()
         motion.stopDeviceMotionUpdates()
+        padSender.stop()
         if let core {
             duck_core_free(core)
         }
@@ -2015,13 +2050,49 @@ final class DuckController: ObservableObject {
         }.resume()
     }
 
-    /// Push & compare: checkpoint, fork, then shove branch B. The rewind
-    /// machine already keeps both branches; the shell only hands out the
-    /// shove and tells the person where to look.
+    /// Push & compare: checkpoint, fork branch B, watch B, shove it, then
+    /// hand the screen back to the trunk. The rewind machine already keeps
+    /// both branches; the shell only hands out the shove and tells the person
+    /// where to look.
+    ///
+    /// The posts are chained, not fired together: the intent queue is
+    /// drained in order on the next tick, but three parallel HTTP requests
+    /// reach it in any order, so a `/push` could land before its own fork —
+    /// on the watched duck (A), not on B. Push is not one of the global
+    /// intents (ffi.rs `apply_intent`), so it lands on whichever duck
+    /// `core.selected` names; only after `/branch/select` does that mean B.
+    /// Each request waits for the core's own answer before the next is sent.
     func pushCompare() {
-        postJSON("/checkpoint", [:])
-        postJSON("/fork", [:])
-        postJSON("/push", ["vx": 0.6, "vy": 0.0, "vz": 0.0])
+        // A leftover "branch-b" from an earlier comparison - or from Policy
+        // A/B, which uses the same label - is dropped first: /branch/select
+        // picks the FIRST branch with the label, so without the drop a
+        // second Push & compare would select and shove the older fork, not
+        // the one this call just made.
+        postForVerdict("/branch/drop", ["label": "branch-b"]) { _ in
+            self.postForVerdict("/checkpoint", [:]) { _ in
+                self.postForVerdict("/fork", ["label": "branch-b"]) { forkVerdict in
+                    if let forkVerdict {
+                        NSLog("duck: push & compare: %@", forkVerdict)
+                        return
+                    }
+                    self.postForVerdict("/branch/select", ["label": "branch-b"]) { selectVerdict in
+                        if let selectVerdict {
+                            NSLog("duck: push & compare: %@", selectVerdict)
+                            return
+                        }
+                        self.postForVerdict("/push", ["vx": 0.6, "vy": 0.0, "vz": 0.0]) { pushVerdict in
+                            if let pushVerdict {
+                                NSLog("duck: push & compare: %@", pushVerdict)
+                            }
+                            // Back to A: the trunk is what the screen was
+                            // watching before the comparison. An empty label is
+                            // the trunk to the core's own select.
+                            self.postForVerdict("/branch/select", ["label": ""]) { _ in }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Policy A/B: drop the last B, fork a fresh one, select it, and load the
@@ -3125,22 +3196,9 @@ final class DuckController: ObservableObject {
                             break
                         }
                         // 成长系统：散步按增量记账，停走一条 poll 后结一次。
-                        let metres = self.vetbookMetres
-                        if let base = self.walkBaselineMetres {
-                            let delta = metres - base
-                            if delta > 0.05 {
-                                self.walkSessionMetres += Int(delta.rounded())
-                                self.walkBaselineMetres = metres
-                            } else if self.walkSessionMetres > 0 {
-                                let session = self.walkSessionMetres
-                                self.walkSessionMetres = 0
-                                self.walkBaselineMetres = metres
-                                ProgressStore.shared.record(.walk, metric: session)
-                            } else {
-                                self.walkBaselineMetres = metres
-                            }
-                        } else {
-                            self.walkBaselineMetres = metres
+                        let walked = self.walkSession.poll(self.vetbookMetres)
+                        if walked > 0 {
+                            ProgressStore.shared.record(.walk, metric: walked)
                         }
                         // Every real skill counts as a trick — a kick, a roll,
                         // a ground pick — not just roulade. The first read
@@ -3663,15 +3721,18 @@ final class DuckController: ObservableObject {
     /// refuses a second prompt); the sheet says "denied" and the user can
     /// change it in Settings.
     func setVoiceCommands(_ enabled: Bool) {
-        voiceCommandsEnabled = enabled
         guard enabled else {
+            voiceCommandsEnabled = false
             mic.stopSpeech()
             return
         }
+        // A refused ear is not a setting: persisting "on" here would make
+        // the next launch resume a recogniser the OS already said no to.
         if speechState == .denied {
             // The OS will not ask again, so do not pretend it will.
             return
         }
+        voiceCommandsEnabled = true
         mic.startSpeech()
     }
 
@@ -3902,9 +3963,14 @@ final class DuckController: ObservableObject {
     }
 
     func sit() {
-        dance.record("sit", label: Copy.sit)
         guard let core else { return }
-        _ = duck_core_sit_toggle(core)
+        // The C entry answers 0 when the duck took the sit and -1 when it
+        // refused (it is already sitting, or the controller owns the pose).
+        // A refused attempt is not a move: only a taken verb becomes a dance
+        // step, exactly like the block's own pick and the skill tile above.
+        if duck_core_sit_toggle(core) == 0 {
+            dance.record("sit", label: Copy.sit)
+        }
     }
 
     /// Pick the duck up where it stands. The hand's anchor is where the trunk
@@ -4010,11 +4076,20 @@ final class DuckController: ObservableObject {
     /// duck saying "not right now" — a move still finishing, a mood of its
     /// own — never the child's wrong answer. The retries go through the
     /// non-recording door: a refused try is not a dance step.
+    ///
+    /// A cancelled round must not fire its verb: the caller cancels to
+    /// forget the round (KickRally's reset), and a swallowed CancellationError
+    /// would burst through the remaining tries and take the verb anyway.
     @discardableResult
     func startWhenFree(_ name: String, tries: Int = 24) async -> Bool {
         for _ in 0..<tries {
+            guard !Task.isCancelled else { return false }
             if trySilently(name) { return true }
-            try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+            do {
+                try await Task.sleep(nanoseconds: 250 * 1_000_000)
+            } catch {
+                return false
+            }
         }
         return false
     }
@@ -4023,8 +4098,13 @@ final class DuckController: ObservableObject {
     @discardableResult
     func pickWhenFree(tries: Int = 24) async -> Bool {
         for _ in 0..<tries {
+            guard !Task.isCancelled else { return false }
             if groundPick() { return true }
-            try? await Task.sleep(nanoseconds: 250 * 1_000_000)
+            do {
+                try await Task.sleep(nanoseconds: 250 * 1_000_000)
+            } catch {
+                return false
+            }
         }
         return false
     }

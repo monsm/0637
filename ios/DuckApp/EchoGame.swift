@@ -18,6 +18,10 @@ struct EchoGame: View {
     @State private var phase: Phase = .idle
     @State private var sequence: [String] = []
     @State private var answer = 0
+    /// The song this card is currently playing. Starting again or leaving
+    /// the page must end it: two songs at once would overlap, and the shorter
+    /// one would reopen the floor while the other is still sounding.
+    @State private var singTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DuckSpace.sm) {
@@ -54,10 +58,17 @@ struct EchoGame: View {
             Button(sequence.isEmpty ? Copy.echoStart : Copy.echoAgain) {
                 start()
             }
+            // While the duck is singing the floor is its own: a second press
+            // would start a second song over the first.
+            .disabled(phase == .singing)
             .font(.duckLabel.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 48)
             .buttonStyle(.bordered)
             .accessibilityIdentifier("echo-start")
+        }
+        .onDisappear {
+            // Closing Play more silences the card: its song belongs to it.
+            singTask?.cancel()
         }
     }
 
@@ -80,18 +91,23 @@ struct EchoGame: View {
     /// Play the whole sequence, then open the floor. The gap is the duck's
     /// own phrasing, not a metronome.
     private func sing() {
+        singTask?.cancel()
         phase = .singing
         let current = sequence
-        Task { @MainActor in
+        singTask = Task { @MainActor in
             for tag in current {
+                guard !Task.isCancelled else { return }
                 play(tag)
-                try? await Task.sleep(nanoseconds: 550_000_000)
+                do { try await Task.sleep(nanoseconds: 550_000_000) } catch { return }
             }
+            // The floor opens only for the song that just ended: a replaced
+            // song must not reopen an answer the child is already giving.
+            guard !Task.isCancelled else { return }
             answer = 0
             phase = .listening
             // A screen reader must know whose turn it is: the same word the
             // pill shows, posted as an announcement.
-            UIAccessibility.post(notification: .announcement, argument: Copy.echoRound(sequence.count))
+            UIAccessibility.post(notification: .announcement, argument: Copy.echoRound(current.count))
         }
     }
 

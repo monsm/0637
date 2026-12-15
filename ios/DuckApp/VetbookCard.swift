@@ -286,8 +286,9 @@ struct VetbookCardContent: View {
 /// export route, the rendered card, and two actions — Share and Save —
 /// both handing over the very PNG the preview shows. Share reuses the
 /// shell's `ShareSheet`; Save reuses the photo preview's add-only photo
-/// library path. No new mechanism: the fetch is the same local
-/// `Data(contentsOf:)` read `vetbookFile()` and the photo preview use.
+/// library path. No new mechanism: the fetch is the same bounded local
+/// URLSession GET the photo preview uses (`vetbookFile()` bounds its own
+/// read with `getWithTimeout`).
 struct VetbookCardSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model: VetbookCardModel?
@@ -362,7 +363,7 @@ struct VetbookCardSheet: View {
         }
         .padding(DuckSpace.xl)
         .task {
-            load()
+            await load()
         }
         .sheet(
             isPresented: Binding(
@@ -376,11 +377,20 @@ struct VetbookCardSheet: View {
         }
     }
 
-    /// The core's own document, read the way `vetbookFile()` and the photo
-    /// preview read their routes: one synchronous local GET.
-    private func load() {
-        guard let url = URL(string: "http://127.0.0.1:8765/export/vetbook.json"),
-              let data = try? Data(contentsOf: url),
+    /// The core's own document, read the way the photo preview reads its
+    /// route: URLSession, not Data(contentsOf:), with a two-second bound.
+    /// The blocking read had no timeout and ran on the main actor, so a
+    /// busy intent server froze the sheet on "…". The await suspends
+    /// instead of blocking, and `failed`/`model` are still written on the
+    /// main actor.
+    @MainActor private func load() async {
+        guard let url = URL(string: "http://127.0.0.1:8765/export/vetbook.json") else {
+            failed = true
+            return
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 2.0
+        guard let (data, _) = try? await URLSession.shared.data(for: request),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else {
             failed = true
