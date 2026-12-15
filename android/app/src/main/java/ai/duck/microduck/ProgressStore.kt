@@ -221,16 +221,11 @@ class ProgressStore(
     }
 
     /**
-     * Mirror the core's lifetime counters. This never writes play history: it
-     * only lets a locked medal show its real 37/100 and lets lifetime
-     * thresholds (100 pets / 100 m) be judged against the core's own numbers.
-     */
-    @Synchronized
-    /**
      * The core's own pet counter: each rise credits one stroke in today's
      * ledger. The first read only sets the baseline; history before this
      * feature existed is not back-filled. Answers whether a stroke landed.
      */
+    @Synchronized
     fun creditPets(petsNow: Int): Boolean {
         val last = lastPetsTotal
         lastPetsTotal = petsNow
@@ -258,6 +253,12 @@ class ProgressStore(
         return settled
     }
 
+    /**
+     * Mirror the core's lifetime counters. This never writes play history: it
+     * only lets a locked medal show its real 37/100 and lets lifetime
+     * thresholds (100 pets / 100 m) be judged against the core's own numbers.
+     */
+    @Synchronized
     fun updateLife(
         skillsTotal: Int,
         pets: Int,

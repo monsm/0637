@@ -561,22 +561,10 @@ jobs:
           rm -f ci-logs/ios/xcodebuild.log ci-logs/ios/xcodebuild-test.log \
                 ci-logs/ios/sim-drive/session.log
           rm -f ci-logs/ios/intent-state.json ci-logs/ios/intent-skills.json
-          cp sim-launch.log ci-logs/ios/ 2>/dev/null || true
           mkdir -p ci-logs/ios/sim-drive
           cp sim-drive/* ci-logs/ios/sim-drive/ 2>/dev/null || true
-          for f in sim-syslog.log sim-syslog-all.log; do
-            tail -c 1500000 "$f" > "$f.tail" && mv "$f.tail" "$f" 2>/dev/null || true
-          done
-          cp sim-syslog.log ci-logs/ios/ 2>/dev/null || true
-          cp sim-syslog-all.log ci-logs/ios/ 2>/dev/null || true
           cp intent-state.json ci-logs/ios/ 2>/dev/null || true
           cp intent-skills.json ci-logs/ios/ 2>/dev/null || true
-          cp sim-screenshot.png ci-logs/ios/ 2>/dev/null || true
-          for f in sim-console.log; do
-            tail -c 1500000 "$f" > "$f.tail" && mv "$f.tail" "$f" 2>/dev/null || true
-          done
-          cp sim-console.log ci-logs/ios/ 2>/dev/null || true
-          cp sim-syslog-all.log ci-logs/ios/ 2>/dev/null || true
           cp ios/build/xcodebuild.log ci-logs/ios/ 2>/dev/null || true
           cp ios/build/xcodebuild-test.log ci-logs/ios/ 2>/dev/null || true
           {
@@ -700,15 +688,10 @@ jobs:
           name: Duck-ios-smoke-logs
           path: |
             ios/build/xcodebuild-test.log
-            sim-screenshot.png
             ui-b1-ios.png
             ui-b4-ios.png
             ui-b4-ios-more.png
             ui-b1-postcard.png
             ui-b4-postcard-zh.png
-            sim-syslog.log
-            sim-syslog-all.log
-            sim-console.log
-            sim-launch.log
             sim-drive
           if-no-files-found: ignore

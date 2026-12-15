@@ -1014,6 +1014,86 @@
           "KickRally"
         ]
       }
+    },
+    {
+      "id": "days-months",
+      "zh": "月份",
+      "conform_b4": "extension",
+      "note": "2026-12-16：日子页的月份分桶（本月各月的累计），两端同一 id days-months，iOS 在周块之后、今天行之前，Android 同序",
+      "ios": {
+        "implemented": true,
+        "anchor": [
+          "ios/DuckApp/DaysSheet.swift",
+          "days-months"
+        ]
+      },
+      "android": {
+        "implemented": true,
+        "anchor": [
+          "android/app/src/main/java/ai/duck/microduck/DaysSheet.kt",
+          "days-months"
+        ]
+      }
+    },
+    {
+      "id": "play-more",
+      "zh": "玩一玩",
+      "conform_b4": "extension",
+      "note": "首层门：抽屉里的「玩一玩」行。两端各有一个入口 id more-playmore，台账给门一个自己的锚点，门不再只靠页内条目带着走",
+      "ios": {
+        "implemented": true,
+        "anchor": [
+          "ios/DuckApp/MoreSheet.swift",
+          "more-playmore"
+        ]
+      },
+      "android": {
+        "implemented": true,
+        "anchor": [
+          "android/app/src/main/java/ai/duck/microduck/MoreSheet.kt",
+          "more-playmore"
+        ]
+      }
+    },
+    {
+      "id": "duck-panel",
+      "zh": "这只鸭子",
+      "conform_b4": "extension",
+      "note": "首层门：抽屉里的「这只鸭子」行。两端各有一个入口 id more-duckpanel，台账给门一个自己的锚点",
+      "ios": {
+        "implemented": true,
+        "anchor": [
+          "ios/DuckApp/MoreSheet.swift",
+          "more-duckpanel"
+        ]
+      },
+      "android": {
+        "implemented": true,
+        "anchor": [
+          "android/app/src/main/java/ai/duck/microduck/MoreSheet.kt",
+          "more-duckpanel"
+        ]
+      }
+    },
+    {
+      "id": "tools",
+      "zh": "工具（家长）",
+      "conform_b4": "extension",
+      "note": "首层门：抽屉里的「工具」行。两端各有一个入口 id more-tools，台账给门一个自己的锚点",
+      "ios": {
+        "implemented": true,
+        "anchor": [
+          "ios/DuckApp/MoreSheet.swift",
+          "more-tools"
+        ]
+      },
+      "android": {
+        "implemented": true,
+        "anchor": [
+          "android/app/src/main/java/ai/duck/microduck/MoreSheet.kt",
+          "more-tools"
+        ]
+      }
     }
   ]
 }

@@ -14,12 +14,15 @@ The platform_facts list is FROZEN by the 2026-11-16 boss ruling to exactly
 unified wording. The script asserts the list equals this set: growing or
 shrinking it needs a meeting, not an edit to silence the gate.
 
-Known parsing limits (documented, not hidden): String(format:) wrappers and
-switch/when-shaped functions are compared by scanning every pick("…","…")
-inside the member, in order, so shaped functions ARE compared; but a value
-assembled without a literal pick call is invisible to this guard.
+Known parsing limits (documented, not hidden): a pick() call is read with
+balanced parentheses, so a value wrapped in String(format: …) or .format(…)
+still contributes its format string; switch/when-shaped functions are
+compared by scanning every pick("…","…") inside the member, in order, so
+shaped functions ARE compared. A value assembled without a literal pick
+call is invisible to this guard.
 
 Usage: check-copy-values.py [repo-root] [--update-exceptions-draft]
+       check-copy-values.py --self-test
 """
 import json
 import re
@@ -89,30 +92,58 @@ def _string_at(s, i):
     return "".join(buf), i
 
 
+def _arguments(text, open_paren):
+    """The arguments of the call whose '(' sits at open_paren, split on the
+    commas that belong to the call itself rather than to a nested one."""
+    args = []
+    depth = 0
+    start = open_paren + 1
+    i = start
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            _, i = _string_at(text, i)
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif c == "," and depth == 0:
+            args.append(text[start:i])
+            start = i + 1
+        i += 1
+    args.append(text[start:i])
+    return args
+
+
+def _first_literal(text):
+    """The first string literal in the text, or None when it holds none."""
+    index = text.find('"')
+    if index < 0:
+        return None
+    value, _ = _string_at(text, index)
+    return value
+
+
 def pick_calls(segment):
-    """Every pick("en", "zh") in the segment as (en, zh) raw strings, using
-    the interpolation-aware string scanner (nested quotes survive)."""
+    """Every pick("en", "zh") in the segment as (en, zh) raw strings.
+
+    The call is read with balanced parentheses, so a value wrapped in
+    String(format: …) or .format(…) still contributes its own string:
+    the wrapper's parentheses no longer swallow the second argument, and the
+    pair is no longer dropped as a shape difference."""
     out = []
     for m in re.finditer(r"\bpick\(", segment):
-        i = m.end()
-        args = []
-        while i < len(segment):
-            while i < len(segment) and segment[i] in " \t\r\n":
-                i += 1
-            if i >= len(segment):
-                break
-            if segment[i] == '"':
-                text, i = _string_at(segment, i)
-                args.append(text)
-                continue
-            if segment[i] == ",":
-                i += 1
-                continue
-            if segment[i] == ")":
-                break
-            i += 1  # anything else (rare), step over
-        if len(args) >= 2:
-            out.append((args[0], args[1]))
+        args = _arguments(segment, m.end() - 1)
+        if len(args) < 2:
+            continue
+        first = _first_literal(args[0])
+        second = _first_literal(args[1])
+        if first is None or second is None:
+            continue
+        out.append((first, second))
     return out
 
 
@@ -227,7 +258,41 @@ def drifted(ios_set, kt_set):
     return True
 
 
+def self_test():
+    """The parser must see a pick() whose values carry their own
+    parentheses — String(format: …) on iOS, .format(…) on Android — and
+    must not pair a value with the wrong argument."""
+    cases = [
+        ('pick(String(format: "en", x), String(format: "zh", y))',
+         [("en", "zh")]),
+        ('pick("en".format(x), "zh".format(y))',
+         [("en", "zh")]),
+        # A nested string inside an interpolation becomes a hole, so the
+        # compared wording is the interpolated one.
+        ('pick("a \\(b) c", "d")',
+         [("a «1» c", "d")]),
+        # A format placeholder in either wrapper is the same hole on both ends.
+        ('pick(String(format: "%.1f m", m), String(format: "%.1f 米", m))',
+         [("«1» m", "«1» 米")]),
+    ]
+    for source, expected in cases:
+        found = pairs(source)
+        if found != expected:
+            print(f"::error::copy-values self-test failed on {source}: "
+                  f"{found} != {expected}")
+            return 1
+    # A call whose first argument holds no string pairs with nothing.
+    if pairs('pick(someVariable, "zh")') != []:
+        print("::error::copy-values self-test failed: a literal-less argument "
+              "must not be paired")
+        return 1
+    print("copy-values self-test ok")
+    return 0
+
+
 def main(argv):
+    if "--self-test" in argv:
+        return self_test()
     root = Path(argv[1]) if len(argv) > 1 else Path(".")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ios_body = block((root / IOS).read_text(encoding="utf-8"), "enum Copy {")

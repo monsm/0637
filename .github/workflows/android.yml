@@ -273,8 +273,23 @@ jobs:
           # defined in our .so, the shim was pulled in and the app will crash
           # in malloc/newlocale at startup.
           HOSTILE='malloc|free|calloc|realloc|newlocale|setlocale|strtod|__errno|abort|__cxa_atexit|__cxa_guard_acquire|getauxval'
-          for so in android/app/src/main/jniLibs/*/libduck_mobile_core.so; do
-            bad=$("$NM" -D --defined-only "$so" | awk '{print $3}' | grep -xE "$HOSTILE" || true)
+          # An empty glob used to loop once over the literal pattern and end
+          # in a "clean" after checking zero binaries; the gate has to fail
+          # when there is nothing to inspect.
+          shopt -s nullglob
+          files=(android/app/src/main/jniLibs/*/libduck_mobile_core.so)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::no libduck_mobile_core.so under android/app/src/main/jniLibs - the bionic-stub check has nothing to inspect"
+            exit 1
+          fi
+          for so in "${files[@]}"; do
+            # A failed llvm-nm must not read as an empty (clean) symbol list.
+            if ! nm_out=$("$NM" -D --defined-only "$so"); then
+              echo "::error::llvm-nm failed on $so - the symbols were not inspected"
+              status=1
+              continue
+            fi
+            bad=$(printf '%s\n' "$nm_out" | awk '{print $3}' | grep -xE "$HOSTILE" || true)
             if [ -n "$bad" ]; then
               echo "::error::$so defines bionic static-libc symbols: $(echo $bad)"
               status=1

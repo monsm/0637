@@ -179,6 +179,45 @@ class DaysSheetTest {
     }
 
     @Test
+    fun `the share text carries the month buckets, in the iOS order`() {
+        // The core's month rows are the long-range record; iOS shares them
+        // between the week and today, and the parent must see the same.
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[{"day":"2026-11-18","metres":12.3}],
+                "today":{"day":"2026-11-19","metres":1.2},
+                "week":{"metres":13.5},
+                "months":[{"month":"2026-10","metres":120.0,"rolls":4}]}""",
+        )!!
+        val text = daysShareText(board)
+        // The month label and its own numbers are in the document.
+        assertTrue(text.contains("2026-10"))
+        assertTrue(text.contains(daysMetresText(120.0)))
+        // And the order is the iOS one: the week, then the months, then
+        // today, then the finished days.
+        val week = text.indexOf("This week")
+        val month = text.indexOf("2026-10")
+        val today = text.indexOf("Today (2026-11-19)")
+        val day = text.indexOf("2026-11-18")
+        assertTrue(week in 0 until month)
+        assertTrue(month in 0 until today)
+        assertTrue(today in 0 until day)
+    }
+
+    @Test
+    fun `a month row without a label is never shared under an invented month`() {
+        val board = parseDaysBoard(
+            """{"ok":true,"days":[{"day":"2026-11-18","metres":12.3}],
+                "months":[{"metres":120.0}]}""",
+        )!!
+        val text = daysShareText(board)
+        // The row is dropped by the parser, so no month line appears and
+        // nothing is dated by guesswork.
+        assertFalse(text.contains("2026-10"))
+        assertFalse(text.contains(daysMetresText(120.0)))
+        assertTrue(text.contains("2026-11-18"))
+    }
+
+    @Test
     fun `the share text carries the real dates and numbers in both languages`() {
         val text = daysShareText(parseDaysBoard(contract)!!)
         // Real dates, the core's week total, and the today marker — in the

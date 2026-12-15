@@ -206,13 +206,17 @@ internal fun daysLines(day: DaysDay): List<Pair<String, String>> = listOf(
     Copy.daysWhistles to "${day.whistles}",
 )
 
-/** The board's export in one language: the week block, then the today row
- *  (Today (date)), then one block per finished day. A line exists only when
- *  the underlying fact does. */
+/** The board's export in one language: the week block, then each month bucket,
+ *  then the today row (Today (date)), then one block per finished day. A line
+ *  exists only when the underlying fact does. */
 private fun daysShareLines(board: DaysBoard): List<String> = buildList {
     board.week?.let { week ->
         add(Copy.daysWeek)
         daysLines(week).forEach { (label, value) -> add("$label: $value") }
+    }
+    board.months.forEach { month ->
+        add(month.day)
+        daysLines(month).forEach { (label, value) -> add("$label: $value") }
     }
     board.today?.let { today ->
         add("${Copy.daysToday} (${today.day})")
@@ -334,6 +338,9 @@ internal fun DaysSheet(onClose: () -> Unit) {
                     data.week?.let { week ->
                         item { DaysWeekCard(week) }
                     }
+                    if (data.months.isNotEmpty()) {
+                        item { DaysMonthCard(data.months) }
+                    }
                     data.today?.let { today ->
                         item { DaysDayCard(today, title = Copy.daysToday) }
                     }
@@ -374,6 +381,31 @@ private fun DaysWeekCard(week: DaysDay) {
         )
         daysLines(week).forEach { (label, value) ->
             DaysStatLine(label, value)
+        }
+    }
+}
+
+/**
+ * 这一月: the month buckets the core summed, each row the same counters
+ * as a day. They share the day-row rendering; only the title differs.
+ */
+@Composable
+private fun DaysMonthCard(months: List<DaysDay>) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = DuckTheme.Space.sm)
+            .testTag("days-months"),
+        verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
+    ) {
+        Text(
+            Copy.daysMonths,
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        months.forEach { month ->
+            DaysDayCard(month, title = month.day)
         }
     }
 }
