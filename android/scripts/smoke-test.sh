@@ -2496,10 +2496,20 @@ sound_post() {
     -d "{\"sensor\":\"microphone\",\"mode\":\"twin\",\"value\":{\"rms\":$1,\"peak_hz\":$2},\"tick_ms\":$3}" \
     http://127.0.0.1:8765/sensor > /dev/null
 }
+# One more swallowing path the pairs above could not rule out: the shell's
+# own MicFeed posts a ~0 RMS reading every 100 ms while the microphone is
+# on, and the registry keeps only the newest reading per 20 ms tick. A clap
+# posted in the same window as a feed reading is overwritten before the
+# classifier sees it. A clap is re-posted every 15 ms for 120 ms instead,
+# so at least one copy is very likely to land alone in its tick
+# (run 49500180033).
 for CLAP in 0 1 2 3; do
   sound_post 0.02 300 "$((SOUND_TICK + CLAP * 400))" || { echo "::error::the quiet reading before the clap could not be posted"; exit 1; }
   sleep 0.12
-  sound_post 0.7 2800 "$((SOUND_TICK + CLAP * 400 + 120))" || { echo "::error::a synthetic clap could not be posted"; exit 1; }
+  for RAPID in 1 2 3 4 5 6 7 8; do
+    sound_post 0.7 2800 "$((SOUND_TICK + CLAP * 400 + 120 + RAPID * 15))" || { echo "::error::a synthetic clap could not be posted"; exit 1; }
+    sleep 0.015
+  done
   sleep 0.12
 done
 SOUNDGAME_OK=0
