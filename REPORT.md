@@ -579,7 +579,7 @@ iOS 真机 IPA 仍等签名凭据，Android arm64 真机仍没跑，真实双手
 | wheee 长按 | ✅ `POST /wheee {"hold":true}`：官方 start/loop/end 三段经 `next_sound` 顺序流式播放，松开收尾；MCP `duck_wheee`、两端长按 quack 按钮 |
 | 开机姿态判定 | ✅ 上游 `posture.rs` 原样编译，其单元测试在核心里跑通；数字版 MuJoCo 永远从 HOME 启动，故没有「折叠开机」输入场景，判定作为 API 保留而不造假路径 |
 | 仍未移植 | 多鸭合唱 chorale（需多机无线电）、ToF 特雷门琴（需头部深度传感器）、pad 组合摇杆模式、`robot.rest` 的完整告别分支、渲染多光源/阴影贴图 —— 需硬件或超出手机范围 |
-| 第三轮 QA 的未关项 | 15 条里关了 8 条（核心门禁、礼物与夜、摔倒数、合唱形状、API 鉴权、规则导入的三条：空值判定三端统一、核心拒绝的导入不再落盘/不再报成功、Android 不再拿空表合并、规则恢复失败不再连坐 care/life）。**仍排着**：peer id 只有 32 位且 pid 被掩掉、合唱 id 只含 tick、日记没有「今天」（核心掉线会说「今天什么都没发生」）、模型输出零校验、Android 没接手机 IMU。逐条见 [docs/QA_ROUND3.md](docs/QA_ROUND3.md) |
+| 第三轮 QA 的未关项 | 15 条里关了 8 条（核心门禁、礼物与夜、摔倒数、合唱形状、API 鉴权、规则导入的三条：空值判定三端统一、核心拒绝的导入不再落盘/不再报成功、Android 不再拿空表合并、规则恢复失败不再连坐 care/life）。**仍排着**：合唱 id 只含 tick、日记没有「今天」（核心掉线会说「今天什么都没发生」）、模型输出零校验。逐条见 [docs/QA_ROUND3.md](docs/QA_ROUND3.md) |
 | 界面的账 | 设计审计（[docs/UI_AUDIT_2026-11-12.md](docs/UI_AUDIT_2026-11-12.md)）指出 Live 页面还露着引擎（状态串、原始技能名、tick 计数）、没有令牌层（9 个强调色/12 种字号/8 种圆角散在各处）、iOS 全部固定字号（171 处，Dynamic Type 完全无效）、手势没有无障碍等价物。方案在 [docs/UI_TOKENS.md](docs/UI_TOKENS.md) 与 [docs/STAGE_LOOK.md](docs/STAGE_LOOK.md)。**2026-11-13 进展**：B1 止血（状态人话、技能名翻译、首屏零 tick/百分比、失败卡与重试、编舞对比度）与 B3 舞台（暖石地面、渐变墙、光晕、接触阴影、Instrument 冷棋盘）已双端验收签字；B4 可发现性（入口预算、两端动词统一、同物异名）待规格。见 [docs/UI_REVIEW_2026-11-13.md](docs/UI_REVIEW_2026-11-13.md) |
 
 ## 四之十八、UI/UX 重构整合会与契约门禁 B1（2026-11-15）
@@ -1360,8 +1360,8 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 按 /goal「让 uiux 更进步 100 倍」做的一轮全维度视觉升级。规范 [UIUX_POLISH_SPEC_2026-12-08](docs/UIUX_POLISH_SPEC_2026-12-08.md)：五条原则（先光后物、先物后控件、以影落地、一 token 一义、生命是默认）。
 
-落地（双端同构，`docs/UI_TOKENS.md` §2 增补 20 个同名同值 token）：
-- **光**：新 `DuckRoomLight.swift` / `DuckRoomLight.kt`——舞台之上叠 key 洗光（左上暖光）、下方补光、鸭子脚下呼吸的光池、四角 vignette，全部 screen 混合，不挡触控；睡眠模式（/state.night 的 `nightActive`，两端同名状态）主光变冷（`light.key.night`）。夜间语义经对抗复核修正：不是 `asleep`/`sleepy`（困倦/无人照看的打盹），是「被人放到床上」的那一档。
+落地（双端同构，`docs/UI_TOKENS.md` §7 增补 19 个同名同值 token）：
+- **光**：新 `DuckRoomLight.swift` / `DuckRoomLight.kt`——舞台之上叠 key 洗光（左上暖光）、下方补光、鸭子脚下呼吸的光池用 screen 混合，四角 vignette 用普通混合（只压暗四角），都不挡触控；睡眠模式（/state.night 的 `nightActive`，两端同名状态）主光变冷（`light.key.night`）。夜间语义经对抗复核修正：不是 `asleep`/`sleepy`（困倦/无人照看的打盹），是「被人放到床上」的那一档。
 - **道具身份**：五个道具从抽象色点变成有材质、有接触阴影的实物——食物球、黄铜环、木积木（带木纹线）、冷镜面（斜高光+紫罗兰框）、织物垫；被"看到"时缘光呼吸（`motion.idle` 2.4 s），不再读成选择环。
 - **挂钟/仪表**：木纹壳、顶光边、刻度梯加密（12×3 段强度）、24 刻度环、黄铜发条钮/缘光；脚标 `maxLines 1` + `minimumScaleFactor(0.7)`，XXL 动态字体不再竖排断字。
 - **材质**：架子/碗/卡盒/铃/手全链路换 v2 材质 token（木纹+木沿+顶光、陶瓷高光+暗面、黄铜亮面+缘光、织物三层）；iOS 架子加第二条木纹与缘光线。
@@ -1388,7 +1388,7 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 
 **验证**：本机无 Rust/Xcode/Android SDK；本地 UI 静态门禁全部通过（baseline 4511 ≤ 4511、copy keys 543/543、copy values 529 shared、parity/features/entries/scope/routes/components 全过；`check-protected-paths` 在无 before-sha 的本地预检中只打印无 diff）。核心与双端编译及模拟器矩阵走 CI（本批尚无 CI run 号，不以本地静态检查冒充）。本批对 `runtime.rs` 的改动只在 limp-fall 序列里加一个真实计数，未改 61 维观测、安全阈值或 tick 主干顺序；`check-protected-paths` 的 push 警告需要按此复核。
 
-> 注：本总账前文的历史段落保留当时写下的数字（如 `四之六十九` 的 69 臂 / 62 路径、`四之七十` 附近的「Android 没接手机 IMU」）；当前状态以 `FIDELITY.md` §0.1 与本节为准，历史记录不追改。
+> 注：本总账前文的历史段落保留当时写下的数字（如 `四之六十九` 的 69 臂 / 62 路径、`四之七十` 附近的「Android 没接手机 IMU」）；当前状态以 `FIDELITY.md` §0.1 与本节为准，历史记录不追改。§七 那张表是当前状态，不是历史，已按代码改齐。
 
 > 本轮未做（留作独立任务）：把两端深度读数 POST 成 `/sensor` 的 depth 读数（深度障碍本身已并入 MuJoCo）；Android 麦克风上报已在 798d1d4a 统一到 iOS 的 10 Hz，本节此前列的两项里只剩深度这一项。
 

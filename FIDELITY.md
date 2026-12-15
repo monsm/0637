@@ -14,7 +14,7 @@
 
 ### 0.1 当前实现状态（2026-12-15）
 
-> 这一节以前停在 2026-11-09（iOS 32/32 检查、相机与麦克风「未开始」）。下面按仓库现状重写；
+> 这一节以前停在 2026-11-12（iOS 192/192 检查、相机与麦克风已做）。下面按仓库现状重写；
 > 逐项的验证证据见 [REPORT.md](REPORT.md)，玩法见 [COMPANION.md](COMPANION.md)。
 
 | 项 | 状态 |
@@ -24,9 +24,9 @@
 | manifest 解析 / 自定义策略热加载 | ✅（walk 槽支持 manifest 条目与配置覆盖；manifest 声明校验 model_api / robot.model / obs_len / action_len 于 2026-11-17 补齐） |
 | 本地 intent API（HTTP） | ✅ 71 个 (方法, 路径) 匹配臂 / 64 条唯一路径（同一路径 GET+POST 记两臂、按路径去重；`/time /life /mcp /backup /care /heard /rules` 双动词）：`/state /skills /twist /head /body /skill /sit /posture /ground_pick /push /reload /checkpoint /restore /fork /branches /branch/select /branch/drop /seek /step /care /feed /pet /night /rules /quests /quests/day /days /collection /life /export/vetbook.{json,md} /export/trajectory /peers /peers/name /peers/start /peers/pair /peers/greet /peers/gift /chorus /path /path/cancel /heard /sound /mouth /look /wheee /flashlight /mode /power /fingerprint /sensor /sensors /timeline /config /time /carry /shutdown /backup /backup/restore /floor /parent /pad /ensemble /mcp` |
 | 官方 robot.* 协议面（JSON-RPC 2.0 + NDJSON，`robot.move /head /do /health /subscribe`，robot.subscribe 按订阅者 hz 服务器端降频的 50 Hz robot.state 推送） | ✅ 端内 TCP 兼容层（2026-11-17 补齐，回环监听；官方客户端可按 API_VERSION=51 语义驱动数字鸭） |
-| iOS SwiftUI + Metal + C ABI | ✅ CI 模拟器 **205/205** 会话断言 + XCUITest + 设备切片 + 未签名 IPA（详见 REPORT.md） |
+| iOS SwiftUI + Metal + C ABI | ✅ CI 模拟器 **205/205** 会话断言（run 49445046440 @ 15d40dcd）+ XCUITest + 设备切片 + 未签名 IPA（详见 REPORT.md） |
 | 3D 外观 | ✅ 几何直接取 MuJoCo `mesh_vert`+`mesh_face`，颜色按 `mat_rgba` 解析；PBR + 接触阴影 + 两 tick 位姿插值；与官方渲染对照一致（白壳、橙嘴/橙脚） |
-| Android（Kotlin + GLES3） | ✅ CI 模拟器冒烟通过 + 16 KB 页对齐检查 + 可安装 debug APK |
+| Android（Kotlin + GLES3）| ⚠️ main 的 15d40dcd 上冒烟红（run 49445046462：帧率 95.75% 越过 95% 上限），本分支 feature/sensor-depth-and-mic-cadence 已修（run 49505918858 绿）+ 16 KB 页对齐检查 + 可安装 debug APK |
 | 官方声音合成 | ✅ `sounds/` 原样编译进核心（7 个音色：greet/chirp/coo/peck/inquire/alarm/wheee；变体按官方配方分配，greet 与 chirp 各 12、wheee 6、其余各 10），两端接扬声器 |
 | 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 同为 10 Hz、分析窗 128 ms（相邻窗重叠），带真实时间戳进 `/sensor`） |
 | 相机 | ✅ Director 模式：系统相机取静帧 + 鸭子按屏幕取景合成；无相机时走棚拍背景，不假死 |
@@ -34,8 +34,8 @@
 | 深度障碍 / AR | ✅ 深度障碍已做（真机限定）：iOS 用 ARKit world tracking + `sceneDepth` + 水平面检测，Android 用 Camera2 后置 DEPTH16（刻意不用 ARCore）；两端各生成 `obstacles.xml`，核心把静态 AABB 并入 MuJoCo 世界，鸭子会真的撞上真家具。⚠️ 仍未做：鸭子原点没有 AR 锚点（iOS floor 偏移恒为 0.0）、两个壳都不把深度读数 POST 成 depth 读数，所以 `/sensors` 的 depth 行与 8×8 ToF 网格在实机上仍是空的（ToF 降采样只有单元测试在调） |
 | 真机 | 未验证（iOS 需签名凭据、Android arm64 未跑；CI 无物理设备） |
 
-> CI 证据随每次发布记录在 [REPORT.md](REPORT.md) §四之十七；本节只写状态，不复述数字，
-> 免得两处各说各话。
+> CI 证据与实跑号记录在 [REPORT.md](REPORT.md) §四之七十二 及其后的批次节；本节只写状态，
+> 个别数字只为说清状态本身，不复述全部账目，免得两处各说各话。
 
 ---
 
