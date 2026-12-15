@@ -11,10 +11,11 @@ name: Contracts
 #   check-copy-values.py    — key VALUES match beyond declared exceptions
 #   check-ui-baseline.py    — debt ratchet (fonts/colors/modals/god files),
 #                             baseline computed from code, only shrinks
-#   check-ui-entries.py     — feature ledger anchors (46 features, both
-#                             platforms) — entries cannot silently vanish
-#   check-protected-paths.py — WARNING-LEVEL: names fidelity-carrying files
-#                             a push touched, for human review
+#   check-ui-entries.py     — feature ledger anchors (every ledger row, on
+#                             both platforms) — entries cannot silently vanish
+#   check-protected-paths.py — FAILING GATE: a push that touches a
+#                             fidelity-carrying file is refused unless the
+#                             range records a real review reason
 
 on:
   push:
@@ -77,7 +78,7 @@ jobs:
           # The whole pushed range, not only the last commit: a ten-commit
           # push must not pass on its final commit alone.
           python3 scripts/check-ui-scope.py . "${{ github.event.before }}"
-      - name: Protected paths (warning)
+      - name: Protected paths (reviewed or refused)
         if: github.event_name == 'push'
         run: python3 scripts/check-protected-paths.py . ${{ github.event.before }}
       - name: Shellcheck
