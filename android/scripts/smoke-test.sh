@@ -4133,6 +4133,25 @@ if [ -z "$JANK" ]; then
   exit 1
 fi
 echo "frame pacing: $JANK | $P90 | $P95 | $P99"
+# A second window, with nothing happening: the Live screen at rest, no taps,
+# no swipes, no sheet. The navigation window above mixes two costs — the
+# per-frame cost of the stage sitting there, and the cost of the pages being
+# pushed and popped. Only the idle window measures the first one alone, and
+# the first one is what a background animation regression looks like: it
+# shows up as jank on a screen that is not doing anything.
+#
+# Recording first, gating second. This line has no ceiling yet: the band it
+# names comes from the runs that follow, not from a number picked here.
+adb shell dumpsys gfxinfo ai.duck.microduck reset > /dev/null 2>&1 || true
+sleep 5
+GFX_IDLE=$(adb shell dumpsys gfxinfo ai.duck.microduck 2>/dev/null || true)
+JANK_IDLE=$(printf '%s' "$GFX_IDLE" | grep -oE "Janky frames: [0-9]+ \([0-9.]+%\)" | head -1)
+P99_IDLE=$(printf '%s' "$GFX_IDLE" | grep -oE "99th percentile: [0-9]+ms" | head -1)
+if [ -z "$JANK_IDLE" ]; then
+  echo "::error::dumpsys gfxinfo produced no idle frame ledger for the app"
+  exit 1
+fi
+echo "frame pacing at rest: $JANK_IDLE | $P99_IDLE"
 # The ceiling, set from real runs (rule: record first, gate second). Seven
 # recorded runs on this software-GL emulator: jank 60.99%, 75.67%, 72.55%,
 # 84.44%, 90.76%, 95.75% and (before the room light and the props' glow

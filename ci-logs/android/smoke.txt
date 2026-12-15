@@ -1,5 +1,5 @@
-run=49476870583
-sha=2cd88289be6443f8f49a81cfaea12d18b99f8f12
-emulator=cancelled
-unittest=success
-alignment=success
+run=49477840803
+sha=5074cd45255c5c558b34fdbee612914def4ccb42
+emulator=skipped
+unittest=skipped
+alignment=skipped
