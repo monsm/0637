@@ -8,8 +8,9 @@ import Speech
 /// Twin semantics: this is the ROOM, never one of the duck's senses. Nothing
 /// here feeds the 61-D observation; the RMS and a crude pitch estimate are
 /// posted to `/sensor` for an AI client to react to, exactly as the camera's
-/// metadata is. Only one summary per second leaves the phone, so the 50 Hz
-/// control loop sees no per-frame audio callback. When the official
+/// metadata is. Ten summaries per second leave the phone, each stamped with
+/// its send time; the 50 Hz control loop sees no per-frame audio callback.
+/// When the official
 /// pet-detect model was staged and the room mic is on, the same tap also
 /// yields one-second 16 kHz mono PCM windows for `/sensor`; that branch is
 /// silent and network-free without the model.
@@ -44,7 +45,7 @@ final class MicFeed: ObservableObject {
     @Published private(set) var heardText: String = ""
 
     private let voice: Voice
-    /// Serial queue for the 1 Hz POST, so a slow local server never touches
+    /// Serial queue for the 10 Hz POST, so a slow local server never touches
     /// the audio thread or the main thread.
     private let queue = DispatchQueue(label: "duck.microphone")
     /// The duck's ear. It reads the same buffers as the room's loudness:
@@ -58,7 +59,7 @@ final class MicFeed: ObservableObject {
     private var postTimer: Timer?
     /// Written on the real-time audio thread, read on `queue`. Swift 5 mode
     /// has no strict-concurrency checking, and a one-buffer-old snapshot of a
-    /// scalar is harmless at 1 Hz; a lock in a tap callback is not (it can
+    /// scalar is harmless at 10 Hz; a lock in a tap callback is not (it can
     /// priority-invert the audio thread against the main thread).
     private var latestRMS: Double = 0
     private var latestPeakHz: Double = 0

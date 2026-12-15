@@ -139,7 +139,7 @@ struct Inner {
     pair_code: Option<String>,
     /// The last pair attempt from each source, for the throttle. Bounded:
     /// an entry older than a few windows is dropped before a new one lands.
-    pair_attempts: Vec<(std::net::SocketAddr, u128)>,
+    pair_attempts: Vec<(std::net::IpAddr, u128)>,
 }
 
 /// The shared half: the listener thread and the shell both use it.
@@ -405,8 +405,11 @@ impl Lan {
                 "name": inner.name,
                 "to": "all",
                 "id": id,
-                "role": role,
-                "roles": count,
+                // The lead holds role 0 of count+1; each neighbour gets the
+                // next role of the same whole. The two numbers must agree,
+                // or two ducks select the same beat and the room falls apart.
+                "role": role + 1,
+                "roles": count + 1,
                 "moves": moves,
                 "sounds": sounds,
             });
@@ -544,6 +547,11 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
     if from.is_empty() || from == inner.id {
         return None;
     }
+    // The id is an identity, not a sentence: only the documented 8–16
+    // lowercase hex shape may enter the peer table or be echoed by /state.
+    if !crate::vetbook::is_peer_id(from) {
+        return None;
+    }
     let name = clean_name(
         message
             .get("name")
@@ -635,26 +643,24 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             let Some(ours) = inner.pair_code.as_deref() else {
                 return None;
             };
-            // A request (no `to`) is the brute-force channel: one try per
-            // source per window. An answer (with a `to`) is not, because it
-            // only marks a peer whose code already matched, and it arrives
-            // inside the window the request opened.
-            if to.is_empty() {
-                let remember = PAIR_EVERY_MS * 8;
-                inner
-                    .pair_attempts
-                    .retain(|(_, at)| now.saturating_sub(*at) < remember);
-                let mut throttled = false;
-                for (addr, at) in &inner.pair_attempts {
-                    if *addr == source && now.saturating_sub(*at) < PAIR_EVERY_MS {
-                        throttled = true;
-                    }
+            // A request (no `to`) and an answer (with a `to`) both carry a
+            // guessed code, and both must pay the same window: the id an
+            // answer addresses is on the wire in every announce, so leaving
+            // that door open would let a client try every value through it.
+            let remember = PAIR_EVERY_MS * 8;
+            inner
+                .pair_attempts
+                .retain(|(_, at)| now.saturating_sub(*at) < remember);
+            let mut throttled = false;
+            for (addr, at) in &inner.pair_attempts {
+                if *addr == source.ip() && now.saturating_sub(*at) < PAIR_EVERY_MS {
+                    throttled = true;
                 }
-                if throttled {
-                    return None;
-                }
-                inner.pair_attempts.push((source, now));
             }
+            if throttled {
+                return None;
+            }
+            inner.pair_attempts.push((source.ip(), now));
             if !valid_code(offered) || offered != ours {
                 return None;
             }
@@ -825,7 +831,9 @@ fn ingest(inner: &mut Inner, message: &Value, source: SocketAddr, now: u128) -> 
             }
             let role = message.get("role").and_then(Value::as_u64).unwrap_or(0) as usize;
             let roles = message.get("roles").and_then(Value::as_u64).unwrap_or(1) as usize;
-            if roles == 0 || roles > 8 || role >= roles {
+            // The lead is not a peer row: a full peer table plus the lead is
+            // the widest honest ensemble.
+            if roles == 0 || roles > MAX_PEERS + 1 || role >= roles {
                 return None;
             }
             let moves: Vec<String> = message
@@ -1001,7 +1009,7 @@ mod tests {
     fn with_peer(duck: &mut Inner) {
         ingest(
             duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
@@ -1018,7 +1026,7 @@ mod tests {
         duck.pair_code = Some("123456".to_owned());
         let reply = ingest(
             duck,
-            &json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny", "code": "123456" }),
+            &json!({ "v": 1, "type": "pair", "from": "0badc0de", "name": "Sunny", "code": "123456" }),
             source(8767),
             1100,
         );
@@ -1031,7 +1039,7 @@ mod tests {
         let mut duck = inner();
         with_peer(&mut duck);
         let packet = json!({
-            "v": 1, "type": "ensemble", "from": "peer01", "name": "Sunny",
+            "v": 1, "type": "ensemble", "from": "0badc0de", "name": "Sunny",
             "to": "all", "id": "dance1", "role": 0, "roles": 2,
             "moves": ["laugh"], "sounds": ["chirp"],
         });
@@ -1053,14 +1061,14 @@ mod tests {
         with_peer(&mut duck);
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny",
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny",
                      "to": "self0001", "gift": "treat", "value": "" }),
             source(8767),
             1200,
         );
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "chorus", "from": "peer01", "name": "Sunny",
+            &json!({ "v": 1, "type": "chorus", "from": "0badc0de", "name": "Sunny",
                      "to": "all", "id": "song1", "moves": ["laugh"] }),
             source(8767),
             1300,
@@ -1076,7 +1084,7 @@ mod tests {
         duck.pair_code = Some("123456".to_owned());
         let reply = ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny", "code": "654321" }),
+            &json!({ "v": 1, "type": "pair", "from": "0badc0de", "name": "Sunny", "code": "654321" }),
             source(8767),
             1100,
         );
@@ -1092,24 +1100,25 @@ mod tests {
         duck.pair_code = Some("123456".to_owned());
         let reply = ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny", "code": "123456" }),
+            &json!({ "v": 1, "type": "pair", "from": "0badc0de", "name": "Sunny", "code": "123456" }),
             source(8767),
             1100,
         );
         let reply: Value =
             serde_json::from_str(&reply.expect("a pair request is answered")).unwrap();
         assert_eq!(reply["type"], "pair");
-        assert_eq!(reply["to"], "peer01");
+        assert_eq!(reply["to"], "0badc0de");
         assert_eq!(reply["code"], "123456");
         assert!(duck.peers[0].paired);
         // The answer (with a "to") marks the sender's side but never answers
-        // an answer — otherwise two ducks would bounce forever.
+        // an answer — otherwise two ducks would bounce forever. It arrives
+        // past the request's throttle window, as a real reply to a later try.
         let back = ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "pair", "from": "peer01", "name": "Sunny",
+            &json!({ "v": 1, "type": "pair", "from": "0badc0de", "name": "Sunny",
                      "to": "self0001", "code": "123456" }),
             source(8767),
-            1200,
+            2_500,
         );
         assert!(back.is_none());
         // Paired now: a real gift lands, once per three seconds. The
@@ -1117,7 +1126,7 @@ mod tests {
         // clock, so the first trusted packet has to arrive past the window.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny",
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny",
                      "to": "self0001", "gift": "treat", "value": "" }),
             source(8767),
             20_000,
@@ -1134,7 +1143,7 @@ mod tests {
         with_paired_peer(&mut duck);
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(9999),
             20_000,
         );
@@ -1153,11 +1162,17 @@ mod tests {
         let mut duck = inner();
         with_peer(&mut duck);
         duck.pair_code = Some("123456".to_owned());
-        let wrong = json!({ "v": 1, "type": "pair", "from": "peer01", "code": "000000" });
-        let right = json!({ "v": 1, "type": "pair", "from": "peer01", "code": "123456" });
-        let answer = json!({ "v": 1, "type": "pair", "from": "peer01",
+        let wrong = json!({ "v": 1, "type": "pair", "from": "0badc0de", "code": "000000" });
+        let right = json!({ "v": 1, "type": "pair", "from": "0badc0de", "code": "123456" });
+        let answer = json!({ "v": 1, "type": "pair", "from": "0badc0de",
                              "to": "self0001", "code": "123456" });
+        let answer_wrong = json!({ "v": 1, "type": "pair", "from": "0badc0de",
+                                   "to": "self0001", "code": "000000" });
         assert!(ingest(&mut duck, &wrong, source(8767), 20_000).is_none());
+        // An "answer" carrying a guessed code must pay the same window: this
+        // was the unthrottled door to enumerating all six digits.
+        assert!(ingest(&mut duck, &answer_wrong, source(8767), 20_200).is_none());
+        assert!(!duck.peers[0].paired, "the answer door was not throttled");
         // The right code inside the same window is swallowed unread.
         assert!(ingest(&mut duck, &right, source(8767), 20_200).is_none());
         assert!(
@@ -1167,8 +1182,12 @@ mod tests {
         // Past the window the right code pairs and is answered.
         assert!(ingest(&mut duck, &right, source(8767), 21_400).is_some());
         assert!(duck.peers[0].paired);
-        // The answer is not throttled: it arrives inside the request's window.
+        // An answer is a pair packet too: inside the request's window it is
+        // throttled like any other try.
         assert!(ingest(&mut duck, &answer, source(8767), 21_500).is_none());
+        // Past the window the answer is taken (and still not answered).
+        assert!(ingest(&mut duck, &answer, source(8767), 23_000).is_none());
+        assert!(duck.peers[0].paired);
     }
 
     fn source(port: u16) -> SocketAddr {
@@ -1180,7 +1199,7 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
@@ -1194,13 +1213,13 @@ mod tests {
         let mut duck = inner();
         let reply = ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "greet", "from": "peer01", "name": "Sunny", "to": "self0001" }),
+            &json!({ "v": 1, "type": "greet", "from": "0badc0de", "name": "Sunny", "to": "self0001" }),
             source(8767),
             1000,
         );
         let reply: Value = serde_json::from_str(&reply.expect("a greet is answered")).unwrap();
         assert_eq!(reply["type"], "hello");
-        assert_eq!(reply["to"], "peer01");
+        assert_eq!(reply["to"], "0badc0de");
         assert!(matches!(
             duck.events.first(),
             Some(PeerEvent::Greeted { name, .. }) if name == "Sunny"
@@ -1212,7 +1231,7 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
@@ -1221,7 +1240,7 @@ mod tests {
         duck.peers[0].awaiting = true;
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "hello", "from": "peer01", "name": "Sunny", "to": "self0001" }),
+            &json!({ "v": 1, "type": "hello", "from": "0badc0de", "name": "Sunny", "to": "self0001" }),
             source(8767),
             1200,
         );
@@ -1237,14 +1256,14 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
         // Nobody greeted them: a hello cannot claim to be an answer.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "hello", "from": "peer01", "name": "Sunny", "to": "self0001" }),
+            &json!({ "v": 1, "type": "hello", "from": "0badc0de", "name": "Sunny", "to": "self0001" }),
             source(8767),
             1200,
         );
@@ -1272,7 +1291,7 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
@@ -1280,7 +1299,7 @@ mod tests {
         for index in 0..50 {
             ingest(
                 &mut duck,
-                &json!({ "v": 1, "type": "hello", "from": "peer01", "name": "Sunny", "to": "all" }),
+                &json!({ "v": 1, "type": "hello", "from": "0badc0de", "name": "Sunny", "to": "all" }),
                 source(8767),
                 1100 + index,
             );
@@ -1299,7 +1318,7 @@ mod tests {
         with_paired_peer(&mut duck);
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "self0001", "gift": "treat", "value": "" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "self0001", "gift": "treat", "value": "" }),
             source(8767),
             20_000,
         );
@@ -1314,7 +1333,7 @@ mod tests {
                 gift,
                 value,
             }) => {
-                assert_eq!(from, "peer01");
+                assert_eq!(from, "0badc0de");
                 assert_eq!(name, "Sunny");
                 assert_eq!(*gift, GiftKind::Treat);
                 assert!(value.is_empty());
@@ -1328,7 +1347,7 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "ghost01", "name": "Ghost", "to": "all", "gift": "treat", "value": "" }),
+            &json!({ "v": 1, "type": "gift", "from": "9badc0de", "name": "Ghost", "to": "all", "gift": "treat", "value": "" }),
             source(8767),
             10_000,
         );
@@ -1341,13 +1360,13 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "peer02", "gift": "treat", "value": "" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "0badc0df", "gift": "treat", "value": "" }),
             source(8767),
             10_000,
         );
@@ -1361,7 +1380,7 @@ mod tests {
         for index in 0..20 {
             ingest(
                 &mut duck,
-                &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "all", "gift": "treat", "value": "" }),
+                &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "all", "gift": "treat", "value": "" }),
                 source(8767),
                 20_000 + index * 100,
             );
@@ -1375,7 +1394,7 @@ mod tests {
         // One millisecond past the window it is a new gift.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "all", "gift": "emotion", "value": "excited" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "all", "gift": "emotion", "value": "excited" }),
             source(8767),
             23_001,
         );
@@ -1388,7 +1407,7 @@ mod tests {
         with_paired_peer(&mut duck);
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "chorus", "from": "peer01", "name": "Sunny", "to": "all", "id": "c1", "moves": ["laugh", "excited"] }),
+            &json!({ "v": 1, "type": "chorus", "from": "0badc0de", "name": "Sunny", "to": "all", "id": "c1", "moves": ["laugh", "excited"] }),
             source(8767),
             20_000,
         );
@@ -1405,7 +1424,7 @@ mod tests {
         // A stranger's chorus creates no peer and no event.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "chorus", "from": "ghost01", "name": "Ghost", "to": "all", "id": "c1", "moves": ["laugh"] }),
+            &json!({ "v": 1, "type": "chorus", "from": "9badc0de", "name": "Ghost", "to": "all", "id": "c1", "moves": ["laugh"] }),
             source(8767),
             1000,
         );
@@ -1415,7 +1434,7 @@ mod tests {
         // An unknown move refuses the whole song; the window is not spent.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "chorus", "from": "peer01", "name": "Sunny", "to": "all", "id": "c1", "moves": ["moonwalk"] }),
+            &json!({ "v": 1, "type": "chorus", "from": "0badc0de", "name": "Sunny", "to": "all", "id": "c1", "moves": ["moonwalk"] }),
             source(8767),
             20_000,
         );
@@ -1423,7 +1442,7 @@ mod tests {
         // Four moves is over the budget.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "chorus", "from": "peer01", "name": "Sunny", "to": "all", "id": "c1", "moves": ["laugh", "laugh", "laugh", "laugh"] }),
+            &json!({ "v": 1, "type": "chorus", "from": "0badc0de", "name": "Sunny", "to": "all", "id": "c1", "moves": ["laugh", "laugh", "laugh", "laugh"] }),
             source(8767),
             20_000,
         );
@@ -1432,7 +1451,7 @@ mod tests {
         for index in 0..20 {
             ingest(
                 &mut duck,
-                &json!({ "v": 1, "type": "chorus", "from": "peer01", "name": "Sunny", "to": "all", "id": format!("c{index}"), "moves": ["laugh"] }),
+                &json!({ "v": 1, "type": "chorus", "from": "0badc0de", "name": "Sunny", "to": "all", "id": format!("c{index}"), "moves": ["laugh"] }),
                 source(8767),
                 20_000 + index * 100,
             );
@@ -1455,7 +1474,7 @@ mod tests {
         with_paired_peer(&mut duck);
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "all", "gift": "emotion", "value": "moonwalk" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "all", "gift": "emotion", "value": "moonwalk" }),
             source(8767),
             20_000,
         );
@@ -1464,7 +1483,7 @@ mod tests {
         // still lands.
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "all", "gift": "emotion", "value": "laugh" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "all", "gift": "emotion", "value": "laugh" }),
             source(8767),
             20_000,
         );
@@ -1479,13 +1498,13 @@ mod tests {
         let mut duck = inner();
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "announce", "from": "peer01", "name": "Sunny" }),
+            &json!({ "v": 1, "type": "announce", "from": "0badc0de", "name": "Sunny" }),
             source(8767),
             1000,
         );
         ingest(
             &mut duck,
-            &json!({ "v": 1, "type": "gift", "from": "peer01", "name": "Sunny", "to": "all", "gift": "rocket", "value": "" }),
+            &json!({ "v": 1, "type": "gift", "from": "0badc0de", "name": "Sunny", "to": "all", "gift": "rocket", "value": "" }),
             source(8767),
             10_000,
         );
@@ -1496,7 +1515,7 @@ mod tests {
     fn the_sender_keeps_one_gift_per_peer() {
         let socket = UdpSocket::bind(("127.0.0.1", 0)).expect("bind a test socket");
         let peer = Peer {
-            id: "peer01".to_owned(),
+            id: "0badc0de".to_owned(),
             name: "Sunny".to_owned(),
             addr: "127.0.0.1:9".parse().unwrap(),
             last_seen_ms: 1,
@@ -1521,16 +1540,16 @@ mod tests {
             })),
             socket: Arc::new(socket),
         };
-        assert_eq!(lan.gift("peer01", GiftKind::Treat, ""), Ok(()));
+        assert_eq!(lan.gift("0badc0de", GiftKind::Treat, ""), Ok(()));
         // One gift per peer per three seconds, across kinds: the route asks
         // gift_window_open before queueing, and the send itself trusts the
         // promise the route made.
-        assert!(!lan.gift_window_open("peer01"));
-        assert_eq!(lan.gift("peer01", GiftKind::Emotion, "excited"), Ok(()));
+        assert!(!lan.gift_window_open("0badc0de"));
+        assert_eq!(lan.gift("0badc0de", GiftKind::Emotion, "excited"), Ok(()));
         // An unknown peer has no window at all.
-        assert!(!lan.gift_window_open("ghost01"));
+        assert!(!lan.gift_window_open("9badc0de"));
         assert_eq!(
-            lan.gift("ghost01", GiftKind::Treat, ""),
+            lan.gift("9badc0de", GiftKind::Treat, ""),
             Err("no such peer".to_owned())
         );
     }

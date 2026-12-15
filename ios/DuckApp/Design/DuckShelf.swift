@@ -82,24 +82,31 @@ struct DuckBowl: View {
             RoundedRectangle(cornerRadius: DuckRadius.control)
                 .fill(
                     LinearGradient(
-                        colors: [Color.duckCeramic, Color.duckCeramic.opacity(0.72)],
+                        colors: [Color.duckCeramic, Color.duckCeramicDeep],
                         startPoint: .top, endPoint: .bottom
                     )
                 )
                 .frame(width: 54, height: 30)
+                .overlay(alignment: .topLeading) {
+                    Capsule()
+                        .fill(Color.duckCeramicHi)
+                        .frame(width: 30, height: 2)
+                        .padding(.top, DuckSpace.xs)
+                        .padding(.leading, DuckSpace.xs)
+                }
                 .overlay(alignment: .top) {
                     Capsule()
-                        .fill(Color.duckFood)
+                        .fill(Color.duckFoodHi)
                         .frame(width: 46, height: max(3, 3 + 9 * remaining))
                         .padding(.top, DuckSpace.xxs)
                 }
                 .overlay(
                     RoundedRectangle(cornerRadius: DuckRadius.control)
-                        .stroke(Color.black.opacity(0.35), lineWidth: 1)
+                        .stroke(Color.duckWoodEdge, lineWidth: 1)
                 )
         }
         .frame(height: 34, alignment: .bottom)
-        .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+        .shadow(color: .black.opacity(0.5), radius: 4, y: 3)
     }
 }
 
@@ -119,12 +126,15 @@ struct DuckCardBox: View {
     private var card: some View {
         RoundedRectangle(cornerRadius: DuckRadius.tiny)
             .fill(
-                LinearGradient(colors: [Color.duckWoodHi, Color.duckWoodDeep],
+                LinearGradient(colors: [Color.duckWoodHi, Color.duckWood, Color.duckWoodDeep],
                                startPoint: .top, endPoint: .bottom)
             )
+            .overlay(alignment: .top) {
+                Capsule().fill(Color.duckWoodGrain).frame(width: 26, height: 1).padding(.top, DuckSpace.xs)
+            }
             .overlay(
                 RoundedRectangle(cornerRadius: DuckRadius.tiny)
-                    .stroke(Color.duckTextPrimary.opacity(0.22), lineWidth: 1)
+                    .stroke(Color.duckLightRim.opacity(0.35), lineWidth: 0.75)
             )
             .frame(width: 34, height: 48)
     }
@@ -149,13 +159,21 @@ struct DuckBell: View {
             RoundedRectangle(cornerRadius: DuckRadius.tiny)
                 .fill(
                     LinearGradient(
-                        colors: [Color.duckBrass.opacity(0.95), Color.duckBrassDeep],
+                        colors: [Color.duckBrassHi, Color.duckBrass, Color.duckBrassDeep],
                         startPoint: .topLeading, endPoint: .bottomTrailing
                     )
                 )
                 .frame(width: 40, height: 34)
+                .overlay(alignment: .topLeading) {
+                    Capsule().fill(Color.duckBrassRim.opacity(0.5)).frame(width: 24, height: 1.5).padding(.top, DuckSpace.xs).padding(.leading, DuckSpace.xs)
+                }
             Circle()
-                .fill(Color.duckBrassDeep)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.duckBrassHi, Color.duckBrassDeep],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
                 .frame(width: 10, height: 10)
                 .offset(y: 4)
         }
@@ -175,17 +193,30 @@ struct DuckHand: View {
             }
             .offset(y: -18)
             RoundedRectangle(cornerRadius: DuckRadius.thumb)
-                .fill(Color.duckCeramic)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.duckCeramic, Color.duckCeramicDeep],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                )
                 .frame(width: 36, height: 24)
+                .overlay(alignment: .topLeading) {
+                    Capsule().fill(Color.duckCeramicHi).frame(width: 20, height: 2).padding(.top, DuckSpace.xxs).padding(.leading, DuckSpace.xxs)
+                }
         }
         .frame(width: 44, height: 50, alignment: .bottom)
         .rotationEffect(.degrees(held ? -8 : 0))
         .animation(UIAccessibility.isReduceMotionEnabled ? nil : DuckMotion.quick, value: held)
-        .shadow(color: .black.opacity(0.45), radius: 4, y: 3)
+        .shadow(color: .black.opacity(0.5), radius: 4, y: 3)
     }
 
     private func finger(_ height: CGFloat) -> some View {
-        Capsule().fill(Color.duckCeramic).frame(width: 6, height: height)
+        Capsule()
+            .fill(LinearGradient(colors: [Color.duckCeramic, Color.duckCeramicDeep], startPoint: .top, endPoint: .bottom))
+            .frame(width: 6, height: height)
+            .overlay(alignment: .topLeading) {
+                Capsule().fill(Color.duckCeramicHi).frame(width: 3, height: 1).offset(x: 1, y: 2)
+            }
     }
 }
 
@@ -286,14 +317,25 @@ struct DuckShelf: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: DuckRadius.panel)
-                .stroke(Color.black.opacity(0.45), lineWidth: 1)
+                .stroke(Color.duckWoodEdge, lineWidth: 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: DuckRadius.panel)
+                .stroke(Color.duckLightRim.opacity(0.18), lineWidth: 0.75)
         )
         .overlay(alignment: .top) {
             Capsule()
-                .fill(Color.duckTextPrimary.opacity(0.12))
+                .fill(Color.duckLightRim.opacity(0.18))
                 .frame(height: 1)
                 .padding(.horizontal, DuckSpace.lg)
                 .padding(.top, DuckSpace.sm)
+        }
+        .overlay(alignment: .top) {
+            Capsule()
+                .fill(Color.duckWoodGrain)
+                .frame(height: 1)
+                .padding(.horizontal, DuckSpace.xl)
+                .padding(.top, DuckSpace.xxxl)
         }
         .overlay(alignment: .topTrailing) {
             if let ledColor {

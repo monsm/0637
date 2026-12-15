@@ -221,6 +221,8 @@ struct StageProps: View {
     let emotion: String
     /// The duck is asleep — props go still, like the duck.
     let asleep: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var poolBreath: Double = 0.9
 
     var body: some View {
         GeometryReader { geo in
@@ -284,95 +286,138 @@ struct StageProps: View {
             .position(x: zone.x * w, y: zone.y * h)
             .scaleEffect(glow ? 1.12 : 1)
             .brightness(glow ? 0.25 : 0)
+            .background {
+                // The look's light spills onto the floor around the prop: a
+                // soft rim-coloured pool, breathing on the idle gear. This is
+                // the prop being *seen*, not selected.
+                if glow {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [Color.duckLightRim.opacity(0.30), .clear],
+                                center: .center, startRadius: 0, endRadius: 26
+                            )
+                        )
+                        .frame(width: 52, height: 52)
+                        .blur(radius: 6)
+                        .opacity(reduceMotion ? 0.9 : poolBreath)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: poolBreath)
+                        .onAppear { poolBreath = 0.55 }
+                }
+            }
     }
 
     // MARK: - the props themselves
 
-    /// The ball: a small sphere at the floor line, left of the duck.
+    /// The ball: a food-coloured sphere at the floor line, left of the duck.
+    /// Polish v2: a food material (lit face, rim, grain highlight) and a
+    /// contact shadow, so it sits on the floor instead of floating.
     private var ball: some View {
         ZStack {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color.duckAction, Color.duckAction.opacity(0.55)],
+                        colors: [Color.duckFoodHi, Color.duckFood, Color.duckFoodDeep],
                         center: .topLeading,
-                        startRadius: 1, endRadius: 22
+                        startRadius: 1, endRadius: 15
                     )
                 )
                 .frame(width: 30, height: 30)
+                .shadow(color: .black.opacity(0.55), radius: 2, y: 2)
             Circle()
-                .strokeBorder(Color.white.opacity(0.65), lineWidth: 2)
+                .strokeBorder(Color.duckLightRim.opacity(0.45), lineWidth: 1.5)
                 .frame(width: 30, height: 30)
-            Rectangle()
-                .fill(Color.white.opacity(0.5))
-                .frame(width: 30, height: 2.5)
-                .rotationEffect(.degrees(-18))
+            Circle()
+                .fill(Color.duckFoodHi.opacity(0.9))
+                .frame(width: 9, height: 5)
+                .offset(x: -6, y: -7)
+                .rotationEffect(.degrees(-24))
         }
     }
 
-    /// The hoop: a brass ring the duck rolls through, under the ball.
+    /// The hoop: a brass ring the duck rolls through, under the ball. Polish
+    /// v2: brass material (hi→deep) with a rim, and a contact shadow.
     private var hoop: some View {
         Circle()
             .strokeBorder(
                 LinearGradient(
-                    colors: [Color.duckBrass, Color.duckBrassDeep],
+                    colors: [Color.duckBrassHi, Color.duckBrass, Color.duckBrassDeep],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 ),
-                lineWidth: 3
+                lineWidth: 3.5
             )
             .frame(width: 30, height: 30)
+            .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
     }
 
-    /// The block: a small wooden cube at the floor line, right of the duck.
+    /// The block: a wooden cube at the floor line, right of the duck. Polish
+    /// v2: wood material (hi face, deep side, grain line) and a contact shadow.
     private var block: some View {
         ZStack {
             RoundedRectangle(cornerRadius: DuckRadius.tiny)
                 .fill(
                     LinearGradient(
-                        colors: [Color.duckBrass, Color.duckBrassDeep],
+                        colors: [Color.duckWoodHi, Color.duckWood, Color.duckWoodDeep],
                         startPoint: .top, endPoint: .bottom
                     )
                 )
                 .frame(width: 24, height: 24)
+                .shadow(color: .black.opacity(0.55), radius: 2, y: 2)
+            Rectangle()
+                .fill(Color.duckWoodGrain)
+                .frame(width: 18, height: 1)
+                .offset(y: -4)
             Circle()
-                .fill(Color.black.opacity(0.35))
-                .frame(width: 6, height: 6)
+                .fill(Color.duckLightRim.opacity(0.5))
+                .frame(width: 4, height: 4)
+                .offset(x: -5, y: -5)
         }
     }
 
     /// The mirror: a small silver disc under the block, for the duck's own
-    /// curious glances.
+    /// curious glances. Polish v2: a cool mirror face with a diagonal highlight
+    /// band and a violet frame, plus a contact shadow.
     private var mirror: some View {
         ZStack {
             Circle()
                 .fill(
                     RadialGradient(
-                        colors: [Color.white.opacity(0.92), Color.duckCeramic.opacity(0.55)],
-                        center: .topLeading, startRadius: 1, endRadius: 18
+                        colors: [Color.duckMirrorHi, Color.duckMirror],
+                        center: .topLeading, startRadius: 1, endRadius: 13
                     )
                 )
                 .frame(width: 26, height: 26)
+                .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
             Circle()
-                .strokeBorder(Color.duckBrass, lineWidth: 2)
+                .strokeBorder(Color.duckMirrorRim, lineWidth: 2)
                 .frame(width: 26, height: 26)
             Rectangle()
-                .fill(Color.white.opacity(0.75))
-                .frame(width: 8, height: 2)
+                .fill(Color.duckMirrorHi)
+                .frame(width: 9, height: 2.5)
                 .rotationEffect(.degrees(-38))
-                .offset(x: -3, y: -4)
+                .offset(x: -3, y: -5)
         }
     }
 
-    /// The cushion: a low pad under the duck's feet, centre.
+    /// The cushion: a soft fabric pad under the duck's feet, centre. Polish
+    /// v2: fabric material (soft top highlight, edge fold, contact shadow).
     private var cushion: some View {
         Capsule()
             .fill(
                 LinearGradient(
-                    colors: [Color.duckCeramic.opacity(0.9), Color.duckCeramic.opacity(0.55)],
+                    colors: [Color.duckFabricHi, Color.duckFabric, Color.duckFabricDeep],
                     startPoint: .top, endPoint: .bottom
                 )
             )
             .frame(width: 74, height: 16)
+            .shadow(color: .black.opacity(0.5), radius: 2, y: 2)
+            .overlay(
+                Capsule()
+                    .fill(Color.duckFabricDeep.opacity(0.4))
+                    .frame(height: 3)
+                    .alignment: .bottom
+                    .offset(y: 1)
+            )
     }
 }
 

@@ -26,6 +26,14 @@ object DuckMotion {
     /** Skill ring, the time rail's rise. */
     fun <T> deliberate(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
         spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
+
+    /** Polish v2 (UIUX_POLISH_SPEC §4): an object pressed — the sink is
+     * deeper than a fade and it comes back on a settle. */
+    fun <T> press(): androidx.compose.animation.core.FiniteAnimationSpec<T> = tween(120)
+
+    /** Idle life: breathing, the light pool. Slow enough to never steal
+     * attention; the infinite repeat is the caller's. */
+    fun <T> idle(): androidx.compose.animation.core.FiniteAnimationSpec<T> = tween(2400)
 }
 
 /** True when the system's animator scale is off — the reduce-motion flag. */

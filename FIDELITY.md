@@ -12,7 +12,7 @@
 - 对**某一台真实鸭子 + 真实物理世界**：做不到 100%。不是工程能力问题，是信息与定义问题（见 §3）。
 - 手机传感器可以全部接入，但**不能直接当成鸭子的本体感知**——那样反而会破坏 1:1（见 §4）。
 
-### 0.1 当前实现状态（2026-11-12）
+### 0.1 当前实现状态（2026-12-15）
 
 > 这一节以前停在 2026-11-09（iOS 32/32 检查、相机与麦克风「未开始」）。下面按仓库现状重写；
 > 逐项的验证证据见 [REPORT.md](REPORT.md)，玩法见 [COMPANION.md](COMPANION.md)。
@@ -22,16 +22,16 @@
 | 官方 MJCF / BAM M6 / ONNX / 61 维 / 50 Hz | ✅ 桌面 + 端内 MuJoCo 验证；BAM 与官方 Python 对拍 < 1e-9 |
 | 全技能调度（walk / sit / rise / roulade / kick / ground pick） | ✅ 模拟器实测逐项通过 |
 | manifest 解析 / 自定义策略热加载 | ✅（walk 槽支持 manifest 条目与配置覆盖；manifest 声明校验 model_api / robot.model / obs_len / action_len 于 2026-11-17 补齐） |
-| 本地 intent API（HTTP） | ✅ 69 个 (方法, 路径) 匹配臂 / 62 条唯一路径（同一路径 GET+POST 记两臂、按路径去重；`/time /life /mcp /backup /care /heard /rules` 双动词）：`/state /skills /twist /head /body /skill /sit /posture /ground_pick /push /reload /checkpoint /restore /fork /branches /branch/select /branch/drop /seek /step /care /feed /pet /night /rules /quests /quests/day /life /export/vetbook.{json,md} /export/trajectory /peers /peers/name /peers/start /peers/pair /peers/greet /peers/gift /chorus /path /path/cancel /heard /sound /mouth /look /wheee /flashlight /mode /power /fingerprint /sensor /sensors /timeline /config /time /carry /shutdown /backup /backup/restore /floor /parent /pad /ensemble /mcp` |
+| 本地 intent API（HTTP） | ✅ 71 个 (方法, 路径) 匹配臂 / 64 条唯一路径（同一路径 GET+POST 记两臂、按路径去重；`/time /life /mcp /backup /care /heard /rules` 双动词）：`/state /skills /twist /head /body /skill /sit /posture /ground_pick /push /reload /checkpoint /restore /fork /branches /branch/select /branch/drop /seek /step /care /feed /pet /night /rules /quests /quests/day /days /collection /life /export/vetbook.{json,md} /export/trajectory /peers /peers/name /peers/start /peers/pair /peers/greet /peers/gift /chorus /path /path/cancel /heard /sound /mouth /look /wheee /flashlight /mode /power /fingerprint /sensor /sensors /timeline /config /time /carry /shutdown /backup /backup/restore /floor /parent /pad /ensemble /mcp` |
 | 官方 robot.* 协议面（JSON-RPC 2.0 + NDJSON，`robot.move /head /do /health /subscribe`，robot.subscribe 按订阅者 hz 服务器端降频的 50 Hz robot.state 推送） | ✅ 端内 TCP 兼容层（2026-11-17 补齐，回环监听；官方客户端可按 API_VERSION=51 语义驱动数字鸭） |
-| iOS SwiftUI + Metal + C ABI | ✅ CI 模拟器 **192/192** 会话断言 + XCUITest + 设备切片 + 未签名 IPA（详见 REPORT.md） |
+| iOS SwiftUI + Metal + C ABI | ✅ CI 模拟器 **205/205** 会话断言 + XCUITest + 设备切片 + 未签名 IPA（详见 REPORT.md） |
 | 3D 外观 | ✅ 几何直接取 MuJoCo `mesh_vert`+`mesh_face`，颜色按 `mat_rgba` 解析；PBR + 接触阴影 + 两 tick 位姿插值；与官方渲染对照一致（白壳、橙嘴/橙脚） |
 | Android（Kotlin + GLES3） | ✅ CI 模拟器冒烟通过 + 16 KB 页对齐检查 + 可安装 debug APK |
-| 官方声音合成 | ✅ `sounds/` 原样编译进核心（7 个音色、12 变体），两端接扬声器 |
-| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 256 ms 窗，带真实时间戳进 `/sensor`） |
+| 官方声音合成 | ✅ `sounds/` 原样编译进核心（7 个音色：greet/chirp/coo/peck/inquire/alarm/wheee；变体按官方配方分配，greet 与 chirp 各 12、wheee 6、其余各 10），两端接扬声器 |
+| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 每 250 ms 一个读数、分析窗 128 ms，带真实时间戳进 `/sensor`） |
 | 相机 | ✅ Director 模式：系统相机取静帧 + 鸭子按屏幕取景合成；无相机时走棚拍背景，不假死 |
-| 手机 IMU 扰动 | ⚠️ iOS 已接（shake → trunk push）；**Android 未接**（`DuckCore.push` 存在，但没有 SensorManager 监听器） |
-| LiDAR / AR | ❌ 未做 ARKit/ARCore 跟踪与平面锚定；核心的 8×8 ToF 降采样只有单元测试在调，两端都没有深度数据源（`/sensors` 里那几行永远是空的） |
+| 手机 IMU 扰动 | ✅ 两端已接：iOS 走 CoreMotion `userAcceleration`，Android 走 `TYPE_LINEAR_ACCELERATION`（无此传感器时用裸加速度计 + 重力低通），同一套 1.2 g / 0.4 s / ×0.8 规则，都汇入 `duck_core_push` 的躯干冲量 |
+| 深度障碍 / AR | ✅ 深度障碍已做（真机限定）：iOS 用 ARKit world tracking + `sceneDepth` + 水平面检测，Android 用 Camera2 后置 DEPTH16（刻意不用 ARCore）；两端各生成 `obstacles.xml`，核心把静态 AABB 并入 MuJoCo 世界，鸭子会真的撞上真家具。⚠️ 仍未做：鸭子原点没有 AR 锚点（iOS floor 偏移恒为 0.0）、两个壳都不把深度读数 POST 成 depth 读数，所以 `/sensors` 的 depth 行与 8×8 ToF 网格在实机上仍是空的（ToF 降采样只有单元测试在调） |
 | 真机 | 未验证（iOS 需签名凭据、Android arm64 未跑；CI 无物理设备） |
 
 > CI 证据随每次发布记录在 [REPORT.md](REPORT.md) §四之十七；本节只写状态，不复述数字，
@@ -69,7 +69,7 @@
 | 行为 / 状态机 / 安全 | 官方常量逐字对齐（~26° 倾角、0.3 s 预测、3 tick 防抖、6.6 V 坐下关机、deadman、HOME_RAMP 2 s 线性爬升）；tick 主干顺序按官方 robotd 排布（2026-11-17 对齐：gate→bring-up→shutdown→limp-fall→pickup→平滑→idle→step→apply）。**与真机逐帧一致性做不到**（见 §3.1）。 |
 | 交互映射 | 功能 **100%** | 手柄 → 触屏 / 蓝牙手柄；`duckctl` → 调试面板 |
 | 软件协议 | **100%** | JSON-RPC 2.0 + NDJSON `robot.*` 方法面（含 robot.subscribe 订阅推送）、policy manifest、官方手机 App 协议语义已实现（详见 §5） |
-| 手机传感器接入 | API 层 **100%** | 全部可读取；语义映射见 §4，只有一部分与鸭子传感器同构 |
+| 手机传感器接入 | API 层 100% | 全部可读取；核心只长期保留 IMU / camera / microphone / depth 四类读数，其余类别到门口即被丢弃（不会进观测、不会进记录）；语义映射见 §4，只有一部分与鸭子传感器同构 |
 | AI 可配置 | **100%** | 策略槽 + manifest + intent API（详见 §5） |
 | 真实世界物体交互 | ~60–90%（视场景） | 相机/LiDAR 能给几何，给不了质量、摩擦、柔顺性 |
 | 跨平台一致性 | **100%** | 同一 Rust/C++ 核心 + MuJoCo + ONNX，iOS/Android 只分 UI 壳 |
@@ -131,7 +131,7 @@
 | 环境光 | 无 | 场景光照 / PBR 环境光 | 新增 |
 | GPS / 气压计 / NFC / 蜂窝 | 无 | 场景选择、位置标签 | 非鸭子感官 |
 | 振动马达 | 无 | 触觉反馈 | 新增 |
-| 扬声器 | 扬声器（语音合成） | ✅ 官方 `sounds/` 合成器原文件编进核心：`greet`/`chirp`/`coo`/`peck`/`inquire`/`alarm`，按种子确定音色，变体轮换 | 高（同一套配方，同一采样率） |
+| 扬声器 | 扬声器（语音合成） | ✅ 官方 `sounds/` 合成器原文件编进核心：`greet`/`chirp`/`coo`/`peck`/`inquire`/`alarm`/`wheee`，按种子确定音色，变体轮换 | 高（同一套配方，同一采样率） |
 | 蓝牙 / Wi-Fi | BLE / Wi-Fi 控制通道 | 连真机、连官方 App、连外设 | 高 |
 
 ### 三种运行模式（必须明确区分）

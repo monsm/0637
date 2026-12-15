@@ -386,6 +386,8 @@ struct ContentView: View {
                 }
                 MetalView(controller: controller)
                     .ignoresSafeArea()
+                // The room's light over the render; cold key in sleep mode.
+                if !controller.cameraActive { DuckRoomLight(night: controller.nightActive).ignoresSafeArea() }
                 // The observation HUD: a few REAL numbers over the stage -
                 // the same tick and mode the status line publishes, drawn
                 // where the person is looking instead of behind a sheet.

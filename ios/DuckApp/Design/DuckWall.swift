@@ -23,37 +23,62 @@ struct DuckWallClock: View {
                         .frame(width: 34, height: 76)
                         .overlay(
                             RoundedRectangle(cornerRadius: DuckRadius.tiny)
-                                .stroke(Color.black.opacity(0.65), lineWidth: 1)
+                                .stroke(Color.duckWoodEdge, lineWidth: 1)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: DuckRadius.tiny)
+                                .stroke(Color.duckLightRim.opacity(0.35), lineWidth: 0.75)
                         )
                         .overlay(alignment: .top) {
                             Capsule()
-                                .fill(Color.duckTextPrimary.opacity(0.18))
+                                .fill(Color.duckWoodGrain)
                                 .frame(width: 22, height: 1)
                                 .padding(.top, DuckSpace.xs)
                         }
-                    // The face: a vertical tick ladder and the amber hand you
-                    // pull back. No round dial — a regulator case.
-                    VStack(spacing: DuckSpace.xxs) {
-                        ForEach(0..<12, id: \.self) { _ in
+                        .overlay(alignment: .top) {
                             Capsule()
-                                .fill(Color.duckTextPrimary.opacity(0.28))
+                                .fill(Color.duckWoodGrain)
                                 .frame(width: 18, height: 1)
+                                .padding(.top, DuckSpace.xxs * 4)
+                        }
+                    // The face: a vertical tick ladder and the amber hand you
+                    // pull back. No round dial — a regulator case. Polish v2:
+                    // finer ladder, a lit face, a brass knob.
+                    VStack(spacing: DuckSpace.xxs) {
+                        ForEach(0..<12, id: \.self) { index in
+                            Capsule()
+                                .fill(Color.duckTextPrimary.opacity(index % 3 == 0 ? 0.45 : 0.26))
+                                .frame(width: index % 3 == 0 ? 20 : 18, height: index % 3 == 0 ? 1.5 : 1)
                         }
                     }
                     .frame(width: 20, height: 56)
-                    .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: DuckRadius.tiny))
+                    .background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: DuckRadius.tiny))
                     .padding(.top, DuckSpace.sm)
                     Rectangle()
-                        .fill(Color.duckAction)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.duckAction, Color.duckFoodDeep],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        )
                         .frame(width: 26, height: 3)
                         .overlay(alignment: .trailing) {
-                            Circle().fill(Color.duckBrass).frame(width: 5, height: 5)
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color.duckBrassHi, Color.duckBrassDeep],
+                                        startPoint: .top, endPoint: .bottom
+                                    )
+                                )
+                                .frame(width: 6, height: 6)
                         }
                         .offset(y: 36)
                     Circle()
                         .fill(
-                            LinearGradient(colors: [Color.duckBrass, Color.duckBrassDeep],
-                                           startPoint: .top, endPoint: .bottom)
+                            LinearGradient(
+                                colors: [Color.duckBrassHi, Color.duckBrass, Color.duckBrassDeep],
+                                startPoint: .top, endPoint: .bottom
+                            )
                         )
                         .frame(width: 8, height: 8)
                         .offset(y: 66)
@@ -61,6 +86,8 @@ struct DuckWallClock: View {
                 .frame(width: 34, height: 76)
                 Text(Copy.wallClock)
                     .font(.duckMicro)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
             }
         }
@@ -87,19 +114,29 @@ struct DuckWallGauge: View {
                             )
                         )
                         .frame(width: 46, height: 46)
-                        .overlay(Circle().stroke(Color.duckBrass.opacity(0.55), lineWidth: 3))
+                        .overlay(Circle().stroke(Color.duckWoodEdge, lineWidth: 1.5))
+                        .overlay(Circle().stroke(Color.duckBrassRim, lineWidth: 2))
                         .overlay(alignment: .top) {
                             TickRing()
                         }
                     Needle(angle: 24, length: 15)
-                        .stroke(Color.duckBrass, style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                        .stroke(Color.duckBrassHi, style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
                     Needle(angle: -38, length: 11)
                         .stroke(Color.duckAction.opacity(0.85), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-                    Circle().fill(Color.duckBrass).frame(width: 4, height: 4)
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.duckBrassHi, Color.duckBrassDeep],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                        )
+                        .frame(width: 5, height: 5)
                 }
                 .frame(width: 46, height: 46)
                 Text(Copy.readings)
                     .font(.duckMicro)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .foregroundStyle(Color.duckTextPrimary.opacity(0.5))
             }
         }
@@ -127,13 +164,13 @@ private struct Needle: Shape {
 private struct TickRing: View {
     var body: some View {
         ZStack {
-        ForEach(0..<12, id: \.self) { index in
-            Capsule()
-                .fill(Color.duckTextPrimary.opacity(0.32))
-                .frame(width: 1, height: index % 3 == 0 ? 4 : 2)
-                .offset(y: -17)
-                .rotationEffect(.degrees(Double(index) * 30))
-        }
+            ForEach(0..<24, id: \.self) { index in
+                Capsule()
+                    .fill(Color.duckTextPrimary.opacity(index % 6 == 0 ? 0.45 : 0.24))
+                    .frame(width: 1, height: index % 6 == 0 ? 4 : 2)
+                    .offset(y: -17)
+                    .rotationEffect(.degrees(Double(index) * 15))
+            }
         }
     }
 }

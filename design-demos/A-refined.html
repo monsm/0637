@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>方向 A · 精修 · 房间里的光与物 — Duck UI/UX</title>
+<style>
+  :root{
+    --bg-root:#161513; --bg-surface:#221F1D;
+    --text-primary:#F6F1E8; --text-secondary:rgba(246,241,232,.70); --text-tertiary:rgba(246,241,232,.50);
+    --accent-action:#FF8A3D; --accent-data:#7FB2D9; --accent-info:#B08FD9;
+    --state-good:#86D6A4; --state-warn:#E8B45E; --state-bad:#E8836B;
+
+    --light-key:#FFC98A; --light-key-night:#6E8FB8; --light-fill:#3A2E22;
+    --light-rim:#FFD9A8; --light-ambient:#2A2420; --light-sky:#1B1612;
+    --light-pool:rgba(255,138,61,.14);
+
+    --wood-hi:#4E3E2B; --wood:#3A2E21; --wood-deep:#1D1610;
+    --wood-grain:rgba(0,0,0,.16); --wood-edge:rgba(0,0,0,.40);
+    --brass-hi:#E8C98A; --brass:#C9A45C; --brass-deep:#8A6A2C; --brass-rim:#F0DCA8;
+    --ceramic-hi:rgba(255,255,255,.70); --ceramic:#EDE6D9; --ceramic-deep:#B9AE9B;
+    --food-hi:#FFD98A; --food:#E9B45E; --food-deep:#C98A3A;
+    --fabric-hi:#F2E8D8; --fabric:#D8C9B4; --fabric-deep:#A89478;
+    --mirror-hi:rgba(255,255,255,.90); --mirror:#C9D6DE; --mirror-rim:#B08FD9;
+
+    --depth-contact:0 1px 2px rgba(0,0,0,.55);
+    --depth-cast:0 6px 18px rgba(0,0,0,.30);
+    --depth-1:0 1px 2px rgba(0,0,0,.30);
+    --depth-2:0 2px 6px rgba(0,0,0,.38);
+    --depth-3:0 4px 12px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:#0C0A08; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--text-primary);}
+  body{display:flex; gap:40px; padding:40px; align-items:flex-start; flex-wrap:wrap;}
+
+  .board{display:flex; flex-direction:column; align-items:center; gap:28px;}
+  .masthead{max-width:460px; text-align:center;}
+  .masthead .kicker{font-size:11px; letter-spacing:.22em; color:var(--accent-action); font-weight:600;}
+  .masthead .title{font-size:30px; font-weight:700; margin-top:8px; letter-spacing:.02em;}
+  .masthead .thesis{font-size:13px; color:var(--text-secondary); margin-top:10px; line-height:1.6;}
+
+  /* phone */
+  .phone{
+    position:relative; width:390px; height:844px; border-radius:54px; overflow:hidden;
+    background:
+      radial-gradient(120% 80% at 50% 12%, #211913 0%, var(--light-sky) 42%, #100C09 100%);
+    box-shadow:0 30px 70px rgba(0,0,0,.6), inset 0 0 0 10px #0a0807, inset 0 0 0 12px #2a2118;
+    flex-shrink:0;
+  }
+  .notch{position:absolute; top:12px; left:50%; transform:translateX(-50%); width:112px; height:30px;
+    background:#0a0807; border-radius:18px; z-index:50;}
+  .status{position:absolute; top:14px; left:26px; right:26px; height:30px; display:flex;
+    align-items:center; justify-content:space-between; font-size:12px; font-weight:600;
+    color:var(--text-primary); z-index:40; padding:0 8px;}
+  .status .icons{display:flex; gap:6px; align-items:center;}
+  .status .icons i{display:inline-block; width:14px; height:9px; border:1.5px solid var(--text-primary); border-radius:2px; position:relative;}
+  .status .icons i::after{content:""; position:absolute; inset:1.5px; border-radius:1px; background:var(--text-primary); width:70%;}
+
+  .screen{position:absolute; inset:0;}
+
+  /* room floor + wall */
+  .room-scene{position:absolute; inset:0; overflow:hidden;}
+  .room-floor{
+    position:absolute; left:-6%; right:-6%; bottom:0; height:34%;
+    background:
+      linear-gradient(180deg, rgba(0,0,0,.0) 0%, rgba(0,0,0,.35) 30%, #14100c 100%),
+      repeating-linear-gradient(92deg, #3a3027 0 18px, #34291f 18px 36px);
+    transform:perspective(620px) rotateX(52deg); transform-origin:50% 100%;
+    opacity:.92;
+  }
+  .room-floor::after{content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,0));}
+
+  /* light pool at duck's feet */
+  .light-pool{
+    position:absolute; left:50%; bottom:20%; transform:translateX(-50%);
+    width:300px; height:300px; border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, var(--light-pool) 0%, rgba(255,201,138,.06) 45%, rgba(0,0,0,0) 72%);
+    animation:idle 4.6s ease-in-out infinite;
+  }
+  @keyframes idle{0%,100%{opacity:.85; transform:translateX(-50%) scale(1);} 50%{opacity:1; transform:translateX(-50%) scale(1.06);}}
+
+  /* duck */
+  .duck-wrap{position:absolute; left:50%; bottom:30%; transform:translateX(-50%); width:170px; height:170px; z-index:6;}
+  .duck-shadow{position:absolute; bottom:6px; left:50%; transform:translateX(-50%); width:120px; height:18px; border-radius:50%;
+    background:radial-gradient(ellipse, rgba(0,0,0,.6) 0%, rgba(0,0,0,0) 70%); animation:idle 4.6s ease-in-out infinite;}
+  .duck{position:absolute; inset:0; animation:breathe 4.6s ease-in-out infinite; transform-origin:50% 90%;}
+  @keyframes breathe{0%,100%{transform:scale(1);} 50%{transform:scale(1.022);}}
+  .duck svg{width:100%; height:100%; display:block; filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));}
+
+  /* props on floor */
+  .props{position:absolute; inset:0; z-index:4;}
+  .prop{position:absolute; animation:idle 4.6s ease-in-out infinite;}
+  .prop.p-ball{left:13%; bottom:38%;}
+  .prop.p-hoop{left:13%; bottom:22%;}
+  .prop.p-block{right:13%; bottom:38%;}
+  .prop.p-mirror{right:13%; bottom:22%;}
+  .prop.p-cushion{left:50%; bottom:20%; transform:translateX(-50%);}
+
+  .ball-body{width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, var(--food-hi), var(--food) 55%, var(--food-deep) 100%);
+    box-shadow:var(--depth-contact); position:relative;}
+  .ball-body::after{content:""; position:absolute; top:7px; left:8px; width:11px; height:6px; border-radius:50%;
+    background:rgba(255,255,255,.75); transform:rotate(-24deg); filter:blur(.5px);}
+  .prop.p-ball .ball-body{animation:kick 4.6s ease-in-out infinite;}
+  @keyframes kick{0%,70%,100%{transform:translate(0,0) rotate(0);} 82%{transform:translate(-14px,-22px) rotate(-180deg);} 92%{transform:translate(-4px,2px) rotate(-200deg);}}
+
+  .hoop-body{width:36px; height:36px; border-radius:50%; position:relative;
+    box-shadow:var(--depth-contact);}
+  .hoop-body::before{content:""; position:absolute; inset:5px; border-radius:50%;
+    border:3px solid transparent;
+    background:linear-gradient(135deg, var(--brass-hi), var(--brass-deep)) border-box;
+    -webkit-mask:linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;}
+  .prop.p-hoop .hoop-body{animation:roll 5s linear infinite;}
+  @keyframes roll{0%{transform:rotate(0);} 100%{transform:rotate(360deg);}}
+
+  .block-body{width:26px; height:26px; border-radius:5px; position:relative;
+    background:linear-gradient(150deg, var(--wood-hi), var(--wood-deep));
+    box-shadow:var(--depth-contact), inset -3px -3px 0 var(--wood-deep);}
+  .block-body::after{content:""; position:absolute; top:2px; left:3px; width:10px; height:4px; border-radius:2px; background:rgba(255,255,255,.18);}
+
+  .mirror-body{width:30px; height:22px; border-radius:50%; position:relative;
+    background:radial-gradient(ellipse at 34% 30%, var(--mirror-hi), var(--mirror) 70%);
+    box-shadow:var(--depth-contact), inset 0 0 0 2px var(--mirror-rim);}
+  .mirror-body::after{content:""; position:absolute; top:4px; left:6px; width:9px; height:3px; border-radius:50%; background:rgba(255,255,255,.85); transform:rotate(-28deg);}
+
+  .cushion-body{width:80px; height:18px; border-radius:9px; position:relative;
+    background:linear-gradient(180deg, var(--fabric-hi), var(--fabric) 50%, var(--fabric-deep));
+    box-shadow:var(--depth-contact);}
+  .cushion-body::after{content:""; position:absolute; inset:0; border-radius:9px; box-shadow:inset 0 2px 4px rgba(255,255,255,.25), inset 0 -3px 5px rgba(0,0,0,.25);}
+
+  /* wall clock (top right) */
+  .wall-clock{position:absolute; top:62px; right:26px; z-index:8; animation:idle 6s ease-in-out infinite;}
+  .clock-case{width:38px; height:90px; border-radius:7px; position:relative;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 7px),
+      linear-gradient(180deg, var(--wood-hi), var(--wood) 55%, var(--wood-deep));
+    box-shadow:var(--depth-2), inset 0 1px 0 var(--light-rim), inset 0 0 0 1px var(--wood-edge);}
+  .clock-face{position:absolute; top:16px; left:50%; transform:translateX(-50%); width:20px; height:56px;
+    background:var(--wood-deep); border-radius:4px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);}
+  .clock-face .tick{position:absolute; left:50%; top:4px; width:1px; height:3px; background:var(--light-key); transform-origin:50% 24px;}
+  .clock-face .hand{position:absolute; left:50%; top:26px; width:2px; height:22px; transform-origin:50% 26px;
+    background:linear-gradient(180deg, var(--light-rim), var(--accent-action)); transform:rotate(28deg); border-radius:2px;}
+  .clock-face .knob{position:absolute; left:50%; top:52px; transform:translateX(-50%); width:5px; height:5px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, var(--brass-hi), var(--brass-deep));}
+  .clock-cap{position:absolute; top:-5px; left:50%; transform:translateX(-50%); width:16px; height:6px; border-radius:3px;
+    background:linear-gradient(180deg, var(--wood-hi), var(--wood)); box-shadow:var(--depth-1);}
+
+  /* brass gauge */
+  .gauge{position:absolute; top:170px; right:26px; z-index:8; animation:idle 6s ease-in-out infinite;}
+  .gauge-ring{width:54px; height:54px; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 36% 32%, var(--brass-hi), var(--brass) 55%, var(--brass-deep) 100%);
+    box-shadow:var(--depth-2), inset 0 0 0 2px rgba(0,0,0,.25);}
+  .gauge-face{position:absolute; inset:9px; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, #2a2218, #14100c); box-shadow:inset 0 1px 3px rgba(0,0,0,.7);}
+  .gauge-face .t{position:absolute; left:50%; top:6px; width:1px; height:3px; background:var(--light-key); transform-origin:50% 19px;}
+  .gauge-face .needle{position:absolute; left:50%; top:50%; width:2px; height:14px; transform-origin:50% 0; border-radius:2px;}
+  .gauge-face .needle.h{background:linear-gradient(180deg, var(--light-rim), var(--brass-hi)); transform:translate(-50%,0) rotate(24deg);}
+  .gauge-face .needle.t2{background:linear-gradient(180deg, var(--accent-action), var(--state-warn)); transform:translate(-50%,0) rotate(-38deg); height:11px;}
+  .gauge-face .pivot{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:4px; height:4px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, var(--brass-hi), var(--brass-deep));}
+
+  /* shelf */
+  .shelf{position:absolute; left:18px; right:18px; bottom:20px; z-index:10;}
+  .shelf-board{
+    border-radius:18px; padding:10px 10px 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 8px),
+      linear-gradient(180deg, var(--wood-hi), var(--wood) 60%, var(--wood-deep));
+    box-shadow:var(--depth-3), inset 0 1px 0 var(--light-rim), inset 0 0 0 1px var(--wood-edge);
+    position:relative;
+  }
+  .shelf-board::before{content:""; position:absolute; top:6px; left:14px; right:14px; height:1px; background:var(--light-rim); opacity:.5;}
+  .shelf-row{display:flex; justify-content:space-around; align-items:flex-end; gap:6px; padding-bottom:6px;}
+  .obj{display:flex; flex-direction:column; align-items:center; gap:5px; width:62px;}
+  .obj .label{font-size:10px; color:var(--text-secondary); white-space:nowrap; font-weight:500;}
+
+  /* bowl */
+  .bowl{width:52px; height:30px; border-radius:0 0 26px 26px / 0 0 16px 16px; position:relative;
+    background:linear-gradient(180deg, var(--ceramic-hi), var(--ceramic) 45%, var(--ceramic-deep));
+    box-shadow:var(--depth-1), inset 0 -4px 6px rgba(0,0,0,.2); overflow:hidden;}
+  .bowl::after{content:""; position:absolute; top:0; left:6px; right:6px; height:9px; border-radius:50%;
+    background:var(--ceramic-deep); box-shadow:inset 0 1px 2px rgba(0,0,0,.5);}
+  .food-pile{position:absolute; top:2px; left:50%; transform:translateX(-50%); width:30px; height:10px;
+    background:radial-gradient(circle at 40% 30%, var(--food-hi), var(--food) 60%, var(--food-deep)); border-radius:50%;
+    box-shadow:0 1px 2px rgba(0,0,0,.3);}
+  .food-pile::before,.food-pile::after{content:""; position:absolute; width:5px; height:5px; border-radius:50%; background:var(--food-hi);}
+  .food-pile::before{top:-2px; left:6px;} .food-pile::after{top:-1px; right:7px;}
+
+  /* card deck */
+  .deck{width:44px; height:44px; position:relative;}
+  .deck .card{position:absolute; bottom:0; left:50%; width:30px; height:42px; border-radius:4px;
+    background:linear-gradient(160deg, var(--wood-hi), var(--wood-deep)); box-shadow:var(--depth-1);}
+  .deck .card:nth-child(1){transform:translateX(-50%) rotate(-7deg);}
+  .deck .card:nth-child(2){transform:translateX(-50%) rotate(4deg);}
+  .deck .card:nth-child(3){transform:translateX(-50%) rotate(0); background:linear-gradient(160deg, var(--ceramic), var(--ceramic-deep));}
+  .deck .card::after{content:""; position:absolute; inset:4px; border:1px solid rgba(255,255,255,.18); border-radius:3px;}
+
+  /* bell */
+  .bell{width:38px; height:36px; position:relative;}
+  .bell .body{position:absolute; bottom:4px; left:50%; transform:translateX(-50%); width:34px; height:26px;
+    border-radius:0 0 18px 18px / 0 0 22px 22px;
+    background:radial-gradient(ellipse at 38% 25%, var(--brass-hi), var(--brass) 55%, var(--brass-deep));
+    box-shadow:var(--depth-1), inset -3px -4px 6px rgba(0,0,0,.3);}
+  .bell .body::after{content:""; position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:14px; height:5px; border-radius:50%;
+    background:var(--brass-deep); box-shadow:inset 0 1px 2px rgba(0,0,0,.5);}
+  .bell .clapper{position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:6px; height:6px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, var(--brass-hi), var(--brass-deep));}
+  .bell .top{position:absolute; top:0; left:50%; transform:translateX(-50%); width:8px; height:6px; border-radius:3px;
+    background:linear-gradient(180deg, var(--brass-hi), var(--brass-deep));}
+
+  /* hand */
+  .hand{width:40px; height:50px; position:relative;}
+  .hand .palm{position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:32px; height:20px; border-radius:12px;
+    background:linear-gradient(180deg, var(--ceramic-hi), var(--ceramic) 50%, var(--ceramic-deep)); box-shadow:var(--depth-1);}
+  .hand .fingers{position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; gap:2px; align-items:flex-end;}
+  .hand .fingers i{display:block; width:6px; border-radius:3px; background:linear-gradient(180deg, var(--ceramic-hi), var(--ceramic)); box-shadow:var(--depth-1);}
+  .hand .fingers i:nth-child(1){height:16px;} .hand .fingers i:nth-child(2){height:20px;} .hand .fingers i:nth-child(3){height:18px;} .hand .fingers i:nth-child(4){height:13px;}
+
+  /* drawer pull */
+  .drawer{margin:0 -10px; border-radius:0 0 18px 18px; padding:10px 0 14px; text-align:center;
+    background:linear-gradient(180deg, var(--wood), var(--wood-deep));
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.4), var(--depth-2); position:relative;}
+  .drawer .grip{width:46px; height:5px; border-radius:3px; margin:0 auto 8px; background:var(--wood-edge); box-shadow:inset 0 1px 1px rgba(0,0,0,.6);}
+  .drawer .word{font-size:10px; color:var(--text-tertiary); letter-spacing:.18em;}
+  .drawer .dots{display:flex; gap:8px; justify-content:center; margin-top:7px;}
+  .drawer .dots i{width:3px; height:3px; border-radius:50%; background:var(--text-tertiary); opacity:.6;}
+
+  /* mood pill */
+  .mood{position:absolute; top:58px; left:24px; z-index:9;
+    font-size:11px; font-weight:600; color:rgba(246,241,232,.9);
+    padding:6px 14px; border-radius:20px; background:rgba(34,31,29,.55);
+    backdrop-filter:blur(8px); box-shadow:var(--depth-1); border:1px solid rgba(246,241,232,.08);}
+
+  /* LED dot on shelf */
+  .led{position:absolute; top:-9px; right:12px; width:11px; height:11px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, #ffd27a, var(--state-warn)); box-shadow:0 0 10px rgba(232,180,94,.8), var(--depth-1);}
+
+  /* ripple demo dots at bottom caption */
+  .caption{margin-top:14px; text-align:center; font-size:11px; color:var(--text-tertiary);}
+</style>
+</head>
+<body>
+  <div class="board">
+    <div class="masthead">
+      <div class="kicker">方向 A · 精修 v2</div>
+      <div class="title">房间里的光与物</div>
+      <div class="thesis">一盏暖主光，五件有身份的道具，一层落地的深度。结构不变，工艺进一档。</div>
+    </div>
+
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="status">
+        <span>9:41</span>
+        <span class="icons"><i></i><i></i></span>
+      </div>
+
+      <div class="screen">
+        <div class="room-scene">
+          <div class="room-floor"></div>
+          <div class="light-pool"></div>
+
+          <!-- props -->
+          <div class="props">
+            <div class="prop p-ball"><div class="ball-body"></div></div>
+            <div class="prop p-hoop"><div class="hoop-body"></div></div>
+            <div class="prop p-block"><div class="block-body"></div></div>
+            <div class="prop p-mirror"><div class="mirror-body"></div></div>
+            <div class="prop p-cushion"><div class="cushion-body"></div></div>
+          </div>
+
+          <!-- duck -->
+          <div class="duck-wrap">
+            <div class="duck-shadow"></div>
+            <div class="duck">
+              <svg viewBox="0 0 170 170">
+                <defs>
+                  <radialGradient id="body" cx="42%" cy="34%" r="70%">
+                    <stop offset="0%" stop-color="#FFE6B0"/>
+                    <stop offset="55%" stop-color="#F6C97A"/>
+                    <stop offset="100%" stop-color="#D9A45A"/>
+                  </radialGradient>
+                </defs>
+                <ellipse cx="85" cy="128" rx="46" ry="12" fill="rgba(0,0,0,.25)"/>
+                <path d="M52 120 q0 -52 33 -52 q33 0 33 52 q0 22 -33 22 q-33 0 -33 -22 Z" fill="url(#body)" stroke="#C98A3A" stroke-width="1.5"/>
+                <circle cx="96" cy="74" r="20" fill="url(#body)" stroke="#C98A3A" stroke-width="1.5"/>
+                <path d="M113 74 l26 -6 l-4 9 z" fill="#FF8A3D" stroke="#C25E1C" stroke-width="1"/>
+                <circle cx="103" cy="71" r="3.4" fill="#2a1a0c"/>
+                <path d="M84 60 q6 -6 12 0" fill="none" stroke="#C98A3A" stroke-width="1.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- wall clock -->
+          <div class="wall-clock">
+            <div class="clock-cap"></div>
+            <div class="clock-case">
+              <div class="clock-face">
+                <div class="hand"></div>
+                <div class="knob"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- gauge -->
+          <div class="gauge">
+            <div class="gauge-ring">
+              <div class="gauge-face">
+                <div class="needle h"></div>
+                <div class="needle t2"></div>
+                <div class="pivot"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- mood -->
+          <div class="mood">散步中</div>
+
+          <!-- shelf -->
+          <div class="shelf">
+            <div class="shelf-board">
+              <div class="led"></div>
+              <div class="shelf-row">
+                <div class="obj"><div class="bowl"><div class="food-pile"></div></div><div class="label">喂食</div></div>
+                <div class="obj"><div class="deck"><div class="card"></div><div class="card"></div><div class="card"></div></div><div class="label">技能</div></div>
+                <div class="obj"><div class="bell"><div class="top"></div><div class="body"></div><div class="clapper"></div></div><div class="label">叫</div></div>
+                <div class="obj"><div class="hand"><div class="fingers"><i></i><i></i><i></i><i></i></div><div class="palm"></div></div><div class="label">拿起</div></div>
+              </div>
+              <div class="drawer">
+                <div class="grip"></div>
+                <div class="word">更多</div>
+                <div class="dots"><i></i><i></i><i></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">光池 · 接触阴影 · 材质高光 · 待机生命 — 全部来自同一套 token</div>
+  </div>
+
+  <script>
+    // Gentle parallax: props drift toward the duck's idle glance direction.
+    // Purely decorative; respects prefers-reduced-motion via the CSS idle keyframes fallback.
+    (function(){
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) return;
+      var scene = document.querySelector('.room-scene');
+      var duck = document.querySelector('.duck-wrap');
+      if (!scene || !duck) return;
+      var rx = 0, ry = 0, tx = 0, ty = 0;
+      document.addEventListener('pointermove', function(e){
+        var r = scene.getBoundingClientRect();
+        tx = ((e.clientX - r.left - r.width/2) / r.width) * 4;
+        ty = ((e.clientY - r.top - r.height/2) / r.height) * 3;
+      });
+      (function loop(){
+        rx += (tx - rx) * 0.06; ry += (ty - ry) * 0.06;
+        duck.style.translate = rx.toFixed(2) + 'px ' + (-ry).toFixed(2) + 'px';
+        requestAnimationFrame(loop);
+      })();
+    })();
+  </script>
+</body>
+</html>

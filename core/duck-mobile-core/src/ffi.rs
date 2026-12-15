@@ -1068,6 +1068,8 @@ pub unsafe extern "C" fn duck_core_new(
                 Ok(()) => stage(&format!("pet model {}", model.display())),
                 Err(error) => stage(&format!("pet model unavailable: {error}")),
             }
+        } else {
+            stage("pet model not staged — the petting classifier is off");
         }
         stage("ready");
 
@@ -1434,7 +1436,7 @@ pub unsafe extern "C" fn duck_core_start_intent_server(core: *mut DuckCore, port
             core.server = Some(server);
             core.intent_token = CString::new(token.clone()).unwrap_or_default();
             publish_state(core);
-            stage(&format!("intent server listening (token {token})"));
+            stage("intent server listening");
             0
         }
         Err(error) => {
@@ -1732,8 +1734,13 @@ fn switch_mode(core: &mut DuckCore, name: &str) -> Result<serde_json::Value, Str
     core.intents.set_skills(names);
     // The gift route's official-name list follows the body: a switch may
     // re-attach the emotions, and a switch without them must clear the old
-    // names rather than leave a mood the new duck cannot play.
-    core.intents.set_emotions(core.runtime.emotion_names());
+    // names rather than leave a mood the new duck cannot play. The LAN's
+    // wire-level list is the same fact and must move with it.
+    let emotion_names = core.runtime.emotion_names();
+    core.intents.set_emotions(emotion_names.clone());
+    if let Some(lan) = &core.lan {
+        lan.set_emotions(emotion_names);
+    }
     // The tricks are the new bundle's own one-shots; a switch changes them.
     core.intents
         .set_manifest_skills(core.runtime.manifest_skill_names());
@@ -2091,15 +2098,17 @@ fn checkpoint_now(core: &mut DuckCore) {
     } else {
         core.runtime.checkpoint()
     };
-    let Some(checkpoint) = checkpoint else {
+    let Some(mut checkpoint) = checkpoint else {
         return;
     };
-    // One entry per tick: a second checkpoint at the same tick replaces the
-    // first rather than stacking.
+    checkpoint.source = selected;
+    // One entry per tick per duck: a second checkpoint at the same tick
+    // replaces the first rather than stacking. Different ducks share a tick
+    // number after a fork, so the source is part of the key.
     if core
         .timeline
         .back()
-        .is_some_and(|last| last.tick == checkpoint.tick)
+        .is_some_and(|last| last.tick == checkpoint.tick && last.source == checkpoint.source)
     {
         core.timeline.pop_back();
     }
@@ -2437,6 +2446,9 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             if let Some(v) = num("falls") {
                 life.falls = v as u64;
             }
+            if let Some(v) = num("soft_landings") {
+                life.soft_landings = v as u64;
+            }
             if let Some(v) = num("pickups") {
                 life.pickups = v as u64;
             }
@@ -2469,6 +2481,9 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             }
             if let Some(v) = num("metres") {
                 life.metres = v;
+            }
+            if let Some(v) = num("longest_walk") {
+                life.longest_walk = v;
             }
             if let Some(v) = num("power_offs") {
                 life.power_offs = v as u64;
@@ -2847,10 +2862,13 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
         Intent::TrajectoryExport => {
             // One JSON line per kept tick: tick, trunk pose, the 15 wire
             // joints and the policy's own command. Every number is the tick
-            // the rewind machine saved; none is recomputed or smoothed.
+            // the rewind machine saved; none is recomputed or smoothed. The
+            // timeline is shared, so export only the duck being watched.
+            let selected = core.selected;
             let lines: Vec<String> = core
                 .timeline
                 .iter()
+                .filter(|saved| saved.source == selected)
                 .map(|saved| {
                     json!({
                         "tick": saved.tick,
@@ -3142,11 +3160,12 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             json!({ "ok": true, "tick": core.runtime.clock().tick })
         }
         Intent::Restore(tick) => {
+            let selected = core.selected;
             let found = core
                 .timeline
                 .iter()
                 .rev()
-                .find(|checkpoint| checkpoint.tick == tick)
+                .find(|checkpoint| checkpoint.tick == tick && checkpoint.source == selected)
                 .cloned();
             match found {
                 Some(checkpoint) => {
@@ -3215,7 +3234,21 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             }
         }
         Intent::DropBranch(label) => {
+            let removed = core
+                .branches
+                .iter()
+                .position(|branch| branch.label == label);
             core.branches.retain(|branch| branch.label != label);
+            // Branch indices just shifted. Dropping a duck before the selected
+            // one must carry the selection down with it, or the client keeps
+            // watching a different duck with no word about it.
+            if let Some(index) = removed {
+                if core.selected == index + 1 {
+                    core.selected = 0;
+                } else if core.selected > index + 1 {
+                    core.selected -= 1;
+                }
+            }
             if core.selected > core.branches.len() {
                 core.selected = 0;
             }
@@ -3244,13 +3277,14 @@ fn apply_intent_active(core: &mut DuckCore, intent: Intent) -> serde_json::Value
             json!({ "ok": true, "selected": if index == 0 { String::new() } else { label } })
         }
         Intent::Seek(ticks) => {
-            let current = core.runtime.clock().tick;
+            let current = active_runtime(core).clock().tick;
             let target = current.saturating_sub(ticks);
+            let selected = core.selected;
             let found = core
                 .timeline
                 .iter()
                 .rev()
-                .find(|checkpoint| checkpoint.tick <= target)
+                .find(|checkpoint| checkpoint.tick <= target && checkpoint.source == selected)
                 .cloned();
             match found {
                 Some(checkpoint) => {
@@ -3924,7 +3958,13 @@ fn publish_state(core: &DuckCore) {
     // published summary is mirrored onto the queue here.
     let chorus = active.chorus_summary();
     core.intents.set_chorus(chorus.clone());
-    let checkpoints: Vec<u64> = core.timeline.iter().map(|saved| saved.tick).collect();
+    let selected_for_timeline = core.selected;
+    let checkpoints: Vec<u64> = core
+        .timeline
+        .iter()
+        .filter(|saved| saved.source == selected_for_timeline)
+        .map(|saved| saved.tick)
+        .collect();
     // The original duck's totals are the second half of every paired
     // comparison: a branch shows what it did since its own fork, and the
     // trunk shows what the original did over the same interval.
@@ -4157,12 +4197,21 @@ pub unsafe extern "C" fn duck_core_disable(core: *mut DuckCore) -> c_int {
 }
 
 /// One 50 Hz tick. Returns 0 on success, -1 if the body read failed.
+///
+/// A panic must not unwind across the C ABI and abort the phone: the tick
+/// runs under `catch_unwind` and reports a failed tick instead.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
     if core.is_null() {
         return -1;
     }
-    let core = &mut *core;
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tick_impl(&mut *core))) {
+        Ok(code) => code,
+        Err(_) => -1,
+    }
+}
+
+fn tick_impl(core: &mut DuckCore) -> c_int {
     // Daily quests: use the shell's calendar day and this tick's real state.
     // A quest completing is a real event; the duck answers with one of its
     // own official emotions rather than a fake notification.
@@ -4379,7 +4428,8 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
         } else if !core.runtime.restore(&checkpoint) {
             core.label = "restore refused".to_owned();
         }
-        core.timeline.retain(|saved| saved.tick <= checkpoint.tick);
+        core.timeline
+            .retain(|saved| saved.source != checkpoint.source || saved.tick <= checkpoint.tick);
         // `restore` drops any pending policy swap (the future it belonged to
         // is gone), so a marker owned by the duck that was rewound must go
         // with it. A marker on another branch is untouched.
@@ -4422,11 +4472,9 @@ pub unsafe extern "C" fn duck_core_tick(core: *mut DuckCore) -> c_int {
     }
     // Record the state the tick is about to run from, so a rewind lands on
     // the tick the watched duck (original or selected branch) really ran.
-    if core
-        .timeline
-        .back()
-        .is_none_or(|last| last.tick < active_runtime(core).clock().tick)
-    {
+    if core.timeline.back().is_none_or(|last| {
+        last.source != core.selected || last.tick < active_runtime(core).clock().tick
+    }) {
         checkpoint_now(core);
     }
     // Every branch steps too, on its own body and its own state — except the
@@ -5262,11 +5310,12 @@ pub unsafe extern "C" fn duck_core_seek(core: *mut DuckCore, back_ticks: c_int) 
     let core = &mut *core;
     let active_tick = active_runtime(core).clock().tick;
     let target = active_tick.saturating_sub(back_ticks.max(0) as u64);
+    let selected = core.selected;
     let Some(checkpoint) = core
         .timeline
         .iter()
         .rev()
-        .find(|checkpoint| checkpoint.tick <= target)
+        .find(|checkpoint| checkpoint.tick <= target && checkpoint.source == selected)
         .cloned()
     else {
         return -1;
@@ -5283,7 +5332,8 @@ pub unsafe extern "C" fn duck_core_seek(core: *mut DuckCore, back_ticks: c_int) 
     // `restore` dropped any pending policy swap on this duck; its landing
     // marker must go with the future it belonged to.
     clear_swap_landing_for_active(core);
-    core.timeline.retain(|saved| saved.tick <= checkpoint.tick);
+    core.timeline
+        .retain(|saved| saved.source != checkpoint.source || saved.tick <= checkpoint.tick);
     // The published state must follow the rewind: the duck is somewhere
     // else now, and the shell would keep showing where it was.
     let mut report = None;

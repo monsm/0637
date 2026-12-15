@@ -2,6 +2,7 @@
 
 package ai.duck.microduck
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
@@ -20,16 +21,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawLine
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -54,11 +63,22 @@ private fun ShelfObject(
     onClick: () -> Unit,
     visual: @Composable () -> Unit,
 ) {
+    // Polish v2 (UIUX_POLISH_SPEC §4): the object sinks when pressed —
+    // scale down and darken, back on a settle — instead of a fade. The
+    // interaction source feeds a collectIsPressedAsState.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val reduce = readReduceMotion(LocalView.current)
+    val sink by animateDpAsState(
+        targetValue = if (pressed) DuckTheme.Space.xxs else 0.dp,
+        animationSpec = DuckMotion.press(),
+        label = "shelf-press-sink",
+    )
     Column(
         modifier
             .width(64.dp)
             .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClickLabel = label,
@@ -70,7 +90,14 @@ private fun ShelfObject(
                 }
             }
             .testTag(tag)
-            .padding(vertical = DuckTheme.Space.xs),
+            .padding(vertical = DuckTheme.Space.xs)
+            .offset(y = sink)
+            .graphicsLayer {
+                val down = pressed && !reduce
+                scaleX = if (down) 0.94f else 1f
+                scaleY = if (down) 0.94f else 1f
+                alpha = if (down) 0.78f else 1f
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(DuckTheme.Space.xs),
     ) {
@@ -95,16 +122,25 @@ private fun Bowl(hunger: Double) {
             .width(52.dp)
             .height(30.dp)
             .background(
-                Brush.verticalGradient(listOf(DuckTheme.Ceramic, DuckTheme.Ceramic.copy(alpha = 0.72f))),
+                Brush.verticalGradient(listOf(DuckTheme.Ceramic, DuckTheme.CeramicDeep)),
                 RoundedCornerShape(DuckTheme.Radius.control),
-            ),
+            )
+            .border(1.dp, DuckTheme.WoodEdge, RoundedCornerShape(DuckTheme.Radius.control)),
     ) {
+        Box(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(horizontal = DuckTheme.Space.xs, vertical = DuckTheme.Space.xxs)
+                .width(30.dp)
+                .height(2.dp)
+                .background(DuckTheme.CeramicHi, CircleShape),
+        )
         Box(
             Modifier
                 .padding(horizontal = DuckTheme.Space.xs, vertical = DuckTheme.Space.xxs)
                 .fillMaxWidth()
                 .height((3 + 9 * remaining).dp)
-                .background(DuckTheme.Food, CircleShape),
+                .background(DuckTheme.FoodHi, CircleShape),
         )
     }
 }
@@ -119,9 +155,10 @@ private fun CardBox() {
                     .size(width = 30.dp, height = 44.dp)
                     .rotate(degrees.toFloat())
                     .background(
-                        Brush.verticalGradient(listOf(DuckTheme.WoodHi, DuckTheme.WoodDeep)),
+                        Brush.verticalGradient(listOf(DuckTheme.WoodHi, DuckTheme.Wood, DuckTheme.WoodDeep)),
                         RoundedCornerShape(DuckTheme.Radius.tiny),
-                    ),
+                    )
+                    .border(0.75.dp, DuckTheme.LightRim.copy(alpha = 0.35f), RoundedCornerShape(DuckTheme.Radius.tiny)),
             )
         }
         Box(
@@ -141,14 +178,26 @@ private fun Bell() {
             Modifier
                 .size(width = 36.dp, height = 32.dp)
                 .background(
-                    Brush.linearGradient(listOf(DuckTheme.Brass, DuckTheme.BrassDeep)),
+                    Brush.linearGradient(listOf(DuckTheme.BrassHi, DuckTheme.Brass, DuckTheme.BrassDeep)),
                     RoundedCornerShape(topStart = DuckTheme.Radius.card, topEnd = DuckTheme.Radius.card, bottomEnd = DuckTheme.Radius.tiny, bottomStart = DuckTheme.Radius.tiny),
                 ),
-        )
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(horizontal = DuckTheme.Space.xs, vertical = DuckTheme.Space.xs)
+                    .width(24.dp)
+                    .height(1.5.dp)
+                    .background(DuckTheme.BrassRim.copy(alpha = 0.5f), CircleShape),
+            )
+        }
         Box(
             Modifier
                 .size(9.dp)
-                .background(DuckTheme.BrassDeep, CircleShape),
+                .background(
+                    Brush.verticalGradient(listOf(DuckTheme.BrassHi, DuckTheme.BrassDeep)),
+                    CircleShape,
+                ),
         )
     }
 }
@@ -167,8 +216,20 @@ private fun Hand(held: Boolean) {
                 Modifier
                     .width(6.dp)
                     .height(h.dp)
-                    .background(DuckTheme.Ceramic, CircleShape),
-            )
+                    .background(
+                        Brush.verticalGradient(listOf(DuckTheme.Ceramic, DuckTheme.CeramicDeep)),
+                        CircleShape,
+                    ),
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(DuckTheme.Space.xxs / 2)
+                        .width(3.dp)
+                        .height(1.dp)
+                        .background(DuckTheme.CeramicHi, CircleShape),
+                )
+            }
         }
     }
 }
@@ -202,7 +263,31 @@ fun DuckShelf(
             .background(
                 Brush.verticalGradient(listOf(DuckTheme.WoodHi, DuckTheme.Wood, DuckTheme.WoodDeep)),
                 RoundedCornerShape(DuckTheme.Radius.panel),
-            ),
+            )
+            .border(1.dp, DuckTheme.WoodEdge, RoundedCornerShape(DuckTheme.Radius.panel))
+            .drawWithContent {
+                drawContent()
+                // The board's grain: two hairlines across the top face, the
+                // light catching the front edge.
+                drawLine(
+                    color = DuckTheme.WoodGrain,
+                    start = Offset(0f, size.height * 0.12f),
+                    end = Offset(size.width, size.height * 0.12f),
+                    strokeWidth = 1f,
+                )
+                drawLine(
+                    color = DuckTheme.WoodGrain,
+                    start = Offset(0f, size.height * 0.88f),
+                    end = Offset(size.width, size.height * 0.88f),
+                    strokeWidth = 1f,
+                )
+                drawLine(
+                    color = DuckTheme.LightRim.copy(alpha = 0.18f),
+                    start = Offset(0f, 1f),
+                    end = Offset(size.width, 1f),
+                    strokeWidth = 1f,
+                )
+            },
     ) {
         Row(
             Modifier
@@ -306,19 +391,44 @@ fun DuckWallClock(
                     .background(
                         Brush.verticalGradient(listOf(DuckTheme.WoodHi, DuckTheme.Wood, DuckTheme.WoodDeep)),
                         RoundedCornerShape(DuckTheme.Radius.tiny),
-                    ),
+                    )
+                    .border(1.dp, DuckTheme.WoodEdge, RoundedCornerShape(DuckTheme.Radius.tiny))
+                    .border(0.75.dp, DuckTheme.LightRim.copy(alpha = 0.35f), RoundedCornerShape(DuckTheme.Radius.tiny)),
             ) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .width(22.dp)
+                        .height(1.dp)
+                        .background(DuckTheme.WoodGrain)
+                        .offset(y = DuckTheme.Space.xs / 2),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .width(18.dp)
+                        .height(1.dp)
+                        .background(DuckTheme.WoodGrain)
+                        .offset(y = DuckTheme.Space.sm / 2 + DuckTheme.Space.xxs),
+                )
                 Column(
                     Modifier
                         .align(Alignment.Center)
                         .width(18.dp)
                         .height(46.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(DuckTheme.Radius.tiny)),
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(DuckTheme.Radius.tiny)),
                     verticalArrangement = Arrangement.SpaceEvenly,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    repeat(6) {
-                        Box(Modifier.width(14.dp).height(1.dp).background(DuckTheme.TextPrimary.copy(alpha = 0.28f)))
+                    repeat(12) { index ->
+                        Box(
+                            Modifier
+                                .width(if (index % 3 == 0) 20.dp else 18.dp)
+                                .height(if (index % 3 == 0) 1.5.dp else 1.dp)
+                                .background(
+                                    DuckTheme.TextPrimary.copy(alpha = if (index % 3 == 0) 0.45f else 0.26f),
+                                ),
+                        )
                     }
                 }
                 Box(
@@ -327,22 +437,34 @@ fun DuckWallClock(
                         .offset(y = 30.dp)
                         .width(24.dp)
                         .height(3.dp)
-                        .background(DuckTheme.AccentAction, RoundedCornerShape(DuckTheme.Radius.tiny)),
+                        .background(
+                            Brush.horizontalGradient(listOf(DuckTheme.AccentAction, DuckTheme.FoodDeep)),
+                            RoundedCornerShape(DuckTheme.Radius.tiny),
+                        ),
                 )
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = DuckTheme.Space.xs)
                         .size(7.dp)
-                        .background(DuckTheme.Brass, CircleShape),
+                        .background(
+                            Brush.verticalGradient(listOf(DuckTheme.BrassHi, DuckTheme.BrassDeep)),
+                            CircleShape,
+                        ),
                 )
             }
-            Text(Copy.wallClock, color = DuckTheme.TextPrimary.copy(alpha = 0.5f), fontSize = DuckTheme.Type.Micro)
+            Text(
+                Copy.wallClock,
+                color = DuckTheme.TextPrimary.copy(alpha = 0.5f),
+                fontSize = DuckTheme.Type.Micro,
+                maxLines = 1,
+            )
         }
     }
 }
 
-/// The brass gauge: the readings surface.
+/// The brass gauge: the readings surface. Polish v2: a wood edge, a brass
+/// rim, a denser tick ring and a lit needle.
 @Composable
 fun DuckWallGauge(onOpen: () -> Unit, modifier: Modifier = Modifier) {
     WallObject(Copy.readings, "duck-readings", modifier, onClick = onOpen) {
@@ -353,15 +475,43 @@ fun DuckWallGauge(onOpen: () -> Unit, modifier: Modifier = Modifier) {
                     .background(
                         Brush.radialGradient(listOf(DuckTheme.WoodDeep, Color.Black.copy(alpha = 0.9f))),
                         CircleShape,
-                    ),
+                    )
+                    .border(1.5.dp, DuckTheme.WoodEdge, CircleShape)
+                    .border(2.dp, DuckTheme.BrassRim, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .drawWithContent {
+                            val radius = size.minDimension / 2f - 4.dp.toPx()
+                            for (i in 0 until 24) {
+                                val rad = (i * 15f * Math.PI / 180f).toFloat()
+                                val len = if (i % 6 == 0) 4.dp.toPx() else 2.dp.toPx()
+                                drawLine(
+                                    color = DuckTheme.TextPrimary.copy(alpha = if (i % 6 == 0) 0.45f else 0.24f),
+                                    start = Offset(center.x + kotlin.math.cos(rad) * (radius - len), center.y + kotlin.math.sin(rad) * (radius - len)),
+                                    end = Offset(center.x + kotlin.math.cos(rad) * radius, center.y + kotlin.math.sin(rad) * radius),
+                                    strokeWidth = 1f,
+                                )
+                            }
+                        },
+                )
                 // Two needles: brass for pressure, amber for the room.
-                Box(Modifier.width(1.5.dp).height(13.dp).rotate(24f).background(DuckTheme.Brass))
+                Box(Modifier.width(1.5.dp).height(13.dp).rotate(24f).background(DuckTheme.BrassHi))
                 Box(Modifier.width(1.dp).height(10.dp).rotate(-38f).background(DuckTheme.AccentAction.copy(alpha = 0.85f)))
-                Box(Modifier.size(4.dp).background(DuckTheme.Brass, CircleShape))
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .background(Brush.verticalGradient(listOf(DuckTheme.BrassHi, DuckTheme.BrassDeep)), CircleShape),
+                )
             }
-            Text(Copy.readings, color = DuckTheme.TextPrimary.copy(alpha = 0.5f), fontSize = DuckTheme.Type.Micro)
+            Text(
+                Copy.readings,
+                color = DuckTheme.TextPrimary.copy(alpha = 0.5f),
+                fontSize = DuckTheme.Type.Micro,
+                maxLines = 1,
+            )
         }
     }
 }

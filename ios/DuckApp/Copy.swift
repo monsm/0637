@@ -564,7 +564,7 @@ enum Copy {
     static var emptyCollectionAction: String { pick("Give it a try", "去练一练") }
     static var emptyRetryAction: String { pick("Look again", "再找找") }
     static func postcardMetres(_ m: Double) -> String {
-        pick(String(format: "walked %.1f m", m), String(format: "走了 %.1f 米", m))
+        pick(String(format: "lifetime distance %.1f m", m), String(format: "一生走了 %.1f 米", m))
     }
     // Mood dex.
     static var dex: String { pick("Mood dex", "情绪图鉴") }

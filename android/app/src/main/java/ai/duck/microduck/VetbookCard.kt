@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -335,6 +337,7 @@ private fun careTileWidth(designWidth: Float): Float = (designWidth - 60f) / 3f
 @Composable
 internal fun VetbookCardDialog(onClose: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var card by remember { mutableStateOf<Bitmap?>(null) }
     var traits by remember { mutableStateOf<List<String>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
@@ -394,9 +397,13 @@ internal fun VetbookCardDialog(onClose: () -> Unit) {
                         androidx.compose.material3.Button(
                             onClick = {
                                 val bitmap = card ?: return@Button
-                                val ok = savePhoto(context, bitmap)
-                                saved = ok
-                                saveFailed = !ok
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        savePhoto(context, bitmap)
+                                    }
+                                    saved = ok
+                                    saveFailed = !ok
+                                }
                             },
                             enabled = !saved,
                             modifier = Modifier
@@ -412,7 +419,14 @@ internal fun VetbookCardDialog(onClose: () -> Unit) {
                         androidx.compose.material3.Button(
                             onClick = {
                                 val bitmap = card ?: return@Button
-                                sharePhoto(context, bitmap)
+                                scope.launch {
+                                    // The PNG file is built off the main thread;
+                                    // the chooser itself still starts on it.
+                                    val file = withContext(Dispatchers.IO) {
+                                        photoFile(context, bitmap)
+                                    }
+                                    sharePostcard(context, file)
+                                }
                             },
                             modifier = Modifier
                                 .weight(1f)

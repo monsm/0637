@@ -62,6 +62,52 @@ extension Color {
     static let duckBrass = Color(red: 0.788, green: 0.643, blue: 0.361)
     /// #8A6A2C — brass in shadow.
     static let duckBrassDeep = Color(red: 0.541, green: 0.416, blue: 0.173)
+    // Polish v2 (docs/UIUX_POLISH_SPEC_2026-12-08 §2–3): the light system and
+    // the material surfaces every object sits in. One warm key light from
+    // upper-left; every highlight, shadow and pool is its consequence.
+    /// light.key #FFC98A — the warm key light (morn–dusk). The lit face of
+    /// every object and the warm source of the floor pool.
+    static let duckLightKey = Color(red: 1.0, green: 0.788, blue: 0.541)
+    /// light.key.night #6E8FB8 — the same lamp at night, cold. The one place
+    /// colour follows state (sleep / lights out).
+    static let duckLightKeyNight = Color(red: 0.431, green: 0.561, blue: 0.722)
+    /// light.fill #3A2E22 — the warm-brown fill from below. An object's dark
+    /// side is this, never pure black.
+    static let duckLightFill = Color(red: 0.227, green: 0.180, blue: 0.133)
+    /// light.rim #FFD9A8 — the rim light on an object's edge, lifting it off
+    /// the background without an outline.
+    static let duckLightRim = Color(red: 1.0, green: 0.851, blue: 0.659)
+    /// light.sky #1B1612 — the wall/sky base, warmer and a touch lighter than
+    /// bg.root, giving the room a "up".
+    static let duckLightSky = Color(red: 0.106, green: 0.086, blue: 0.071)
+    /// wood.grain — the wood grain line, a horizontal hairline.
+    static let duckWoodGrain = Color.black.opacity(0.16)
+    /// wood.edge — the board's outer dark edge, 1 pt, lifting it from bg.
+    static let duckWoodEdge = Color.black.opacity(0.40)
+    /// brass.hi #E8C98A — brass lit face.
+    static let duckBrassHi = Color(red: 0.910, green: 0.788, blue: 0.541)
+    /// brass.rim #F0DCA8 — brass rim light, fine, on the outer edge.
+    static let duckBrassRim = Color(red: 0.941, green: 0.863, blue: 0.659)
+    /// ceramic.hi — the ceramic highlight, a narrow left-upper ellipse.
+    static let duckCeramicHi = Color.white.opacity(0.70)
+    /// ceramic.deep #B9AE9B — ceramic dark side, the bowl's inner wall.
+    static let duckCeramicDeep = Color(red: 0.725, green: 0.682, blue: 0.608)
+    /// food.hi #FFD98A — the food grain highlight.
+    static let duckFoodHi = Color(red: 1.0, green: 0.851, blue: 0.541)
+    /// food.deep #C98A3A — the food grain shadow.
+    static let duckFoodDeep = Color(red: 0.788, green: 0.541, blue: 0.227)
+    /// fabric.hi #F2E8D8 — fabric lit face, soft top highlight.
+    static let duckFabricHi = Color(red: 0.949, green: 0.910, blue: 0.847)
+    /// fabric #D8C9B4 — fabric mid (the cushion body).
+    static let duckFabric = Color(red: 0.847, green: 0.788, blue: 0.706)
+    /// fabric.deep #A89478 — fabric dark, the cushion's edge fold.
+    static let duckFabricDeep = Color(red: 0.659, green: 0.580, blue: 0.467)
+    /// mirror.hi — the mirror's diagonal highlight band.
+    static let duckMirrorHi = Color.white.opacity(0.90)
+    /// mirror #C9D6DE — the mirror's cool mid face.
+    static let duckMirror = Color(red: 0.788, green: 0.839, blue: 0.871)
+    /// mirror.rim #B08FD9 — the mirror frame, the info violet, distinct from brass.
+    static let duckMirrorRim = Color(red: 0.690, green: 0.561, blue: 0.851)
     /// The Instrument stage's cold clear colour (STAGE_LOOK §3 look 2):
     /// a stage value, mirrored here so the UI layers behind the 3D view
     /// never invent a second cold black. Renderer keeps its own copy.

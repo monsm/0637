@@ -56,6 +56,48 @@ object DuckTheme {
     val Brass = Color(0xFFC9A45C)
     val BrassDeep = Color(0xFF8A6A2C)
 
+    // Polish v2 (docs/UIUX_POLISH_SPEC_2026-12-08 §2–3): the light system and
+    // the material surfaces every object sits in. One warm key light from
+    // upper-left; every highlight, shadow and pool is its consequence.
+    /// light.key #FFC98A — the warm key light (morn–dusk).
+    val LightKey = Color(0xFFFFC98A)
+    /// light.key.night #6E8FB8 — the same lamp at night, cold.
+    val LightKeyNight = Color(0xFF6E8FB8)
+    /// light.fill #3A2E22 — warm-brown fill from below.
+    val LightFill = Color(0xFF3A2E22)
+    /// light.rim #FFD9A8 — rim light on an object's edge.
+    val LightRim = Color(0xFFFFD9A8)
+    /// light.sky #1B1612 — the wall/sky base.
+    val LightSky = Color(0xFF1B1612)
+    /// wood.grain — the wood grain line.
+    val WoodGrain = Color(0x29000000)
+    /// wood.edge — the board's outer dark edge.
+    val WoodEdge = Color(0x66000000)
+    /// brass.hi #E8C98A — brass lit face.
+    val BrassHi = Color(0xFFE8C98A)
+    /// brass.rim #F0DCA8 — brass rim light.
+    val BrassRim = Color(0xFFF0DCA8)
+    /// ceramic.hi — the ceramic highlight.
+    val CeramicHi = Color(0xB3FFFFFF)
+    /// ceramic.deep #B9AE9B — ceramic dark side.
+    val CeramicDeep = Color(0xFFB9AE9B)
+    /// food.hi #FFD98A — the food grain highlight.
+    val FoodHi = Color(0xFFFFD98A)
+    /// food.deep #C98A3A — the food grain shadow.
+    val FoodDeep = Color(0xFFC98A3A)
+    /// fabric.hi #F2E8D8 — fabric lit face.
+    val FabricHi = Color(0xFFF2E8D8)
+    /// fabric #D8C9B4 — fabric mid.
+    val Fabric = Color(0xFFD8C9B4)
+    /// fabric.deep #A89478 — fabric dark.
+    val FabricDeep = Color(0xFFA89478)
+    /// mirror.hi — the mirror's diagonal highlight.
+    val MirrorHi = Color(0xE6FFFFFF)
+    /// mirror #C9D6DE — the mirror's cool mid face.
+    val Mirror = Color(0xFFC9D6DE)
+    /// mirror.rim #B08FD9 — the mirror frame.
+    val MirrorRim = Color(0xFFB08FD9)
+
     /// type.* — the seven text roles (UI_TOKENS §3). sp already scales with
     /// the system font scale; fixed dp containers must use heightIn(min).
     object Type {

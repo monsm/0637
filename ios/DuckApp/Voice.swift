@@ -302,7 +302,7 @@ final class Voice {
                 interleaved: false
             )
             // 4096 frames is a ~90 ms window at 48 kHz. The tap callback only
-            // reduces it to two scalars; the 1 Hz POST reads the last window.
+            // reduces it to two scalars; the 10 Hz POST reads the last window.
             input.installTap(onBus: 0, bufferSize: 4096, format: mono) { buffer, _ in
                 onBuffer(buffer)
             }

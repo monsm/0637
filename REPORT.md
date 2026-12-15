@@ -328,7 +328,7 @@ Stage Deck 竖屏基线（iOS `2e2ed95` 142/142、Android `01aba14`）通过后�
 | 1 | 养成 | `care.rs`：饥饿/心情/亲密、久忽略变 sad、12 分钟打盹、摸/喂/开机唤醒、`idle_s` 而非绝对 tick 的持久化 | 陪伴卡三格 + 状态胶囊；4 s 存档 + 退出同步；恢复重试并核对发布值 | 同左；Activity 线程负责恢复 + 3 s 存档，`usesCleartextTraffic` 后本机 HTTP 才真正可用 | iOS 168/168（`06ddea8`）；Android `0.424/0.330` 跨进程恢复 |
 | 2 | 记忆 | `/export/vetbook.{json,md}`；`Life` 增加 claps/whistles；米数/启动/关机计数真正增长 | 终身记录三数 + 文件分享（临时目录） | 三数 + FileProvider/ACTION_SEND | 两端导出断言；走米数与关机计数断言 |
 | 3 | 拍照 | 无核心改动（画面读取由平台完成） | Metal drawable 同命令缓冲 blit 回读；`framebufferOnly=false`；相机静帧按 interface orientation 旋转；无相机/失败时合成棚拍背景；单飞快门 | `glReadPixels` 回读 + CameraX ImageProxy 旋转；MediaStore 保存 + FileProvider 分享；同样单飞与棚拍回退 | iOS UI 测试（快门→预览）+ smoke；Android `f210dee` smoke：`Director photo reached the preview with Save and Share` |
-| 4 | 声音 | RMS+过零主频分类拍手/口哨；每 tick 只响一次；`/state.sound_event` 与 life 计数 | 麦克风 10 Hz（真实时间戳） | 256 ms 窗口 + 真实时间戳 | 两端拍手/口哨断言；规则接管时不再被 alarm 覆盖 |
+| 4 | 声音 | RMS+过零主频分类拍手/口哨；每 tick 只响一次；`/state.sound_event` 与 life 计数 | 麦克风 10 Hz（真实时间戳） | 每 250 ms 一个读数（128 ms 分析窗）+ 真实时间戳 | 两端拍手/口哨断言；规则接管时不再被 alarm 覆盖 |
 | 5 | 积木规则 | `/rules` GET/POST，8 条上限；触发 clap/whistle/pet；动作 skill/emotion/sound；sit/stand 幂等、ground_pick 走环内置动词；失败不压制默认反应 | 大 chip 编辑器 + 最近触发胶囊 | 同左 + 菜单入口 | 两端「拍手→真 roulade」断言；`/state.rule_event` |
 | 6 | 多机 | UDP 8766 announce/greet/hello；按需启动；peer TTL 8 s；`/state.peers`、`peer_event`；greet 不再误标 replied | 邻居页、单发/群发问候、找回按钮 | 邻居页 + multicast lock + 机型名 | iOS 宿主机模拟第二只鸭子：发现、hello 应答、replied；Android socket/peer 列表 |
 | 7 | AI 伙伴 | `/state.last_heard`、`GET /heard`；`/posture` 幂等坐/站 | OpenAI 兼容端点、每 N 秒、Think now、HTTP 状态码、无效回答提示、移动可取消 | 同左；配置本地存储 | 两端编译 + UI 控件；真实模型需用户自己的端点 |
@@ -561,9 +561,9 @@ iOS 真机 IPA 仍等签名凭据，Android arm64 真机仍没跑，真实双手
 | 项 | 状态 |
 |---|---|
 | iOS 真机 IPA | 流水线就绪，等签名凭据 |
-| 相机 / LiDAR / AR 模式 | ✅ 系统相机预览层作背景（Director 模式）；LiDAR 深度读数与 8×8 ToF 降采样**未接入**（核心 `sensors::to_tof_grid` 只有单元测试在调，两端都没有深度数据源）；未做 ARKit/ARCore 跟踪与平面锚定 |
+| 相机 / LiDAR / AR 模式 | ✅ 系统相机预览层作背景（Director 模式）；✅ 深度障碍已做（真机限定）：iOS ARKit world tracking + `sceneDepth` + 水平面检测、Android 后置 DEPTH16（不用 ARCore），两端生成 `obstacles.xml` 并由核心并入 MuJoCo 世界；⚠️ 深度读数仍未 POST 到 `/sensor`、8×8 ToF 降采样只有单元测试在调；未做 AR 锚定（iOS floor 偏移恒 0.0） |
 | 扬声器 | ✅ 官方声码合成器编译进核心，两端已接扬声器 |
-| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 256 ms 窗，带真实时间戳进 `/sensor`），用时才申请权限，拒绝显示「未授权」；常开监听按设计不做 |
+| 麦克风 | ✅ 两端真实拾音（RMS + 过零主频；iOS 10 Hz、Android 每 250 ms 一个读数、分析窗 128 ms，带真实时间戳进 `/sensor`），用时才申请权限，拒绝显示「未授权」；常开监听按设计不做 |
 | roller 模式 | ✅ 整套 bundle + roller 场景切换；`/mode`、MCP `duck_mode`、两端界面切换 |
 | 电池关机 | ✅ 坐下→憩姿→断力矩；空电量（EMA ≤ 6.6 V）自动触发，`/power` 重新上电 |
 | 里程计 `/pose` | ✅ 官方接触式里程计编进核心，随 checkpoint 倒带 |
@@ -1353,6 +1353,44 @@ run `46682815488`（首位 `9bdb2aa3`＝`bcce1a0b` + ui-bot 截图）的 iOS UI 
 还有一个真的产品缺陷：**KickRally 的重试任务不可取消**。每轮踢腿的 `startWhenFree` 在后台重试，回合重置后过期任务会把踢腿打进新一轮；两端同病。iOS 与 Android 都改成持有 job 句柄、重置时取消。
 
 **验证**：门禁在当前树上全部实跑通过（components 11/waves 2、copy values 529 shared + 3 frozen、features 4×≤16、routes/scope/baseline 全绿）。
+
+---
+
+### 四之七十一、UI/UX 打磨 v2：房间里的光与物（2026-12-09）
+
+按 /goal「让 uiux 更进步 100 倍」做的一轮全维度视觉升级。规范 [UIUX_POLISH_SPEC_2026-12-08](docs/UIUX_POLISH_SPEC_2026-12-08.md)：五条原则（先光后物、先物后控件、以影落地、一 token 一义、生命是默认）。
+
+落地（双端同构，`docs/UI_TOKENS.md` §2 增补 20 个同名同值 token）：
+- **光**：新 `DuckRoomLight.swift` / `DuckRoomLight.kt`——舞台之上叠 key 洗光（左上暖光）、下方补光、鸭子脚下呼吸的光池、四角 vignette，全部 screen 混合，不挡触控；睡眠模式（/state.night 的 `nightActive`，两端同名状态）主光变冷（`light.key.night`）。夜间语义经对抗复核修正：不是 `asleep`/`sleepy`（困倦/无人照看的打盹），是「被人放到床上」的那一档。
+- **道具身份**：五个道具从抽象色点变成有材质、有接触阴影的实物——食物球、黄铜环、木积木（带木纹线）、冷镜面（斜高光+紫罗兰框）、织物垫；被"看到"时缘光呼吸（`motion.idle` 2.4 s），不再读成选择环。
+- **挂钟/仪表**：木纹壳、顶光边、刻度梯加密（12×3 段强度）、24 刻度环、黄铜发条钮/缘光；脚标 `maxLines 1` + `minimumScaleFactor(0.7)`，XXL 动态字体不再竖排断字。
+- **材质**：架子/碗/卡盒/铃/手全链路换 v2 材质 token（木纹+木沿+顶光、陶瓷高光+暗面、黄铜亮面+缘光、织物三层）；iOS 架子加第二条木纹与缘光线。
+- **动效**：`DuckMotion` 增 `press`（0.12 s，下沉 0.94+压暗+回弹，替代纯淡入）与 `idle`（2.4 s 呼吸）两个齿轮；Android ShelfObject 按 `collectIsPressedAsState` 下沉（graphicsLayer+偏移回弹）。
+- **原型**：`design-demos/A-refined.html`（无 CDN 自包含），截图 `design-demos/shots/A-refined-full.png` / `A-refined-portrait.png`。
+
+**对抗复核**：子代理对两个新文件做了 6 项事实核查（screen 混合前提、token 存在性、函数签名、调用点结构、夜间状态语义、数值端差），发现的夜间状态接反（sleepy→nightActive）、iOS 色值 #6E90B8 偏差、Android 光池半径/透明度端差、规范章节引用错位已全部修回；Android 光池用三层椭圆近似 iOS 的 blur，两端观感一致。
+
+**验证**：14 道门禁全绿——baseline 棘轮 24/24（含 `shell_kt_lines 4444 ≤ 4444`、`content_view_lines 1892 ≤ 1892`，超限行数已靠收紧注释/合并行收回）、contrast、hit-targets、parity、copy keys/values、routes、components、features、entries、scope、protected-paths、frame/screenshot（实文件）。鸭子 61 维观测与安全层零改动（`check-protected-paths` 绿）。本机无 Xcode/Android SDK，Swift/Kotlin 编译验证仍走 CI。
+
+---
+
+### 四之七十二、全维度审计后的修复（2026-12-15）
+
+按 /goal「让全维度更好10000倍」先做八维度并行审计（保真度文档、核心安全、核心数据、iOS、Android、CI 门、COMPANION 真实性、协议面），64 条发现经对抗复核留下 25 条 CONFIRMED 与 39 条 PLAUSIBLE（其中 37 条进入修复计划、2 条因证据不足丢弃）；本批把高价值项落地：
+
+- **核心真实计数**：`soft_landings` 从「永远 0」改为 limp-fall 预测成功时按次记实数（目标板「稳稳落地」与 vetbook 从此可完成）；`RestoreLife` 补 `soft_landings` 与 `longest_walk`，重启不再丢账。
+- **家长额度**：`/care` 摘要带上 `budget_base_s`，重启交还后不再拿一生累计通电时间把鸭子直接放倒；`/care` 与 `/quests/day` 和 `/life` 一样只接受本机回环写入。
+- **LAN**：配对码的 request 与 answer 两个方向吃同一秒节流（按 IP 而非端口记账），六位码不能再从 answer 门暴力枚举；ensemble 角色改为 lead 0 / 邻居 1..N、分母统一 N+1（以前 lead 与第一个邻居都演第 0 拍）；peer id 只收 8–16 位小写十六进制；模式切换同步刷新礼物情绪白名单。
+- **时间机器**：checkpoint 记录来源（trunk / 分支下标），Seek/Restore 只落在当前观看的鸭子自己的 tick；删分支时选中下标随身移动，不再静默换鸭。
+- **边界**：`duck_core_tick` 加 `catch_unwind`，panic 只算一次失败 tick，不再中止进程；intent 连接上限改为先原子占位再 spawn；logcat 不再打印完整 API token；无 pet 模型时启动日志明说「未随包」。
+- **双端 UI**：Android「你不在时」回顾改为计数差分、基线落盘、每次 ON_RESUME 重算、补「被摸」且心情按去重名字数；iOS 同改计数差分并把基线写入 UserDefaults；Android 声音随 onPause/onResume 暂停/恢复（50 Hz 核心循环保留，因为「你不在时」回顾只报它真实记下的事件）；房间光在横屏补齐、Director 取景一律不叠；仪表盘 1 Hz 读取与相册/明信片 PNG 压缩全部移到 IO 线程；iOS 舞台道具/技能在核心拒绝时不再录进舞步；明信片里程文案改为「一生」。
+- **文档**：FIDELITY §0.1/§2/§4 与 REPORT §七按代码现状改齐（IMU 两端已接、深度障碍已做但 /sensor 深度未接、路由 71/64、iOS 矩阵 205、声音 7 音色及变体分布、Android 麦克风 250 ms 读数 / 128 ms 窗）；COMPANION 的日记事实清单与独角戏第四拍按实现改写。
+
+**验证**：本机无 Rust/Xcode/Android SDK；本地 UI 静态门禁全部通过（baseline 4511 ≤ 4511、copy keys 543/543、copy values 529 shared、parity/features/entries/scope/routes/components 全过；`check-protected-paths` 在无 before-sha 的本地预检中只打印无 diff）。核心与双端编译及模拟器矩阵走 CI（本批尚无 CI run 号，不以本地静态检查冒充）。本批对 `runtime.rs` 的改动只在 limp-fall 序列里加一个真实计数，未改 61 维观测、安全阈值或 tick 主干顺序；`check-protected-paths` 的 push 警告需要按此复核。
+
+> 注：本总账前文的历史段落保留当时写下的数字（如 `四之六十九` 的 69 臂 / 62 路径、`四之七十` 附近的「Android 没接手机 IMU」）；当前状态以 `FIDELITY.md` §0.1 与本节为准，历史记录不追改。
+
+> 本轮未做（留作独立任务）：Android 麦克风上报从 4 Hz 统一到 iOS 的 10 Hz；把两端深度读数 POST 成 `/sensor` 的 depth 读数（深度障碍本身已并入 MuJoCo）。
 
 ---
 

@@ -520,7 +520,7 @@ val quack get() = pick("Quack", "叫一声")
     val emptyPostcardAction get() = pick("Take a photo", "去拍一张")
     val emptyCollectionAction get() = pick("Give it a try", "去练一练")
     val emptyRetryAction get() = pick("Look again", "再找找")
-    fun postcardMetres(m: Double) = pick("walked ${"%.1f".format(m)} m", "走了 ${"%.1f".format(m)} 米")
+    fun postcardMetres(m: Double) = pick("lifetime distance ${"%.1f".format(m)} m", "一生走了 ${"%.1f".format(m)} 米")
     // Mood dex.
     val dex get() = pick("Mood dex", "情绪图鉴")
     val dexMoves get() = pick("Moves", "招式")
