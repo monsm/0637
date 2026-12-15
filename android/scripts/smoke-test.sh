@@ -3852,6 +3852,7 @@ SH
 open_more_sheet() {
   local row_en="$1" row_zh="$2" title_en="$3" title_zh="$4" name="$5" witness="$6"
   local extra="${7:-}"
+  local keep="${8:-}"
   local ok=0 attempt=0
 
   # Deterministic per-page reset. The layered state machine lost every race
@@ -3929,8 +3930,12 @@ open_more_sheet() {
   if [ -n "$extra" ]; then
     "$extra" || exit 1
   fi
-  adb shell input keyevent KEYCODE_BACK > /dev/null 2>&1 || true
-  sleep 0.8
+  # `keep` leaves the page up for a caller that still has work on it (the
+  # days board lives over Tools); every other row closes the page it opened.
+  if [ "$keep" != "keep" ]; then
+    adb shell input keyevent KEYCODE_BACK > /dev/null 2>&1 || true
+    sleep 0.8
+  fi
 }
 
 # The skill ring can still be up when the sweep starts (the handover left
@@ -3985,19 +3990,22 @@ open_more_sheet "AI companion" "AI 伙伴" "AI companion" "AI 伙伴" "AI compan
 # The door is the row 鸭子的脸 (Duck's face); "This duck" is the group
 # header above it AND the page title — tapping the header is a no-op.
 open_more_sheet "Duck's face" "鸭子的脸" "This duck" "这只鸭子" "This duck" "感受它的心|Feelings"
-open_more_sheet "Tools" "工具" "Tools" "工具" "Tools" "家长|Parent"
-# The days board is a local sheet over the tools page; the two nested backs
-# return tools, then the drawer.
-tap_text "工具" > /dev/null 2>&1 || tap_text "Tools" > /dev/null 2>&1 || true
-sleep 1.5
+open_more_sheet "Tools" "工具" "Tools" "工具" "Tools" "家长|Parent" "" keep
+# The days board is a local sheet over the tools page, and the row that opens
+# it is the sixth control — below the fold at font scale 2.0 on a 320x640
+# screen, so a dump taken on arrival has no node for it. Scroll to it by live
+# bounds instead of assuming it is reachable where the page opens. (This used
+# to tap the word 工具 from the drawer, but that word is also the page title:
+# the tap hit the header, the page stayed shut, and the sweep reported the
+# row missing on every run.)
 DAYS_OK=0
-for _ in $(seq 1 8); do
+for _ in $(seq 1 6); do
   if tap_text "日子" > /dev/null 2>&1 || tap_text "Days" > /dev/null 2>&1; then
     DAYS_OK=1
     break
   fi
-  adb shell input swipe 160 560 160 140 300 > /dev/null 2>&1 || true
-  sleep 0.4
+  adb shell input swipe 160 520 160 200 400 > /dev/null 2>&1 || true
+  sleep 0.6
 done
 if [ "$DAYS_OK" = "1" ]; then
   sleep 1.5
