@@ -11,11 +11,41 @@ import SwiftUI
 /// it; the vignette blends normally, darkening only the corners.
 ///
 /// In sleep mode (the night the person put the duck to bed) the key light turns cold.
+///
+/// The pool's breath is the only part that moves. It used to be a
+/// `repeatForever` animation, which redraws the blurred, screen-blended pool
+/// on every display frame for as long as the stage is up — the same always-on
+/// redraw that pushed Android's frame pacing to 95.75% jank before its twin
+/// (`DuckRoomLight.kt`) was rewritten. Both shells now step the breath on the
+/// wall clock ten times a second: a 0.20 swing over 4.8 s moves the opacity by
+/// well under 0.01 per step, which the eye reads as the same slow breath, and
+/// the washes and the vignette are never redrawn by it at all.
 struct DuckRoomLight: View {
     var night = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Half a breath, in seconds: dim to bright, as on Android (`BREATH_HALF_S`).
+    static let breathHalf: Double = 4.8
+    /// How often the breath is re-evaluated, as on Android (`BREATH_STEP_MS`).
+    static let breathStep: TimeInterval = 0.1
+
+    /// When this light came up, so the breath starts dim and rises, the way
+    /// the old animation did from its 0.80 starting value.
+    @State private var start = Date()
+
     private var key: Color { night ? .duckLightKeyNight : .duckLightKey }
+
+    /// The pool's opacity at `date`: a ping-pong between 0.80 and 1.00 over
+    /// [`breathHalf`] each way, eased at both ends. Android eases with
+    /// `FastOutSlowInEasing`; a half-cosine is the symmetric ease SwiftUI's
+    /// `easeInOut` approximated here before, and both read as one breath.
+    static func breath(since start: Date, at date: Date) -> Double {
+        let seconds = max(0, date.timeIntervalSince(start))
+        let cycle = seconds.truncatingRemainder(dividingBy: breathHalf * 2) / breathHalf
+        let leg = cycle <= 1 ? cycle : 2 - cycle
+        let eased = 0.5 - 0.5 * cos(Double.pi * leg)
+        return 0.80 + 0.20 * eased
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -39,22 +69,16 @@ struct DuckRoomLight: View {
                 .blendMode(.screen)
                 // The pool under the duck: the contact point the whole stage
                 // hangs from, breathing slowly the way a room's light does.
-                Ellipse()
-                    .fill(
-                        RadialGradient(
-                            colors: [key.opacity(night ? 0.14 : 0.22), .clear],
-                            center: .center, startRadius: 0, endRadius: w * 0.30
-                        )
-                    )
-                    .frame(width: w * 0.68, height: h * 0.17)
-                    .position(x: w * 0.5, y: h * 0.72)
-                    .blur(radius: 14)
-                    .blendMode(.screen)
-                    .opacity(reduceMotion ? 1 : poolOpacity)
-                    .animation(
-                        reduceMotion ? nil : .easeInOut(duration: 4.8).repeatForever(autoreverses: true),
-                        value: poolOpacity
-                    )
+                // Reduce Motion holds it at full strength and never starts
+                // the clock.
+                if reduceMotion {
+                    pool(w: w, h: h)
+                } else {
+                    TimelineView(.periodic(from: start, by: Self.breathStep)) { context in
+                        pool(w: w, h: h)
+                            .opacity(Self.breath(since: start, at: context.date))
+                    }
+                }
                 // The vignette: the corners fall away, so the chrome reads as
                 // objects in a lit room rather than a flat panel.
                 RadialGradient(
@@ -66,11 +90,20 @@ struct DuckRoomLight: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
-            poolOpacity = 1.0
-        }
     }
 
-    @State private var poolOpacity: Double = 0.80
+    /// The pool of light on the floor, without its breath.
+    private func pool(w: CGFloat, h: CGFloat) -> some View {
+        Ellipse()
+            .fill(
+                RadialGradient(
+                    colors: [key.opacity(night ? 0.14 : 0.22), .clear],
+                    center: .center, startRadius: 0, endRadius: w * 0.30
+                )
+            )
+            .frame(width: w * 0.68, height: h * 0.17)
+            .position(x: w * 0.5, y: h * 0.72)
+            .blur(radius: 14)
+            .blendMode(.screen)
+    }
 }
