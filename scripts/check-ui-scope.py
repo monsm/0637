@@ -47,12 +47,23 @@ def usable_before(before):
     return bool(before) and len(before) == 40 and set(before) != {"0"}
 
 
-def resolve_base(root, before):
+def resolve_base(root, before, event="push"):
     """(description, files) of the pushed range.
 
     A real before-sha wins. Otherwise the merge base with the default branch
     is the base of everything the branch adds — the range GitHub does not
-    name on a first push or a force push."""
+    name on a first push or a force push.
+
+    A workflow_dispatch has no pushed range at all: the run was asked for
+    by hand, on a branch that was already reviewed. Reading the whole
+    branch there would judge commits that were each judged when they were
+    pushed, and every dispatch would be red for the branch it sits on. The
+    last commit is what a dispatch can say anything about.
+    """
+    if event != "push":
+        diff = git(root, "diff", "--name-only", "HEAD^", "HEAD")
+        if diff.returncode == 0:
+            return "HEAD^..HEAD (a dispatch judges the last commit only)", diff.stdout
     if usable_before(before):
         diff = git(root, "diff", "--name-only", before, "HEAD")
         if diff.returncode == 0:
@@ -110,7 +121,10 @@ def main(argv):
         return self_test()
     root = Path(argv[1]) if len(argv) > 1 else Path(".")
     before = argv[2] if len(argv) > 2 else None
-    base_desc, text = resolve_base(root, before)
+    # The event decides what a range means: a push names one, a dispatch
+    # does not.
+    event = argv[3] if len(argv) > 3 else "push"
+    base_desc, text = resolve_base(root, before, event)
     if base_desc is None:
         print("check-ui-scope: no parent commit (first commit) — pass")
         return 0
@@ -146,6 +160,16 @@ def self_test():
         return 1
     if not files.strip():
         print("::error::ui-scope self-test failed: the resolved range is empty")
+        return 1
+    # A dispatch judges the last commit only: the branch was reviewed when
+    # it was pushed, and a hand-triggered run must not re-judge it.
+    dispatch_desc, dispatch_files = resolve_base(root, None, "workflow_dispatch")
+    if dispatch_desc is None or dispatch_files is None:
+        print("::error::ui-scope self-test failed: a dispatch resolved no range")
+        return 1
+    if not dispatch_desc.startswith("HEAD^..HEAD"):
+        print("::error::ui-scope self-test failed: a dispatch read the whole "
+              f"branch ({dispatch_desc})")
         return 1
     print(f"ui-scope self-test ok (resolved {desc}, {len(files.splitlines())} files)")
     return 0

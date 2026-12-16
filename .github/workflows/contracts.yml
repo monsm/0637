@@ -77,7 +77,8 @@ jobs:
         run: |
           # The whole pushed range, not only the last commit: a ten-commit
           # push must not pass on its final commit alone.
-          python3 scripts/check-ui-scope.py . "${{ github.event.before }}"
+          python3 scripts/check-ui-scope.py . "${{ github.event.before }}" \
+            "${{ github.event_name }}"
       - name: Protected paths (reviewed or refused)
         if: github.event_name == 'push'
         run: python3 scripts/check-protected-paths.py . ${{ github.event.before }}
