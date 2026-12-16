@@ -534,6 +534,11 @@ func mirrorFaceDone() { mirrorTaps += 1 }
 ///
 /// Each prop also gives the duck its real synth voice (the core's own tags);
 /// the mirror needs none — an emotion timeline carries its own voice.
+///
+/// Main-actor bound: the prop verbs go straight to the core (`trigger` /
+/// `groundPick`), and the core is ticked on the main thread and is not
+/// thread-safe.
+@MainActor
 @discardableResult
 func propagate(_ prop: StagePropHit, controller: DuckController) -> Bool {
     let face = prop == .mirror ? mirrorFace() : ""
