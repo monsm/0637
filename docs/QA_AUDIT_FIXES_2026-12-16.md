@@ -66,3 +66,20 @@
 
 
 签字：小盯（测试 / 兼 CI）· 2026-12-16
+
+## 八、合入 `main` 后的 D0 红（记录与豁免）
+
+快进推送到 `main`（`574d1b43..b7cf5723`，78 笔）之后 main 上四个 workflow 的结论：
+
+| 工作流 | run | 提交 | 结论 |
+|---|---|---|---|
+| Core | 49811665045 | `b7cf5723` | success |
+| Android | 49811665200 | `b7cf5723` | success |
+| iOS | 49811665096 | `b7cf5723` | success |
+| Contracts | 49811665052 | `b7cf5723` | failure — 第 13 步 UI batches stay out of the core (D0) |
+
+原因：快进把分支上的各笔推送并成了一个推送范围；D0 门读 `github.event.before..HEAD`，也就是 `574d1b43..b7cf5723` 整条分支，范围里同时有壳层文件和 7 笔 `core/`、`patches/` 提交（§四 D0 那条：它们在分支上是各自单独推的，逐笔绿），范围内没有任何 `[scope-exempt: …]` 行，于是被拒。同一推送上 `check-protected-paths` 放行（`[protected-reviewed: …]` 在范围内）。红线未越：61 维观测零改动（§四）。
+
+处理：不改 `main` 的历史、不 force；按门禁自己的豁免方式补一笔文档提交，提交信息里带 `[scope-exempt: 真实理由]` 记录这次快进合入，门禁本身不动。这一笔只改 `docs/`：推送范围 `b7cf5723..新提交` 里没有壳层文件也没有受保护文件；整段 `574d1b43..新提交` 在本地用 `check-ui-scope.py` 复跑时按豁免行放行。
+
+教训：特征分支快进合入 `main` 时，`github.event.before..HEAD` 是**整条分支**而不是分支上的最后一次推送——分支上逐笔绿不等于合入那次 push 绿。合入前就应把 `[scope-exempt: 真实理由]` 写进合入范围里某笔提交的信息；dispatch 只判最后一笔，所以分支上的 dispatch 复核（以及本地 `merge-base(origin/main)..HEAD` 的 FAIL）都挡不住这一条。
