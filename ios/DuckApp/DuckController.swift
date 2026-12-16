@@ -4077,9 +4077,16 @@ final class DuckController: ObservableObject {
     /// own — never the child's wrong answer. The retries go through the
     /// non-recording door: a refused try is not a dance step.
     ///
+    /// Main-actor bound: the core is not thread-safe and the 50 Hz timer ticks
+    /// it on the main thread, so every `trySilently` this loop makes must be
+    /// on the main actor too — a nonisolated async method would run its body
+    /// on the cooperative pool while the tick steps MuJoCo (and both write
+    /// `core.label`). The sleeps suspend the main actor, not the run loop.
+    ///
     /// A cancelled round must not fire its verb: the caller cancels to
     /// forget the round (KickRally's reset), and a swallowed CancellationError
     /// would burst through the remaining tries and take the verb anyway.
+    @MainActor
     @discardableResult
     func startWhenFree(_ name: String, tries: Int = 24) async -> Bool {
         for _ in 0..<tries {
@@ -4094,7 +4101,9 @@ final class DuckController: ObservableObject {
         return false
     }
 
-    /// The same retry for the ground pick, which has its own door.
+    /// The same retry for the ground pick, which has its own door; main-actor
+    /// bound for the same reason `startWhenFree` is.
+    @MainActor
     @discardableResult
     func pickWhenFree(tries: Int = 24) async -> Bool {
         for _ in 0..<tries {
