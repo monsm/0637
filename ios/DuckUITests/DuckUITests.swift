@@ -684,8 +684,8 @@ final class DuckUITests: XCTestCase {
 
         // curious is a 2.9 s timeline; the laugh tap waits it out rather
         // than firing into a busy body.
-        let laughDeadline = Date().addingTimeInterval(10)
-        while Date() < laughDeadline {
+        let curiousDrainDeadline = Date().addingTimeInterval(10)
+        while Date() < curiousDrainDeadline {
             if !(verdict.exists ? verdict.label.lowercased().contains("curious") : false) { break }
             usleep(200_000)
         }
