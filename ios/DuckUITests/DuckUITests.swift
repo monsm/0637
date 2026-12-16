@@ -682,22 +682,34 @@ final class DuckUITests: XCTestCase {
             "the mirror never made the duck curious (verdict: \(mirrorLast))"
         )
 
-        // curious is a 2.9 s timeline; the laugh tap waits it out rather
-        // than firing into a busy body.
-        let curiousDrainDeadline = Date().addingTimeInterval(10)
-        while Date() < curiousDrainDeadline {
-            if !(verdict.exists ? verdict.label.lowercased().contains("curious") : false) { break }
-            usleep(200_000)
-        }
-        mirror.tap()
+        // The second face: the verdict KEEPS the old label after a timeline
+        // ends (lastSkill is what the core last took), so "no longer
+        // curious" is not a signal the body is free. The mirror is asked
+        // on the same ask-until-taken shape: a tap that lands while the
+        // curious timeline still plays is dropped by the core.
+        //
+        // The retry stops the moment the verdict says something else: a
+        // rejected tap does not advance the mirror's face sequence
+        // (mirrorFaceDone only runs on an accepted one), but an ACCEPTED
+        // one does - so a blind retry would walk the faces past laugh and
+        // the verdict would never show it. The tap is re-sent only while
+        // the verdict still says curious, which is the one state that
+        // means "the laugh was never taken".
         var laughed = false
-        let laughDeadline = Date().addingTimeInterval(20)
+        var laughLast = ""
+        let laughDeadline = Date().addingTimeInterval(30)
         while Date() < laughDeadline {
             let label = verdict.exists ? verdict.label.lowercased() : ""
+            laughLast = label
             if label.contains("laugh") { laughed = true; break }
-            usleep(200_000)
+            if !label.contains("curious") { break }
+            mirror.tap()
+            usleep(2_000_000)
         }
-        XCTAssertTrue(laughed, "the second mirror tap never made the duck laugh")
+        XCTAssertTrue(
+            laughed,
+            "the second mirror tap never made the duck laugh (verdict: \(laughLast))"
+        )
     }
 
     /// The five small games (2026-11-25) are inline on Play more. This walks
