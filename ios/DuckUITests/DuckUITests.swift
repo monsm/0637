@@ -686,8 +686,15 @@ final class DuckUITests: XCTestCase {
         // ends (lastSkill is what the core last took), so "no longer
         // curious" is not a signal the body is free. The mirror is asked
         // on the same ask-until-taken shape: a tap that lands while the
-        // curious timeline still plays is dropped by the core, and the
-        // next tap meets the next face. A dropped tap costs nothing.
+        // curious timeline still plays is dropped by the core.
+        //
+        // The retry stops the moment the verdict says something else: a
+        // rejected tap does not advance the mirror's face sequence
+        // (mirrorFaceDone only runs on an accepted one), but an ACCEPTED
+        // one does - so a blind retry would walk the faces past laugh and
+        // the verdict would never show it. The tap is re-sent only while
+        // the verdict still says curious, which is the one state that
+        // means "the laugh was never taken".
         var laughed = false
         var laughLast = ""
         let laughDeadline = Date().addingTimeInterval(30)
@@ -695,6 +702,7 @@ final class DuckUITests: XCTestCase {
             let label = verdict.exists ? verdict.label.lowercased() : ""
             laughLast = label
             if label.contains("laugh") { laughed = true; break }
+            if !label.contains("curious") { break }
             mirror.tap()
             usleep(2_000_000)
         }
