@@ -147,6 +147,10 @@ struct KickRally: View {
     /// one this card can stop: its own sleep throws on cancel instead of
     /// swallowing it, so a reset ends the round instead of bursting through
     /// the remaining tries and landing the old kick in the next one.
+    ///
+    /// Main-actor bound like the controller's own retry: the core is ticked
+    /// on the main thread and is not thread-safe.
+    @MainActor
     private func kickWhenFree(_ verb: String) async -> Bool {
         for _ in 0..<24 {
             if Task.isCancelled { return false }
@@ -356,7 +360,9 @@ struct MoodFreeze: View {
     }
 
     /// Ask for the mood until the core takes it, stopping (not bursting
-    /// through the rest of the tries) when the card goes away.
+    /// through the rest of the tries) when the card goes away; main-actor
+    /// bound for the same reason the controller's own retry is.
+    @MainActor
     private func moodWhenFree(_ mood: String) async -> Bool {
         for _ in 0..<24 {
             if Task.isCancelled { return false }
