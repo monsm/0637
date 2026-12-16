@@ -1769,7 +1769,7 @@ if [ "$WINDOW_MS" -gt 0 ]; then
 else
   RATE=0
 fi
-["$RATE" -ge 12 ] && [ "$RATE" -le 40 ]
+[ "$RATE" -ge 12 ] && [ "$RATE" -le 40 ]
 check $? "half speed advances about half as fast" \
   "$RATE ticks/s ($ELAPSED ticks in ${WINDOW_MS} ms)"
 api POST /time '{"speed":1.0}' > /dev/null
