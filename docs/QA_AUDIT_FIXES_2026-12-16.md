@@ -1,7 +1,7 @@
 # 全维度审计修复 · QA 记录（2026-12-16）
 
 > 小盯（测试兼 CI）· 对照 `docs/AUDIT_2026-12-15.md`（78 条存活发现）
-> 复核对象：`feature/sensor-depth-and-mic-cadence` 尖端 `b811406e`，审计基线 `main`（`15d40dcd`；之后 main 只多一笔截图提交 `574d1b43`）
+> 复核对象：`feature/sensor-depth-and-mic-cadence` 尖端 `cf8d6faa`（含审计修复、QA 记录与两笔门禁修复），审计基线 `main`（`15d40dcd`；之后 main 只多一笔截图提交 `574d1b43`，已并入分支）
 > 发布前一票否决权在本记录末尾。
 
 ## 一、结论先行
@@ -12,10 +12,12 @@
 
 | 工作流 | run | 提交 | 结论 |
 |---|---|---|---|
-| Core | 49600766409 | `d0383268` | success |
-| Android | 49676102853 | `f28f68d6` | success |
-| Contracts | 49701096598 | `b811406e` | success |
-| iOS | 49701096586 | `b811406e` | success |
+| Core | 49735793092 | `62dcfa5c` | success |
+| Android | 49735185534 | `93086039` | success |
+| Contracts | 49762188098 | `1a0c68c7` | success |
+| iOS | 49762188195 | `1a0c68c7` | success |
+
+> 之后分支又并入了同事的三笔 iOS `@MainActor` 修复（`94892ebb`、`3e9abe15`、`3fe58a46`：动词重试、prop 动词、控制器 teardown 都在主 actor 上，核心不再是多线程共用）与两笔门禁修复（`62dcfa5c` D0 在 dispatch 上只判最后一笔、`515aa59a`+`1a0c68c7` 半速检查量速率），尖端由截图机器人的 `cf8d6faa` 收尾。
 
 `d0383268` 之后不再有 `core/`、`patches/`、`scripts/` 改动；`f28f68d6` 之后只有 `ios/` 下的测试改动，不触发 Android 的 path 过滤。
 
@@ -60,8 +62,7 @@
 
 ## 七、QA 结论
 
-**放行，可合回 `main`**，条件是：把 `main` 上多出的截图提交 `574d1b43` 并进分支（rebase 或 merge），并在 `main` 上确认四个 workflow 的最新 run 全绿。遗留 1 已排进队列；2–6 不阻塞放行。
+**放行，可合回 `main`**：`main` 上多出的截图提交 `574d1b43` 已并入分支（`41afb2b9`，只冲突在 `dist/*.png`，按分支这版解决，合并后的树与合并前的尖端逐字节相同），所以 `main` 已是分支的祖先，合回去是纯快进——不用 force、`main` 上不留 merge commit。合入后确认 `main` 上四个 workflow 的最新 run 全绿即可。遗留 1 已排进队列；2–6 不阻塞放行。
 
-> 注：`main` 的 `574d1b43` 与分支上截图机器人的同名提交只差 `dist/*.png`（同一批截图在不同代码上的重拍），合并时以分支这版为准即可。
 
 签字：小盯（测试 / 兼 CI）· 2026-12-16
