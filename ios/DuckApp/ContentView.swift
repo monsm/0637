@@ -455,7 +455,7 @@ struct ContentView: View {
     /// across the room, up and down off the floor. The gait never sees it —
     /// a hand is an external force, and the pickup classifier decides what the
     /// policy does about it.
-    private func driveGesture(in size: CGSize) -> some Gesture {
+    @MainActor private func driveGesture(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
                 // Portrait's own guard, for its landscape twin: a ring open
@@ -539,7 +539,7 @@ struct ContentView: View {
     /// table's sheet/onChange modifiers joined the ZStack, Xcode stopped
     /// type-checking the body in reasonable time. The function's opaque
     /// return type keeps the literal out of that inference.
-    private func stage(_ geometry: GeometryProxy, portrait: Bool) -> some View {
+    @MainActor private func stage(_ geometry: GeometryProxy, portrait: Bool) -> some View {
             ZStack {
                 // The drive gesture lives ON the scene rather than on a
                 // full-screen clear layer: a separate hit-testing layer above
@@ -932,7 +932,7 @@ struct ContentView: View {
     /// Portrait steering is translation-based from wherever the thumb lands:
     /// a hidden centre-origin joystick made a resting thumb command reverse,
     /// and a quick tap only stepped for as long as the finger was down.
-    private func portraitDriveGesture(in size: CGSize) -> some Gesture {
+    @MainActor private func portraitDriveGesture(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { gesture in
                 guard controller.ready, routeState.overlay != .ring else { return }

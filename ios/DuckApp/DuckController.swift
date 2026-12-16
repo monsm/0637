@@ -1178,8 +1178,9 @@ final class DuckController: ObservableObject {
     }
 
     deinit {
-        timer?.invalidate()
-        sensorTimer?.invalidate()
+        let timer = self.timer
+        let sensorTimer = self.sensorTimer
+        let core = self.core
         // Release the input tap, the duck's ear, the pad's 30 Hz sender and
         // the 1 Hz POST timer with the controller; the session is one per app
         // and must not outlive its owner. A pad session left running would
@@ -1187,8 +1188,20 @@ final class DuckController: ObservableObject {
         mic.stopAll()
         motion.stopDeviceMotionUpdates()
         padSender.stop()
-        if let core {
-            duck_core_free(core)
+        // The timers live on the main run loop and the core is ticked and
+        // freed on the main thread; a controller torn down from anywhere
+        // else hands that release back to the main queue.
+        let release = {
+            timer?.invalidate()
+            sensorTimer?.invalidate()
+            if let core {
+                duck_core_free(core)
+            }
+        }
+        if Thread.isMainThread {
+            release()
+        } else {
+            DispatchQueue.main.async(execute: release)
         }
     }
 
@@ -3454,7 +3467,10 @@ final class DuckController: ObservableObject {
         case .cushion: side = 0
         }
         joystick = CGPoint(x: side * 0.5, y: 0.35)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        // A main-actor task, not DispatchQueue.main.asyncAfter: `propagate`
+        // touches the core, which is main-thread-only.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
             guard let self else { return }
             self.joystick = .zero
             if propagate(prop, controller: self) {
