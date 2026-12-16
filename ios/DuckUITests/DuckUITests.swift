@@ -658,22 +658,37 @@ final class DuckUITests: XCTestCase {
 
         // The mirror's faces: each accepted tap makes a different official
         // emotion (curious, then laugh). One at a time — the core drops a
-        // request while another plays — so wait out the first timeline.
-        usleep(1_000_000)
+        // request while another plays. The core drops a request that lands while the roll's timeline is
+        // still playing, and a slow runner can stretch that timeline past
+        // the fixed 1 s wait. So the mirror is asked until the verdict
+        // answers: a refused tap is retried at 2 s, the same ask-until-
+        // taken shape the shell's own chips use. The failure names what
+        // the verdict showed, so the next red is read, not guessed at.
         let mirror = stage.exists
             ? stage.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.76))
             : app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.76))
-        mirror.tap()
         var curious = false
-        let curiousDeadline = Date().addingTimeInterval(20)
+        var mirrorLast = ""
+        let curiousDeadline = Date().addingTimeInterval(30)
         while Date() < curiousDeadline {
             let label = verdict.exists ? verdict.label.lowercased() : ""
+            mirrorLast = label
             if label.contains("curious") { curious = true; break }
+            mirror.tap()
+            usleep(2_000_000)
+        }
+        XCTAssertTrue(
+            curious,
+            "the mirror never made the duck curious (verdict: \(mirrorLast))"
+        )
+
+        // curious is a 2.9 s timeline; the laugh tap waits it out rather
+        // than firing into a busy body.
+        let laughDeadline = Date().addingTimeInterval(10)
+        while Date() < laughDeadline {
+            if !(verdict.exists ? verdict.label.lowercased().contains("curious") : false) { break }
             usleep(200_000)
         }
-        XCTAssertTrue(curious, "the mirror never made the duck curious")
-
-        usleep(4_000_000) // curious is a 2.9 s timeline
         mirror.tap()
         var laughed = false
         let laughDeadline = Date().addingTimeInterval(20)
