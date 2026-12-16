@@ -682,22 +682,26 @@ final class DuckUITests: XCTestCase {
             "the mirror never made the duck curious (verdict: \(mirrorLast))"
         )
 
-        // curious is a 2.9 s timeline; the laugh tap waits it out rather
-        // than firing into a busy body.
-        let curiousDrainDeadline = Date().addingTimeInterval(10)
-        while Date() < curiousDrainDeadline {
-            if !(verdict.exists ? verdict.label.lowercased().contains("curious") : false) { break }
-            usleep(200_000)
-        }
-        mirror.tap()
+        // The second face: the verdict KEEPS the old label after a timeline
+        // ends (lastSkill is what the core last took), so "no longer
+        // curious" is not a signal the body is free. The mirror is asked
+        // on the same ask-until-taken shape: a tap that lands while the
+        // curious timeline still plays is dropped by the core, and the
+        // next tap meets the next face. A dropped tap costs nothing.
         var laughed = false
-        let laughDeadline = Date().addingTimeInterval(20)
+        var laughLast = ""
+        let laughDeadline = Date().addingTimeInterval(30)
         while Date() < laughDeadline {
             let label = verdict.exists ? verdict.label.lowercased() : ""
+            laughLast = label
             if label.contains("laugh") { laughed = true; break }
-            usleep(200_000)
+            mirror.tap()
+            usleep(2_000_000)
         }
-        XCTAssertTrue(laughed, "the second mirror tap never made the duck laugh")
+        XCTAssertTrue(
+            laughed,
+            "the second mirror tap never made the duck laugh (verdict: \(laughLast))"
+        )
     }
 
     /// The five small games (2026-11-25) are inline on Play more. This walks
