@@ -1743,22 +1743,35 @@ for _ in $(seq 1 30); do
 done
 [ "$SPEED_NOW" = "0.5000" ] && [ "$PAUSED_NOW" = "false" ]
 check $? "the clock takes the half-speed setting" "speed=$SPEED_NOW paused=$PAUSED_NOW"
+# The window is not two seconds: the two /state reads are HTTP round
+# trips, and on a loaded runner they take their time. A tick COUNT over
+# an unbounded window measures the window, not the clock - a dispatched
+# run measured 92 ticks on a runner whose reads were slow, and the old
+# band called that a clock at full speed when it was not.
+#
+# So the check looks at the RATE. The duck ticks at 50 Hz of simulated
+# time, so half speed is about 25 ticks a second of real time, full
+# speed is about 50, and a frozen clock is 0. The band catches those two
+# and leaves CI jitter alone: a loaded run measured 26 ticks in 2 s and a
+# green one 34, which are rates of 13 and 17.
+#
+# A late speed change moves the rate too, but not out of the band: the
+# first second at full speed and the rest at half is about 30 a second.
+WINDOW_START_MS=$(python3 -c "import time; print(int(time.time()*1000))")
 TICK_SLOW_START=$(api GET /state | field tick)
 sleep 2
 TICK_SLOW=$(api GET /state | field tick)
+WINDOW_END_MS=$(python3 -c "import time; print(int(time.time()*1000))")
+WINDOW_MS=$((WINDOW_END_MS - WINDOW_START_MS))
 ELAPSED=$((TICK_SLOW - TICK_SLOW_START))
-# 2 s at 0.5x is about 50 ticks. A loaded simulator can finish a frame
-# late; a green run measured 34 and a loaded one 26. What the check must
-# catch is full speed (100) or a stopped clock (0), not CI jitter. The
-# speed field itself is asserted just above at exactly 0.5.
-#
-# The upper bound has to absorb a late speed change too: on a cold runner
-# the 0.5x POST can land well after TICK_SLOW_START, and the first second
-# then runs at full speed — a green CI run measured 78 this way (2026-11-19)
-# with the setting confirmed before the window. 85 still fails a clock that
-# never took the setting (100) and a frozen one (0).
-[ "$ELAPSED" -ge 15 ] && [ "$ELAPSED" -le 85 ]
-check $? "half speed advances about half as fast" "$ELAPSED ticks in 2 s"
+if [ "$WINDOW_MS" -gt 0 ]; then
+  RATE=$((ELAPSED * 1000 / WINDOW_MS))
+else
+  RATE=0
+fi
+["$RATE" -ge 12 ] && [ "$RATE" -le 40 ]
+check $? "half speed advances about half as fast" \
+  "$RATE ticks/s ($ELAPSED ticks in ${WINDOW_MS} ms)"
 api POST /time '{"speed":1.0}' > /dev/null
 
 # A checkpoint exists for the ticks that have run, and a rewind lands on one.
